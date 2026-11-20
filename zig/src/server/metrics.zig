@@ -4,7 +4,7 @@ const builtin = @import("builtin");
 const api = @import("engine_api");
 
 const prefix = "tensorfold:";
-/// Upper edges shared by the request and time-to-first-token histograms; +Inf is added when rendered.
+/// Upper edges shared by the request and time-to-first-token histograms; counts are stored cumulative, +Inf included.
 pub const buckets = [_]f64{ 0.01, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0, 30.0, 60.0, 120.0, 300.0 };
 pub const tpot_buckets = [_]f64{ 0.0025, 0.005, 0.0075, 0.01, 0.015, 0.02, 0.025, 0.03, 0.04, 0.05, 0.075, 0.1, 0.15, 0.2, 0.3, 0.5, 1.0 };
 
@@ -21,7 +21,6 @@ fn HistogramType(comptime edges: []const f64) type {
             h.total += value;
             for (edges, 0..) |edge, i| if (value <= edge) {
                 h.counts[i] += 1;
-                return;
             };
             h.counts[edges.len] += 1;
         }
@@ -36,6 +35,8 @@ pub const Metrics = struct {
     gpa: std.mem.Allocator,
     mutex: std.Io.Mutex = .init,
     prompt: u64 = 0,
+    cachedPrefill: u64 = 0,
+    computedPrefill: u64 = 0,
     generation: u64 = 0,
     drafted: u64 = 0,
     accepted: u64 = 0,
@@ -48,10 +49,11 @@ pub const Metrics = struct {
     tpot: TpotHistogram = .{},
     requests: std.ArrayList(struct { key: []const u8, status: u16, count: u64 }) = .empty,
 
-    pub fn note(m: *Metrics, io: std.Io, prompt: usize, generation: usize, drafted: u64, accepted: u64, rounds: u64, latency: f64, ttft: ?f64, decode: ?f64, prefill: ?f64, tpot: ?f64) void {
+    pub fn note(m: *Metrics, io: std.Io, prompt: usize, cached: u64, generation: usize, drafted: u64, accepted: u64, rounds: u64, latency: f64, ttft: ?f64, decode: ?f64, prefill: ?f64, tpot: ?f64) void {
         m.mutex.lockUncancelable(io);
         defer m.mutex.unlock(io);
         m.prompt += prompt;
+        m.cachedPrefill += cached;
         m.generation += generation;
         m.drafted += drafted;
         m.accepted += accepted;
@@ -59,7 +61,10 @@ pub const Metrics = struct {
         m.latency.observe(latency);
         if (ttft) |t| m.ttft.observe(t);
         if (decode) |d| m.decode.observe(d);
-        if (prefill) |p| m.prefill.observe(p);
+        if (prefill) |p| {
+            m.prefill.observe(p);
+            m.computedPrefill += @as(u64, prompt) - @min(cached, @as(u64, prompt));
+        }
         if (tpot) |t| m.tpot.observe(t);
     }
 
@@ -113,6 +118,8 @@ pub const Metrics = struct {
         try gauge(w, "requests_waiting", "gauge", "Requests queued or held until a lane is free.", status.waiting);
         try gauge(w, "generation_tokens_running", "gauge", "Generated tokens held by live streams.", status.generation_tokens);
         try gauge(w, "prompt_tokens_total", "counter", "Prompt tokens of finished requests.", snap.prompt);
+        try gauge(w, "prefill_cached_tokens_total", "counter", "Prompt tokens of finished requests that came from a kept prefix.", snap.cachedPrefill);
+        try gauge(w, "prefill_computed_tokens_total", "counter", "Prompt tokens finished requests had to compute, counted only for requests with a timed prefill pass; its count matches request_prefill_seconds_count.", snap.computedPrefill);
         try gauge(w, "generation_tokens_total", "counter", "Generated tokens of finished requests.", snap.generation);
         const live = streams[0..@min(status.streams, streams.len)];
         try family(w, "kv_cache_usage_ratio", "gauge", "Tokens in a stream cache divided by that stream's context window.");
@@ -162,16 +169,15 @@ fn pools(w: *std.Io.Writer, name: []const u8, label: []const u8, lengths: []cons
     }
 }
 
+/// The buckets are already cumulative, as observe stored them; +Inf is the last count.
 fn histogram(w: *std.Io.Writer, name: []const u8, help: []const u8, h: anytype) !void {
     try w.print("# HELP {s}{s} {s}\n# TYPE {s}{s} histogram\n", .{ prefix, name, help, prefix, name });
-    var cumulative: u64 = 0;
     const edges = @TypeOf(h).bucket_edges;
     for (edges, 0..) |edge, i| {
-        cumulative += h.counts[i];
         var buf: [40]u8 = undefined;
-        try w.print("{s}{s}_bucket{{le=\"{s}\"}} {d}\n", .{ prefix, name, trimmed(&buf, edge, 4), cumulative });
+        try w.print("{s}{s}_bucket{{le=\"{s}\"}} {d}\n", .{ prefix, name, trimmed(&buf, edge, 4), h.counts[i] });
     }
-    try w.print("{s}{s}_bucket{{le=\"+Inf\"}} {d}\n", .{ prefix, name, cumulative + h.counts[edges.len] });
+    try w.print("{s}{s}_bucket{{le=\"+Inf\"}} {d}\n", .{ prefix, name, h.counts[edges.len] });
     var buf: [40]u8 = undefined;
     try w.print("{s}{s}_sum {s}\n{s}{s}_count {d}\n", .{ prefix, name, num(&buf, h.total), prefix, name, h.n });
 }
@@ -209,7 +215,7 @@ test "edges and numbers" {
 test "metrics record rounds prefill and per-token timing" {
     const gpa = std.testing.allocator;
     var m: Metrics = .{ .gpa = gpa };
-    m.note(std.testing.io, 10, 3, 0, 0, 2, 1.0, null, null, 0.25, m.tpotValue(1_000_000_000, 1_024_000_000, 3));
+    m.note(std.testing.io, 10, 0, 3, 0, 0, 2, 1.0, null, null, 0.25, m.tpotValue(1_000_000_000, 1_024_000_000, 3));
     try std.testing.expectEqual(@as(u64, 2), m.rounds);
     try std.testing.expectEqual(@as(u64, 1), m.prefill.n);
     try std.testing.expectEqual(@as(u64, 1), m.tpot.n);
@@ -219,6 +225,45 @@ test "metrics record rounds prefill and per-token timing" {
     defer out.deinit();
     try histogram(&out.writer, "request_prefill_seconds", "prefill", m.prefill);
     try std.testing.expect(std.mem.indexOf(u8, out.written(), "request_prefill_seconds_sum 0.25") != null);
+}
+
+test "observe stores every matching bucket cumulatively" {
+    var h: Histogram = .{};
+    h.observe(0.25);
+    for (0..3) |i| try std.testing.expectEqual(@as(u64, 0), h.counts[i]);
+    for (3..buckets.len) |i| try std.testing.expectEqual(@as(u64, 1), h.counts[i]);
+    try std.testing.expectEqual(@as(u64, 1), h.counts[buckets.len]); // +Inf counts it too
+    try std.testing.expectEqual(@as(u64, 1), h.n);
+    try std.testing.expectEqual(@as(f64, 0.25), h.total);
+    h.observe(600); // past every finite edge: only +Inf grows
+    try std.testing.expectEqual(@as(u64, 1), h.counts[buckets.len - 1]);
+    try std.testing.expectEqual(@as(u64, 2), h.counts[buckets.len]);
+    try std.testing.expectEqual(@as(u64, 2), h.n);
+    try std.testing.expectEqual(@as(f64, 600.25), h.total);
+    h.observe(-1); // clamped to 0: every finite bucket grows, the total does not
+    try std.testing.expectEqual(@as(u64, 1), h.counts[0]);
+    try std.testing.expectEqual(@as(u64, 2), h.counts[3]); // the 0.25 bucket grew with the rest
+    try std.testing.expectEqual(@as(u64, 3), h.counts[buckets.len]);
+    try std.testing.expectEqual(@as(u64, 3), h.n);
+    try std.testing.expectEqual(@as(f64, 600.25), h.total); // the clamp added nothing
+}
+
+test "prefill cached and computed counters pair with prefill timing" {
+    var m: Metrics = .{ .gpa = std.testing.allocator };
+    m.note(std.testing.io, 100, 40, 3, 0, 0, 2, 1.0, null, null, 0.25, null); // partial cache, timed prefill
+    try std.testing.expectEqual(@as(u64, 100), m.prompt);
+    try std.testing.expectEqual(@as(u64, 40), m.cachedPrefill);
+    try std.testing.expectEqual(@as(u64, 60), m.computedPrefill);
+    m.note(std.testing.io, 50, 50, 3, 0, 0, 2, 1.0, null, null, 0.1, null); // fully cached: nothing computed
+    try std.testing.expectEqual(@as(u64, 90), m.cachedPrefill);
+    try std.testing.expectEqual(@as(u64, 60), m.computedPrefill);
+    m.note(std.testing.io, 30, 20, 3, 0, 0, 2, 1.0, null, null, null, null); // no timing: cached advances, computed does not
+    try std.testing.expectEqual(@as(u64, 110), m.cachedPrefill);
+    try std.testing.expectEqual(@as(u64, 60), m.computedPrefill);
+    m.note(std.testing.io, 25, 0, 3, 0, 0, 2, 1.0, null, null, 0.2, null); // nothing cached: all computed
+    try std.testing.expectEqual(@as(u64, 85), m.computedPrefill);
+    try std.testing.expectEqual(@as(u64, 205), m.prompt);
+    try std.testing.expectEqual(@as(u64, 3), m.prefill.n); // computed tracked exactly the three timed prefills
 }
 
 const RenderStub = struct {
@@ -248,7 +293,7 @@ const RenderStub = struct {
 test "render exposes live counters, rounds, prefill and TPOT without cache family" {
     const gpa = std.testing.allocator;
     var m: Metrics = .{ .gpa = gpa };
-    m.note(std.testing.io, 10, 3, 0, 0, 2, 1.0, null, null, 0.25, m.tpotValue(1_000_000_000, 3_000_000_000, 3));
+    m.note(std.testing.io, 10, 0, 3, 0, 0, 2, 1.0, null, null, 0.25, m.tpotValue(1_000_000_000, 3_000_000_000, 3));
     var stub: RenderStub = .{};
     var out: std.Io.Writer.Allocating = .init(gpa);
     defer out.deinit();
@@ -266,6 +311,20 @@ test "render exposes live counters, rounds, prefill and TPOT without cache famil
     try m.render(std.testing.io, &known.writer, stub.engine(), 4096);
     try std.testing.expect(std.mem.indexOf(u8, known.written(), "tensorfold:device_memory_bytes 7516192768\n") != null);
     try std.testing.expect(std.mem.indexOf(u8, known.written(), "tensorfold:device_memory_peak_bytes 8589934592\n") != null);
+}
+
+test "render exposes the prefill cached and computed counters beside the full prompt" {
+    const gpa = std.testing.allocator;
+    var m: Metrics = .{ .gpa = gpa };
+    m.note(std.testing.io, 100, 40, 3, 0, 0, 2, 1.0, null, null, 0.25, null);
+    var stub: RenderStub = .{};
+    var out: std.Io.Writer.Allocating = .init(gpa);
+    defer out.deinit();
+    try m.render(std.testing.io, &out.writer, stub.engine(), 4096);
+    const body = out.written();
+    try std.testing.expect(std.mem.indexOf(u8, body, "tensorfold:prompt_tokens_total 100\n") != null);
+    try std.testing.expect(std.mem.indexOf(u8, body, "tensorfold:prefill_cached_tokens_total 40\n") != null);
+    try std.testing.expect(std.mem.indexOf(u8, body, "tensorfold:prefill_computed_tokens_total 60\n") != null);
 }
 
 test "metrics snapshot allocation failure releases the mutex" {
@@ -292,7 +351,7 @@ test "metrics snapshot allocation failure releases the mutex" {
     try std.testing.expect(failing.has_induced_failure);
     failing.fail_index = std.math.maxInt(usize);
     m.httpRequest(io, "client", 200);
-    m.note(io, 10, 3, 0, 0, 2, 1.0, null, null, 0.25, null);
+    m.note(io, 10, 0, 3, 0, 0, 2, 1.0, null, null, 0.25, null);
     try m.render(io, &out.writer, stub.engine(), 4096);
     try std.testing.expect(std.mem.indexOf(u8, out.written(), "requests_total{key=\"client\",status=\"200\"} 2") != null);
     try std.testing.expect(std.mem.indexOf(u8, out.written(), "prompt_tokens_total 10") != null);
