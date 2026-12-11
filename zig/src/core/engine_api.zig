@@ -135,7 +135,7 @@ pub const Info = struct {
     prefill_step: u32 = 0,
     /// A prompt pass reads this long between rounds while other streams decode (0: a whole pass at once).
     fill_slice_ns: u64 = 0,
-    /// Between a paused pass's slices a queued prompt of at most this many tokens, no images, reads whole (0: none).
+    /// A prompt with at most this many tokens to read, no images, reads whole between a paused pass's slices (0: none).
     fill_cut_in: u32 = 0,
     /// While streams decode, an off-thread tower (Encode.hold/slice/release) runs this long between rounds (0: free).
     tower_slice_ns: u64 = 0,
@@ -204,6 +204,8 @@ pub const Status = struct {
     /// Requests that gave a lane up to a later one; null when the engine does not count them.
     preemptions: ?u64 = null,
     warming: bool = false,
+    /// The engine failed for good and its process is leaving (a TP pair that broke): /health answers 503.
+    failed: bool = false,
     /// Live streams written to the caller's buffer: tokens each holds.
     streams: usize = 0,
     /// Generated tokens held by live streams, excluding their prompts.

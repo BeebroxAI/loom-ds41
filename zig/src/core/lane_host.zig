@@ -43,6 +43,7 @@ pub const LaneHost = struct {
     cache_images: bool = false, // the backend keeps prompts with images, keyed by each picture (false: they skip the cache)
     memory: ?api.MemorySource = null, // the backend's memory counts; null: Engine.memory reports none
     explain: ?api.Explain = null, // the backend's words for a request it refuses; null: the error's name
+    failed: ?*const fn () bool = null, // whether the family failed for good (its process leaving); null: never
     // the request at the queue's front waits for room in the backend's pool (its prompt pass refused ContextFull while
     // other streams ran): admitted again once fewer than this many streams are active, or at full_retry (a backend
     // may refuse for a while to keep its kept states, waiting for one stream, and then place it)
@@ -54,6 +55,7 @@ pub const LaneHost = struct {
     // Python lane's fills leave decoding its share
     finish_until: ?i96 = null,
     filling: ?*Job = null, // the one request whose prompt pass paused for the other streams' rounds (and a cut-in)
+    passes: u64 = 0, // prompt passes that paused so far: a cut-in refused behind one waits until another (filling) began
     arrivals: u64 = 0, // requests submitted so far (the lock held): a job's place among its queue class
 
     const Mark = struct { at: i96, tokens: u64 };
@@ -81,6 +83,7 @@ pub const LaneHost = struct {
         kept0: u64 = 0, // the store's kept count when the job looked it up
         key: ?[]u32 = null, // a prompt with images: the ids the cache keys it by (pc.keyIds; gpa-owned)
         spans: []pc.KeySpan = &.{}, // with its key: each picture's span and whole digest (gpa-owned)
+        waits_pass: ?u64 = null, // refused as a cut-in behind that paused pass (LaneHost.passes): not one again during it
 
         /// The ids the cache finds and keeps this request's states by: the prompt's, or with images its key.
         fn ids(job: *const Job) []const u32 {
@@ -298,6 +301,7 @@ pub const LaneHost = struct {
             .preemptions = 0,
             .streams = n,
             .generation_tokens = h.live_generated,
+            .failed = if (h.failed) |f| f() else false,
         };
     }
 
@@ -448,23 +452,64 @@ pub const LaneHost = struct {
         return false;
     }
 
-    /// Between two slices of the paused pass, the first queued prompt of at most fill_cut_in tokens reads whole.
+    /// Between two slices of the paused pass, the first queued prompt with at most fill_cut_in tokens to read, whole.
     fn cutIn(h: *LaneHost) void {
         const most = h.info_.fill_cut_in;
         if (most == 0) return;
-        h.lock();
-        const at = for (h.queued.items, 0..) |job, i| {
-            if (job.request.images.len == 0 and job.request.prompt.len <= most) break i;
-        } else h.queued.items.len;
-        if (at == h.queued.items.len or h.admitted.items.len >= h.info_.lanes or h.waitsForRoom()) return h.unlock();
-        const job = h.queued.orderedRemove(at);
-        h.admitted.append(h.gpa, job) catch {
+        while (true) {
+            h.lock();
+            const at = for (h.queued.items, 0..) |job, i| {
+                if (job.waits_pass == h.passes) continue;
+                if (job.request.images.len == 0 and h.cutInSize(job.request) <= most) break i;
+            } else h.queued.items.len;
+            if (at == h.queued.items.len or h.admitted.items.len >= h.info_.lanes or h.waitsForRoom()) return h.unlock();
+            const job = h.queued.items[at];
             h.unlock();
-            return h.finish(job, .failed, "out of memory");
-        };
-        h.unlock();
-        h.filling.?.reported(); // the paused pass restored at its start: this lookup or its keeps may evict that entry
-        _ = h.admit(job, std.math.maxInt(u64));
+            h.filling.?.reported(); // the paused pass restored at its start: this lookup or its keeps may evict that entry
+            // the peek picked it; the state the family resumes decides (stale or refused: it reads more, so it waits)
+            const read = h.cutInRead(job); // (the family asked without the host lock, as admit's lookup asks it)
+            h.lock();
+            const i = std.mem.indexOfScalar(*Job, h.queued.items, job) orelse {
+                h.unlock();
+                continue;
+            };
+            if (read > most) {
+                job.waits_pass = h.passes;
+                h.unlock();
+                continue;
+            }
+            _ = h.queued.orderedRemove(i);
+            h.admitted.append(h.gpa, job) catch {
+                h.unlock();
+                return h.finish(job, .failed, "out of memory");
+            };
+            h.unlock();
+            _ = h.admit(job, std.math.maxInt(u64));
+            return;
+        }
+    }
+
+    /// A text cut-in's read: the prompt past the longest state it would resume (peeked: no family call).
+    fn cutInSize(h: *LaneHost, r: *const Request) usize {
+        const store = h.cache orelse return r.prompt.len;
+        h.cache_lock.lockUncancelable(h.io);
+        defer h.cache_lock.unlock(h.io);
+        return readSize(store, r);
+    }
+
+    /// The same past the state the family resumes (findSealed: a stale one leaves the store), on the engine thread.
+    fn cutInRead(h: *LaneHost, job: *const Job) usize {
+        const r = job.request;
+        const store = h.cache orelse return r.prompt.len;
+        h.cache_lock.lockUncancelable(h.io);
+        defer h.cache_lock.unlock(h.io);
+        const e = store.findSealed(r.prompt, &.{}, r.chunks) orelse return r.prompt.len;
+        return r.prompt.len - e.at;
+    }
+
+    /// The prompt past the longest state `store` keeps that the request would resume.
+    pub fn readSize(store: *const pc.Store, r: *const Request) usize {
+        return r.prompt.len - store.peekSealed(r.prompt, &.{}, r.chunks);
     }
 
     /// An admitted job's stream and its prompt pass for budget_ns (a whole pass for a cut-in).
@@ -512,6 +557,7 @@ pub const LaneHost = struct {
         if (!done) {
             if (cut) return h.drop(job, "a cut-in's prompt pass paused");
             h.filling = job;
+            h.passes += 1;
             if (h.encoder(r)) |x| x.forget(x.ctx, r.images); // its first slice took the rows (FILL_IMAGES)
             return false;
         }
@@ -540,6 +586,11 @@ pub const LaneHost = struct {
     fn failedPass(h: *LaneHost, job: *Job, e: anyerror) bool {
         if (e == error.Cancelled) return h.cancel(job);
         if (e == error.ContextFull and (h.core.activeCount() > 0 or h.filling != null)) return h.requeue(job);
+        // a cut-in whose kept state went at its placement (the family refused before any frame): it waits for the pass
+        if (e == error.KeptStateLost and h.filling != null and h.filling != job) {
+            job.waits_pass = h.passes;
+            return h.putBack(job);
+        }
         return h.drop(job, h.words(e));
     }
 
@@ -644,6 +695,16 @@ pub const LaneHost = struct {
     /// lane's window waits, instead of failing, or a second at most (the backend may place it by then). Returns
     /// false: nothing more is admitted now. A cut-in goes back to its place by class and arrival, not to the front.
     fn requeue(h: *LaneHost, job: *Job) bool {
+        if (h.putBack(job)) return true;
+        h.lock();
+        h.full_wait = h.core.activeCount();
+        h.full_retry = std.Io.Clock.awake.now(h.io).toNanoseconds() + full_retry_ns;
+        h.unlock();
+        return false;
+    }
+
+    /// An admitted job not begun back to the queue (front, or its place beside a paused pass); true: it ended (memory).
+    fn putBack(h: *LaneHost, job: *Job) bool {
         h.remove(job);
         h.core.discard(&job.stream);
         job.entry = null; // nothing was restored: the store keeps the entry for the next lookup
@@ -662,8 +723,6 @@ pub const LaneHost = struct {
             h.finish(job, .failed, "out of memory");
             return true;
         };
-        h.full_wait = h.core.activeCount();
-        h.full_retry = std.Io.Clock.awake.now(h.io).toNanoseconds() + full_retry_ns;
         h.unlock();
         return false;
     }
@@ -893,3 +952,4 @@ test { _ = @import("lane_host_end_test.zig"); }
 test { _ = @import("lane_host_hint_test.zig"); }
 test { _ = @import("lane_host_cut_test.zig"); }
 test { _ = @import("lane_host_gate_test.zig"); }
+test { _ = @import("lane_host_failed_test.zig"); }

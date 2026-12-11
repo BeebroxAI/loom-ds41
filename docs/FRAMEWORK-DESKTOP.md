@@ -19,7 +19,7 @@ staggered start with a cooldown (§9).
 
 - Two Framework Desktops, Ryzen AI Max+ 395, 128 GB each, and two USB4 cables rated 40 Gb/s or more.
 - Ubuntu 26.10 on both (Server or Desktop; the IP-configuration step differs, §4).
-- Free disk: about 620 GB on node1 and 510 GB on node0 ([GETTING-STARTED §1](GETTING-STARTED.md#1-what-you-need)).
+- Free disk: about 660 GB on node1 and 550 GB on node0 ([GETTING-STARTED §1](GETTING-STARTED.md#1-what-you-need)).
 - Internet on both; about 400 GB of model files download on node1 and copy to node0.
 - Roles, picked before you start: **node0** is rank 0 and serves the API; **node1** is rank 1 and is the build
   box where every script runs.
@@ -149,13 +149,13 @@ node1 reaches node0 by the SSH name `node0`, no password prompt (the deploy, `fi
 run from node1). On node1:
 
 ```bash
-ssh-keygen -t ed25519               # only if you have no key yet
-ssh-copy-id 10.40.0.1
-printf 'Host node0\n    HostName 10.40.0.1\n' >> ~/.ssh/config
+[ -f ~/.ssh/strixfold ] || ssh-keygen -t ed25519 -N '' -C strixfold -f ~/.ssh/strixfold   # for node0 only, no passphrase
+ssh-copy-id -i ~/.ssh/strixfold.pub -o PreferredAuthentications=keyboard-interactive,password 10.40.0.1   # USER@10.40.0.1 if the names differ
+printf '\nHost node0\n    HostName 10.40.0.1\n    IdentityFile ~/.ssh/strixfold\n    IdentitiesOnly yes\n' >> ~/.ssh/config && chmod 600 ~/.ssh/config
 ssh node0 true
 ```
 
-Add a `User` line under `Host node0` if the user names differ. Large copies to node0 then go over USB4.
+The key is for node0 only: your other keys keep their passphrases. Add a `User` line under `Host node0` if the user names differ. Large copies to node0 then go over USB4.
 
 On both boxes, add your user to the GPU groups and log out/in (or open a new SSH session):
 
@@ -166,11 +166,20 @@ sudo usermod -aG render,video "$USER"
 ## 5. ROCm 10.1 from AMD's Ubuntu repo, gfx1151 only
 
 The rex packages (debs.ryai.dev) are Debian-13 builds; do not add that repo on Ubuntu. AMD's own stable repo has
-an ubuntu2604 suite that works on 26.10. On both boxes:
+an ubuntu2604 suite that works on 26.10. Its key is checked against the one that address gave us on 25 November 2026
+("AMD MLSE DevOps", made in January 2026; we found no second source for it). On both boxes:
 
 ```bash
 sudo install -d /etc/apt/keyrings
-curl -fsSL https://stable.repo.amd.com/rocm/gpg/packages.gpg | sudo gpg --dearmor -o /etc/apt/keyrings/amdrocm.gpg
+curl -fsSL https://stable.repo.amd.com/rocm/gpg/packages.gpg -o /tmp/amdrocm.asc
+K=$(gpg --show-keys --with-colons /tmp/amdrocm.asc | awk -F: '$1=="pub"{p=1} $1=="fpr"&&p{print $10;p=0}')
+[ "$K" = D0F004A0025A1145C7807FCD0701EAC4D5E02107 ] && sudo gpg --yes --dearmor -o /etc/apt/keyrings/amdrocm.gpg /tmp/amdrocm.asc \
+  && echo "the key is in" || echo "not the key we saw"
+```
+
+It must print `the key is in`. If it doesn't, stop. Otherwise:
+
+```bash
 sudo tee /etc/apt/sources.list.d/amdrocm-stable.sources >/dev/null <<'EOF'
 Types: deb
 URIs: https://stable.repo.amd.com/rocm/core/packages/ubuntu2604/
@@ -244,7 +253,7 @@ Everything from [GETTING-STARTED §5](GETTING-STARTED.md#5-build-prepare-deploy-
 | 2 | Build | `tools/dsv41-hip/zig_build.sh install` | `Build Summary: N/N steps succeeded` |
 | 3 | Test build | `zig_build.sh test … -Dhip-triton-kit=$HOME/tfp/tri/kit/gfx1151` | green |
 | 4 | GPU tests | `tools/dsv41-hip/run_gpu_tests.sh` (no EXTRA_KIT) | smoke, ABI, glue all exit 0 |
-| 5 | Model files | the two `hf download` commands (§5), pinned revisions | checkpoint 197 GB + Engram shards 203 GB |
+| 5 | Model files | the two `hf download` commands (§5), pinned revisions | checkpoint 211 GB + Engram shards 203 GB |
 | 6 | Copy models | `rsync -a … node0:models/tf-port/` | both boxes hold both downloads |
 | 7 | Inputs | `prepare_inputs.sh … ~/models/tf-port/inputs-tp2-c178a012`; note `$H` | bundle + manifest |
 | 8 | Copy bundle | `rsync -a --exclude rank1/ … node0:models/tf-port/` | |

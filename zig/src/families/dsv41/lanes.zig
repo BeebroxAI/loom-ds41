@@ -22,6 +22,7 @@ const draft = @import("draft.zig");
 const sampling = @import("sampling.zig");
 const link = @import("link.zig");
 const disk_mod = @import("disk.zig");
+const pair_exit = @import("pair_exit.zig");
 const pd = @import("core").prompt_disk;
 const image_key = lanes.image_key;
 const fill_spans = @import("fill_spans.zig");
@@ -976,6 +977,8 @@ pub const Lanes = struct {
             const sn: *Snap = @ptrCast(@alignCast(p));
             // (a prompt with images and no cache key from the host: it runs whole and keeps nothing)
             const refusing: ?Refusal = if (!keyed) .images else self.refusal(sn, len);
+            // a cut-in reads what the host counted, or waits for the paused pass (sf-disk's): no frame sent yet
+            if (refusing != null and self.held != null) return error.KeptStateLost;
             if (refusing) |r| {
                 noteRefusal(sn, len, r, if (self.disk != null) "it runs from 0 or from a state on disk" else "it runs from 0");
                 s.reuse_failed = true;
@@ -999,6 +1002,7 @@ pub const Lanes = struct {
         };
         const base = placed.base;
         const moved = placed.moved;
+        if (kept != null and placed.kept == null and cut) return error.KeptStateLost; // (as above: before any frame)
         if (kept != null and placed.kept == null) { // the kept state went stale: the prompt runs from 0
             s.reuse_failed = true;
             why = placed.why;
@@ -1550,6 +1554,7 @@ pub const Lanes = struct {
             if (!held) return self.resumed(sn, sn.base, size, false); // only the sibling in the way: it goes stale, nothing else
         }
         if (moved and !movable) {
+            if (self.held != null) return error.KeptStateLost; // a cut-in waits for the paused pass: nothing goes stale
             // the extent leaves the pool, or the wait ran out: the source goes stale first (before 0.1: it last)
             noteStale(sn, "its prompt's extent fits neither in place nor beside it; the prompt runs from 0 or from a state on disk");
             sn.stale = true;
@@ -2353,16 +2358,21 @@ fn broken(err: anyerror) bool {
 fn ended(err: anyerror) void {
     if (!broken(err) or exiting.swap(true, .acq_rel)) return;
     std.log.err("dsv41: the TP pair failed ({s}); rank 0 exits", .{@errorName(err)});
-    const t = std.Thread.spawn(.{}, exitSoon, .{}) catch std.process.exit(3);
+    const t = std.Thread.spawn(.{}, exitSoon, .{}) catch pair_exit.now();
     t.detach();
 }
 
 var exiting: std.atomic.Value(bool) = .init(false);
 
+/// Whether ended() saw the pair fail: rank 0 exits within half a second.
+pub fn pairFailed() bool {
+    return exiting.load(.acquire);
+}
+
 fn exitSoon() void {
     const ts: std.c.timespec = .{ .sec = 0, .nsec = 500 * std.time.ns_per_ms };
     _ = std.c.nanosleep(&ts, null);
-    std.process.exit(3);
+    pair_exit.now();
 }
 
 /// A follower's verify times with Model.prof (a profile on ranks 1-3: rounds, issue and wall ns summed).
@@ -2930,6 +2940,38 @@ test "a resume whose extent leaves the pool and cannot move: its source goes sta
     try d.tier.states.put(gpa, d.chain.items[3], .{ .k = 4, .bytes = 0, .used = 0, .status = .complete, .keys = &.{} });
     try std.testing.expectEqual(@as(u32, 0), diskLongest(&d, key.len, 128, 4));
     try std.testing.expectEqual(@as(u32, 4), diskLongest(&d, key.len, 128, 0));
+}
+
+test "a cut-in whose kept state is refused, or lost at its placement, is refused before any frame (KeptStateLost)" {
+    const c = model.chunk_rows;
+    const gpa = std.testing.allocator;
+    var m: Model = undefined;
+    m.pool_cap = 16 * c;
+    m.context_cap = 16 * c;
+    m.eng.round_rows = 16;
+    m.image_rows = 0;
+    m.streams = 2;
+    m.cfg.window = 128;
+    var ln: Lanes = .{ .gpa = gpa, .m = &m, .peer = null };
+    defer ln.snaps.deinit(gpa);
+    defer ln.streams.deinit(gpa);
+    ln.held = @as(Fill, undefined); // a pass set aside: this pass is a cut-in
+    const ids = try gpa.alloc(u32, 10 * c);
+    defer gpa.free(ids);
+    for (ids, 0..) |*t, i| t.* = @intCast(i % 1000);
+    // the state it was looked up with is no longer the family's: refused
+    var gone: Snap = .{ .id = 3, .at = 4 * c, .base = 6 * c, .end = 12 * c, .path = 0, .buf = undefined };
+    var s = try lanes.Stream.init(gpa, .{ .id = "turn", .prompt = ids, .max_new = 8, .reuse = .{ .saved = @ptrCast(&gone), .at = 4 * c } });
+    defer s.deinit(gpa);
+    try std.testing.expectError(error.KeptStateLost, ln.fillStart(&s));
+    // a state its extent of 11c cannot resume (in place past the pool, nor moved): lost at the placement
+    var other: Snap = .{ .id = 1, .at = 2 * c, .base = 13 * c, .end = 15 * c, .path = 5, .buf = undefined };
+    var source: Snap = .{ .id = 2, .at = 4 * c, .base = 6 * c, .end = 12 * c, .path = pathKey(ids[0 .. 4 * c], &.{}), .buf = undefined };
+    for ([_]*Snap{ &other, &source }) |sn| try ln.snaps.append(gpa, sn);
+    s.reuse.saved = @ptrCast(&source);
+    try std.testing.expectError(error.KeptStateLost, ln.fillStart(&s));
+    try std.testing.expect(!source.stale and !other.stale); // refused before anything went stale
+    try std.testing.expectEqual(@as(usize, 0), ln.streams.count()); // nothing of it placed
 }
 
 test "a resume whose extent a live stream holds waits for it (ContextFull), then its source goes stale and it runs as new" {
@@ -3823,4 +3865,16 @@ test "draftKey: a sampled stream that asks for it, at its temperature times the 
     const k = draftKey(.{ .seed = 5, .temperature = 0.8, .draft_temperature = 0.5 }, 1234);
     try std.testing.expectEqual(draft.SampleKey{ .seed = 5, .position = 1234, .inv_t = 2.5 }, k);
     try std.testing.expectEqual(@as(f32, 1.0), draftKey(.{ .seed = 9, .temperature = 1.0, .draft_temperature = 1.0 }, 7).inv_t);
+}
+
+fn failedPairThenServe() noreturn {
+    ended(error.Timeout);
+    while (true) { // the HTTP threads go on as before: only the exit thread may end the process
+        const ts: std.c.timespec = .{ .sec = 60, .nsec = 0 };
+        _ = std.c.nanosleep(&ts, null);
+    }
+}
+
+test "a failed pair ends rank 0 with status 3 even when an atexit handler never returns" {
+    try std.testing.expectEqual(@as(?u8, pair_exit.code), try pair_exit.statusUnderHeldFini(failedPairThenServe, 5000));
 }
