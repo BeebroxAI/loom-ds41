@@ -112,6 +112,10 @@ __device__ __forceinline__ Ex expert(const MoeView& v, int e)
 
 namespace pfmoe {
 using namespace wcore;
+// The companion includes the decode helpers in the same translation unit.
+using wcore::fwht128;
+using wcore::HAD_SCALE;
+using wcore::wmma;
 
 constexpr int THREADS = 256;
 
@@ -509,7 +513,7 @@ __device__ __forceinline__ void kloop_grb(int RB, const AS1 uint32_t* wbase, siz
 
 // PF_RAWREG (default on, K <= 5): each lane decodes the 8 consecutive stream values 8 l .. 8 l + 7 of a tile (four
 // pairs: tile format value p at row 2 (l % 4) + (j & 1) + 8 ((j >> 1) & 1), column l / 4 + 8 (j >> 2), l = p / 8,
-// j = p % 8) from the 3 words holding their windows, loaded straight into registers a few k tiles ahead (wave-uniform
+// j = p % 8) from the words holding their windows, loaded straight into registers a few k tiles ahead (wave-uniform
 // base + per-lane word offset): no raw-word staging in LDS. The pairs are stored as 4-byte halves into the same B slot
 // positions the column-wise decode fills (the same values, the same fragments: the same bits).
 #ifndef PF_RAWREG
@@ -539,18 +543,21 @@ struct LaneRaw
     }
 };
 
-// Two adjacent tiles' 3 words a lane, in registers
+// Two adjacent tiles' packed words in registers.
 template <int K>
 struct RawReg
 {
-    uint32_t v[2][3];
+    // The last state ends (start mod 32) + 16 + 7*K bits into
+    // the stream. For K=2,3,4 the maximum is 48,64,64 respectively.
+    static constexpr int words = K <= 4 ? 2 : 3;
+    uint32_t v[2][words];
     __device__ __forceinline__ void load(const AS1 uint32_t* p, const LaneRaw<K>& lr)
     {
         constexpr int TW = 8 * K;
         #pragma unroll
         for (int t = 0; t < 2; ++t)
             #pragma unroll
-            for (int i = 0; i < 3; ++i) v[t][i] = __builtin_nontemporal_load(p + t * TW + lr.w[i]);
+            for (int i = 0; i < words; ++i) v[t][i] = __builtin_nontemporal_load(p + t * TW + lr.w[i]);
     }
     // decode both tiles into the wave's B slot
     __device__ __forceinline__ void decode_store(const LaneRaw<K>& lr, BSlot& bd) const
@@ -560,7 +567,7 @@ struct RawReg
         for (int t = 0; t < 2; ++t)
         {
             const uint32_t lo = __builtin_amdgcn_alignbit(v[t][0], v[t][1], lr.sh);
-            const uint32_t hi = __builtin_amdgcn_alignbit(v[t][1], v[t][2], lr.sh);
+            const uint32_t hi = __builtin_amdgcn_alignbit(v[t][1], words == 3 ? v[t][2] : 0u, lr.sh);
             uint32_t r[4];
             r[0] = lo;
             #pragma unroll
@@ -583,7 +590,6 @@ __device__ __forceinline__ void kloop3(const AS1 uint32_t* wbase, size_t kstride
     const int lane = tid & 31, col = lane & 15;
     const LaneRaw<K> lr(lane);
     const int NCH = KT / KC;
-    constexpr size_t BUF = (size_t) NP * NMAX * AW;
     RawReg<K> R[4];
     AChunk<NP, NM, (RB * 16 < NM ? RB * 16 : NM)> A;
     #pragma unroll
@@ -601,23 +607,34 @@ __device__ __forceinline__ void kloop3(const AS1 uint32_t* wbase, size_t kstride
             const int kt = k0 + v, c = kt / KC;
             if (v % KC == 0) A.load(abase, abase1, ald, n, min(c + 1, NCH - 1), tid);
             const f16x16 b0 = load_b(bd, 0, col), b1 = load_b(bd, 1, col);
-            const _Float16* arow = as + (c & 1) * BUF + ((size_t) aproj * NMAX + col) * AW + (v % KC) * 16;
-            f16x16 af[RB];
+            const _Float16* arow = as + ((size_t) aproj * NMAX + col) * AW + (v % KC) * 16;
+            // Hold at most two A fragments across the WMMAs, in original K order.
             #pragma unroll
-            for (int rb = 0; rb < RB; ++rb) af[rb] = load_afrag(arow + rb * 16 * AW);
-            #pragma unroll
-            for (int rb = 0; rb < RB; ++rb)
+            for (int first = 0; first < RB; first += 2)
             {
-                acc[0][rb] = wmma(af[rb], b0, acc[0][rb]);
-                acc[1][rb] = wmma(af[rb], b1, acc[1][rb]);
+                f16x16 af[2];
+                #pragma unroll
+                for (int rb = first; rb < min(RB, first + 2); ++rb)
+                    af[rb - first] = load_afrag(arow + rb * 16 * AW);
+                #pragma unroll
+                for (int rb = first; rb < min(RB, first + 2); ++rb)
+                {
+                    acc[0][rb] = wmma(af[rb - first], b0, acc[0][rb]);
+                    acc[1][rb] = wmma(af[rb - first], b1, acc[1][rb]);
+                }
+                __builtin_amdgcn_sched_barrier(0);
             }
-            R[(v + 1) & 3].decode_store(lr, bd);   // k tile kt + 1 (LDS is in order per wave: kt's B reads first)
-            R[(v + 1) & 3].load(wbase + (size_t) min(kt + 5, KT - 1) * kstride, lr);
+            // Reuse a single LDS activation buffer. Finish all reads before
+            // overwriting it, then decode the next weight tile while it fills.
             if (v % KC == KC - 1)
             {
-                A.store(as + ((c & 1) ^ 1) * BUF, n, tid);
                 lds_barrier();
+                A.store(as, n, tid);
             }
+            R[(v + 1) & 3].decode_store(lr, bd);
+            R[(v + 1) & 3].load(wbase + (size_t) min(kt + 5, KT - 1) * kstride, lr);
+            if (v % KC == KC - 1)
+                lds_barrier();
             __builtin_amdgcn_sched_barrier(0);
         }
     }
@@ -673,7 +690,9 @@ template <int K, int NM>
 __device__ void gu_body(const MoeView& a)
 {
     constexpr int TW = 8 * K, NMAX = NM, RBM = NM / 16;
-    constexpr int AS_B = PF_GA_GU ? 0 : 2 * 2 * NMAX * aw_of<NM>() * 2, CZ_B = 2 * 16 * CZW * 4;
+    constexpr bool raw = PF_RAWREG && K <= 5 && NM == 64 && !PF_GA_GU;
+    constexpr int buffers = PF_GA_GU ? 0 : (raw ? 1 : 2);
+    constexpr int AS_B = buffers * 2 * NMAX * aw_of<NM>() * 2, CZ_B = 2 * 16 * CZW * 4;
     __shared__ __attribute__((aligned(16))) unsigned char smem[AS_B > CZ_B ? AS_B : CZ_B];
     __shared__ __attribute__((aligned(16))) BSlot bds[8];
     __shared__ __attribute__((aligned(16))) uint32_t sts[8][Raw2<K>::ST_W];
@@ -684,7 +703,7 @@ __device__ void gu_body(const MoeView& a)
     const int strips = (int) (a.I / 128);
     const int job = (int) blockIdx.x / strips, strip = (int) blockIdx.x % strips;
     const Job jb = load_job(a, job);
-    if (jb.n == 0) return;
+    if (jb.n <= 0 || jb.n > NM) return;
     if (a.k2g && gp<const int>(a.k2g)[jb.e] != 2 * K) return;   // another launch's bits
     const int n = jb.n, RB = (n + 15) >> 4;
     const Ex ep = expert(a, jb.e);
@@ -700,7 +719,7 @@ __device__ void gu_body(const MoeView& a)
     for (int t = 0; t < 2; ++t)
         #pragma unroll
         for (int rb = 0; rb < RBM; ++rb) acc[t][rb] = (f32x8) {0, 0, 0, 0, 0, 0, 0, 0};
-    if constexpr (PF_RAWREG && K <= 5 && NM == 64 && !PF_GA_GU)
+    if constexpr (raw)
     {
         switch (RB)
         {
@@ -979,6 +998,7 @@ __device__ void combine_body(const MoeView& a)
 
 } // namespace pfmoe
 
+#ifndef TF_DS_HELPERS_ONLY
 // ---- the kit's entries (abi.h tf_ds_exl3_pf_args; registry.json exl3.pf_experts.*: gu / down by {k2, cb, nm}) ----
 extern "C" __global__ __launch_bounds__(1024) void tf_ds_exl3_pf_experts_count(tf_ds_exl3_pf_args a) { pfmoe::count_body(view_of(a), (int) a.nmax); }
 extern "C" __global__ __launch_bounds__(256) void tf_ds_exl3_pf_experts_place(tf_ds_exl3_pf_args a) { pfmoe::place_body(view_of(a), (int) a.nmax); }
@@ -994,3 +1014,4 @@ PF_EXPERTS_ENTRY(3, 6)
 PF_EXPERTS_ENTRY(4, 8)
 PF_EXPERTS_ENTRY(5, 10)
 PF_EXPERTS_ENTRY(6, 12)
+#endif

@@ -447,7 +447,11 @@ pub const Engine = struct {
     /// Read the kept rows with their following tokens and ask the head for the next round's drafts.
     fn draftLate(e: *Engine, s: *Stream, start: u64, follow: []const u32, path: []const u32, budget: ?i64) !void {
         var w = win.who(s);
-        const d: u32 = @intCast(try e.rule.headDepth(&w, budget, win.probe(e)));
+        var d: u32 = @intCast(try e.rule.headDepth(&w, budget, win.probe(e)));
+        if (d == 1 and s.replace_on_copy and (try win.copyProposal(e, s)).len != 0) {
+            s.copy_skips += 1;
+            d = 0;
+        } else if (s.skip_head) d = 0;
         try e.askDrafts(&.{.{ .stream = s, .follow = follow, .rows = path, .start = start, .position = s.cache_len + 1, .depth = d }});
     }
 

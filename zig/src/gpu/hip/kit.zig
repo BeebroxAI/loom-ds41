@@ -24,7 +24,15 @@ pub const abi_version: u32 = abi_h.TF_DS_HIP_ABI_VERSION;
 pub const SpecItem = manifest.SpecItem;
 
 /// `vision` false: the objects that hold only the vision tower's kernels (vision.*) are not read, loaded or required.
-pub const Features = struct { drafts: bool = false, engram: bool = false, profile: bool = false, graphs: bool = false, vision: bool = true };
+pub const Features = struct {
+    drafts: bool = false,
+    engram: bool = false,
+    profile: bool = false,
+    graphs: bool = false,
+    vision: bool = true,
+    /// Executable-owned code objects. The bytes must outlive the kit.
+    embedded: []const []align(8) const u8 = &.{},
+};
 
 pub const Entry = struct {
     k: manifest.Kernel,
@@ -74,7 +82,7 @@ pub const Kit = struct {
         }
         const keep = try a.alloc(bool, k.m.objects.len);
         for (k.m.objects, keep) |o, *x| x.* = features.vision or !visionOnly(k.m, o.file);
-        k.modules = try a.alloc(Module, std.mem.count(bool, keep, &.{true}));
+        k.modules = try a.alloc(Module, std.mem.count(bool, keep, &.{true}) + features.embedded.len);
         const slot = try a.alloc(usize, k.m.objects.len); // an object's module
         var loaded: usize = 0;
         errdefer for (k.modules[0..loaded]) |*mod| mod.unload();
@@ -116,6 +124,30 @@ pub const Kit = struct {
             const f = try k.modules[slot[oi]].function(try std.fmt.bufPrintSentinel(&name_z, "{s}", .{mk.symbol}, 0));
             try k.by_handle.put(gpa, @intFromPtr(f.handle), @intCast(entries.items.len));
             try entries.append(a, .{ .k = mk, .f = f, .explicit = meta.explicit(), .max_threads = meta.max_flat_workgroup_size });
+        }
+        // Register each embedded image's ELF metadata in the same strict table.
+        for (features.embedded) |bytes| {
+            try checkImage(bytes, arch);
+            const obj = try hsaco.parse(a, bytes);
+            const module = try Module.load(d, bytes);
+            k.modules[loaded] = module;
+            loaded += 1;
+            for (obj.kernels) |meta| {
+                if (meta.wave != 32 or meta.dynamic_stack or meta.scratch != 0) return error.KernelRefused;
+                const id = try std.fmt.allocPrint(a, "loom.{s}", .{meta.name});
+                for (entries.items) |e| if (std.mem.eql(u8, e.k.id, id)) return error.DuplicateKernel;
+                const args = try a.alloc(manifest.Arg, meta.args.len);
+                for (args, meta.args) |*arg, x| arg.* = .{ .offset = x.offset, .size = x.size, .kind = x.kind };
+                const mk: manifest.Kernel = .{
+                    .id = id, .symbol = meta.name, .object = "embedded", .args = args,
+                    .wave = meta.wave, .kernarg_size = meta.kernarg_size, .max_flat_workgroup_size = meta.max_flat_workgroup_size,
+                    .lds_static = meta.lds_static, .scratch = meta.scratch, .vgpr = meta.vgpr, .sgpr = meta.sgpr,
+                    .block = .{ meta.max_flat_workgroup_size, 1, 1 },
+                };
+                const f = try module.function(try a.dupeSentinel(u8, meta.name, 0));
+                try k.by_handle.put(gpa, @intFromPtr(f.handle), @intCast(entries.items.len));
+                try entries.append(a, .{ .k = mk, .f = f, .explicit = meta.explicit(), .max_threads = meta.max_flat_workgroup_size });
+            }
         }
         k.entries = entries.items;
         k.counts = try a.alloc(std.atomic.Value(u64), k.entries.len);

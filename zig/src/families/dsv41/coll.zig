@@ -97,6 +97,12 @@ pub const Coll = struct {
     capturable: bool,
     /// TF_DS_COLL_TIME's per-kind wall time (Timer; null, the default: the calls go straight to the transport).
     timer: ?*Timer = null,
+    /// Largest in-place row segment in bytes, negotiated by both ranks. Zero disables segmentation.
+    row_capacity: usize = 0,
+    /// Optional TP2 registered outputs: attention and MoE per half, two ranks per output.
+    mapped_rows: u64 = 0,
+    pub const rank_bytes = 1024 * 5120 * @sizeOf(f32);
+    pub const mapped_bytes = 2 * 2 * 2 * rank_bytes;
 
     pub const VTable = struct {
         /// recv[r * bytes .. (r + 1) * bytes] = rank r's send, for every rank in rank order. Stream-ordered: reads `send`
@@ -112,6 +118,8 @@ pub const Coll = struct {
         /// The all-gather in two halves (Coll.gatherBegin / gatherEnd; null: the gather runs whole at its end).
         gather_begin: ?*const fn (ptr: *anyopaque, stream: gpu.Stream, site: Site, send: u64, recv: u64, bytes: usize) Error!void = null,
         gather_end: ?*const fn (ptr: *anyopaque, stream: gpu.Stream) Error!void = null,
+        /// As gather_begin, but rank r's in-place segment is at recv + r * stride.
+        gather_rows: ?*const fn (ptr: *anyopaque, stream: gpu.Stream, site: Site, recv: u64, stride: usize, bytes: usize) Error!void = null,
         /// The transport's failure, if it has failed (null: it reports failures only from its calls). A transport whose
         /// gathers run without a host call (a device proxy, a captured graph) is checked after the stream synchronizes.
         check: ?*const fn (ptr: *anyopaque) Error!void = null,
@@ -160,6 +168,16 @@ pub const Coll = struct {
         if (c.vtable.gather_begin) |f| try f(c.ptr, stream, site, send, recv, p.bytes);
         try t.stopBegin(stream, t0);
         return p;
+    }
+
+    /// Start a disjoint segment of a rank-major gather. Only this segment
+    /// of each rank's block is reserved until the matching gatherEnd.
+    pub fn gatherRows(c: Coll, site: Site, recv: u64, stride: usize, bytes: usize, stream: gpu.Stream) Error!Pending {
+        std.debug.assert(bytes != 0 and bytes <= stride and bytes <= c.row_capacity);
+        const t0 = if (c.timer) |t| try t.start(stream) else 0;
+        try c.vtable.gather_rows.?(c.ptr, stream, site, recv, stride, bytes);
+        if (c.timer) |t| try t.stopBegin(stream, t0);
+        return .{ .site = site, .send = recv + c.rank * stride, .recv = recv, .bytes = bytes };
     }
 
     pub fn gatherEnd(c: Coll, p: Pending, stream: gpu.Stream) Error!void {

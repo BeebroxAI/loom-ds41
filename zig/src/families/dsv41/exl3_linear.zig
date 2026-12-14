@@ -94,6 +94,7 @@ pub const Kernels = struct {
     glinear: [17][3][2]?gpu.Function = @splat(@splat(@splat(null))),
     /// The functions are the AMD kit's (hip_load.zig): unload leaves its modules alone.
     kit_owned: bool = false,
+    loom: if (gpu.backend == .hip) ?@import("loom.zig").Kernels else void = if (gpu.backend == .hip) null else {},
 
     /// The served build's linear_grouped cubin (cuobjdump of tensorfold_exl3_linear_v7's .so).
     pub fn load(d: *const gpu.Driver, cubin: []const u8) !Kernels {
@@ -118,6 +119,9 @@ pub const Kernels = struct {
     }
 
     pub fn unload(k: *Kernels) void {
+        if (gpu.backend == .hip) {
+            if (k.loom) |*lk| lk.unload();
+        }
         if (!k.kit_owned) k.module.unload();
         k.* = undefined;
     }
@@ -178,6 +182,9 @@ pub fn rotMany(k: *const Kernels, stream: gpu.Stream, calls: []const Call, m: us
 /// first-seen order, its split layers' partials in z (fp32, SK * M * N floats each, in order).
 pub fn glinear(k: *const Kernels, stream: gpu.Stream, calls: []const Call, m: usize, z: u64, pdl: bool, discard: bool) !void {
     var done: [gmax]bool = @splat(false);
+    if (gpu.backend == .hip and m == 1 and calls.len == 1) {
+        if (k.loom) |*lk| if (try lk.project(stream, calls[0])) return;
+    }
     for (calls, 0..) |first, i| {
         if (done[i]) continue;
         const pf = plan(first.layer.k, planN(first.layer));
@@ -185,6 +192,10 @@ pub fn glinear(k: *const Kernels, stream: gpu.Stream, calls: []const Call, m: us
         var blocks: usize = 0;
         var zoff: u64 = 0;
         var any_z = false;
+        // A group can mix split counts even though its wave count is fixed.
+        const single = m == 1 and first.layer.k2 == 10;
+        const wide = m >= 9 and m <= 12 and (first.layer.k2 == 10 or (first.layer.k2 == 12 and pf.wk == 8));
+        var companion = gpu.backend == .hip and (single or wide);
         for (calls[i..], i..) |c, j| {
             const pj = plan(c.layer.k, planN(c.layer));
             if (done[j] or c.layer.k2 != first.layer.k2 or pj.wk != pf.wk) continue;
@@ -211,13 +222,31 @@ pub fn glinear(k: *const Kernels, stream: gpu.Stream, calls: []const Call, m: us
                 any_z = true;
             }
             blocks += (c.layer.n / 128) * pj.sk;
+            if (companion) {
+                // Split input projections can share a launch with other plans.
+                // Only the 4096-wide output group benefits from the wide split kernel.
+                companion = if (pf.wk == 8) pj.sk == 1 else pj.sk == 8 and (single or c.layer.k == 4096);
+            }
             a.n += 1;
         }
         a.discard = @intFromBool(discard and any_z);
-        const f = k.glinear[first.layer.k2][codebook_mul1][if (pf.wk == 8) 1 else 0] orelse return error.MissingKernel;
+        var f = k.glinear[first.layer.k2][codebook_mul1][if (pf.wk == 8) 1 else 0] orelse return error.MissingKernel;
+        var smem: u32 = @intCast(pf.wk * @min(m, 8) * 128 * 4);
+        if (gpu.backend == .hip and companion) {
+            if (k.loom) |*lk| {
+                f = if (single)
+                    (if (pf.wk == 8) lk.attn_w8_s1 else lk.attn_w4_s8)
+                else if (pf.wk == 4)
+                    lk.wide_k10_w4_s8
+                else if (first.layer.k2 == 12)
+                    lk.wide_k12_w8_s1
+                else
+                    lk.wide_k10_w8_s1;
+                smem = 0; // companion reductions use static LDS
+            }
+        }
         var args: gpu.Args = .{};
         args.add(a);
-        const smem: u32 = @intCast(pf.wk * @min(m, 8) * 128 * 4);
         try gpu.launch.launch(f, .{ .grid = .{ .x = @intCast(blocks) }, .block = .{ .x = pf.wk * 32 }, .shared = smem, .pdl = pdl and gpu.features.pdl }, stream, &args);
     }
 }

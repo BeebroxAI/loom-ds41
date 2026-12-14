@@ -165,7 +165,7 @@ fn lanesModule(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.bu
     return b.createModule(.{ .root_source_file = b.path("zig/src/core/lanes/lanes.zig"), .target = target, .optimize = optimize, .link_libc = true });
 }
 
-/// The dsv41 family on HIP (dsv41.zig for programs, hip_test.zig for tests): gpu, lanes, core, verbs; no cuda, fabric.
+/// DS41 on HIP: GPU, lanes, core and the standalone RDMA transport.
 fn familyModule(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.builtin.OptimizeMode, o: Options, gpu: *std.Build.Module, lanes: *std.Build.Module, root: []const u8) *std.Build.Module {
     return familyWith(b, target, optimize, o, gpu, lanes, coreModule(b, target, optimize), root);
 }
@@ -175,11 +175,13 @@ fn familyWith(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.bui
     m.addImport("gpu", gpu);
     m.addImport("lanes", lanes);
     m.addImport("core", core);
-    m.addImport("verbs", b.createModule(.{ .root_source_file = b.path("zig/src/fabric/verbs.zig"), .target = target, .optimize = optimize, .link_libc = true }));
+    m.addImport("loom_rdma", @import("loom_rdma.zig").module(b, target, optimize));
     m.addIncludePath(.{ .cwd_relative = o.include });
     m.addCSourceFile(.{ .file = b.path("zig/src/families/dsv41/hipblas_abi_check.c"), .flags = &.{ "-std=c11", "-D__HIP_PLATFORM_AMD__", "-Wall", "-Werror" } });
     // hip_load.zig's test holds its kernel specs to the registry
     m.addAnonymousImport("dsv41_registry", .{ .root_source_file = b.path("zig/kernels/hip/dsv41/registry.json") });
+    m.addAnonymousImport("ds41_loom", .{ .root_source_file = b.path("../build/ds41.hsaco") });
+    m.addAnonymousImport("ds41_decode", .{ .root_source_file = b.path("../build/decode.hsaco") });
     return m;
 }
 
@@ -413,6 +415,15 @@ pub fn targets(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.bu
     const bin = std.Build.InstallDir{ .custom = "native-hip/bin" };
     const install_server = b.addInstallArtifact(server, .{ .dest_dir = .{ .override = bin } });
     const install_rank1 = b.addInstallArtifact(rank1, .{ .dest_dir = .{ .override = bin } });
+    // Reuse the deployed, verified gfx1151 kit. The Loom image travels in both executables.
+    const loom = b.step("ds41-loom", "Build only the two Loom-enabled DS41 rank executables");
+    loom.dependOn(&install_server.step);
+    loom.dependOn(&install_rank1.step);
+    const head = b.addExecutable(.{
+        .name = "loom-head",
+        .root_module = familyModule(b, target, optimize, o, hip_gpu, hip_lanes, "zig/src/families/dsv41/loom_head.zig"),
+    });
+    loom.dependOn(&b.addInstallArtifact(head, .{ .dest_dir = .{ .override = bin } }).step);
     native.dependOn(&install_server.step);
     native.dependOn(&install_rank1.step);
     // the layer gate on HIP (tf-dsv41-layer: fixtures, --dump / --anchor / --replay-gather for w-ref's layer grading)

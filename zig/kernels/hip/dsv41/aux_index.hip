@@ -98,6 +98,7 @@ struct Quarter {
 };
 }  // namespace
 
+#ifndef TF_DS_INDEX_HELPERS_ONLY
 extern "C" __global__ __launch_bounds__(256) void tf_ds_aux_index_rows_h32_d128(tf_ds_aux_index_args a) {
     __shared__ __attribute__((aligned(32))) __bf16 kc[2][NT][KPAD];   // two key tiles, bf16, rows padded (2 x 17 KB)
 
@@ -254,3 +255,4 @@ extern "C" __global__ __launch_bounds__(256) void tf_ds_aux_index_rows_h32_d128(
         lds_sync();
     }
 }
+#endif

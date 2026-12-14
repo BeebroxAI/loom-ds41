@@ -43,6 +43,7 @@ __device__ __forceinline__ void tf_ds_coll_copy(uint8_t* dst, const uint8_t* src
     }
 }
 
+#ifndef TF_DS_HELPERS_ONLY
 /* stage: tx = slab transmit slots (nslot x slot_bytes), own = recv + rank * bytes (skipped when equal to send). */
 extern "C" __global__ void __launch_bounds__(256) tf_ds_coll_stage(tf_ds_coll_shared* s, const uint8_t* send,
         uint8_t* tx, uint8_t* own, uint64_t bytes, uint64_t slot_bytes, uint32_t nslot, uint32_t site,
@@ -115,3 +116,4 @@ extern "C" __global__ void __launch_bounds__(256) tf_ds_coll_collect(tf_ds_coll_
         }
     }
 }
+#endif  // TF_DS_HELPERS_ONLY

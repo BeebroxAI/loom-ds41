@@ -373,6 +373,27 @@ pub fn exl3Experts(kit: *const gpu.Kit) !exl3_experts.Kernels {
         .down_combine = try bind(kit, "exl3.experts.down_combine", p.DownCombine),
         .decode_prep = try bind(kit, "exl3.experts.decode_prep", p.DecodePrep),
     };
+    if (kit.find("loom.native_gate4", &.{}) != null) {
+        k.single = .{
+            .{ try bind(kit, "loom.native_gate4", p.GroupedCp), try bind(kit, "loom.native_down4", p.GroupedCp) },
+            .{ try bind(kit, "loom.native_gate6", p.GroupedCp), try bind(kit, "loom.native_down6", p.GroupedCp) },
+        };
+    }
+    if (kit.find("loom.batch_gate4", &.{}) != null) {
+        k.batch = .{
+            .{ try bind(kit, "loom.batch_gate4", p.GroupedCp), try bind(kit, "loom.batch_down4", p.GroupedCp) },
+            .{ try bind(kit, "loom.batch_gate6", p.GroupedCp), try bind(kit, "loom.batch_down6", p.GroupedCp) },
+        };
+    }
+    if (kit.find("loom.wide_gate4", &.{}) != null) {
+        k.wide = .{
+            .{ try bind(kit, "loom.wide_gate4", p.GroupedCp), try bind(kit, "loom.wide_down4", p.GroupedCp) },
+            .{ try bind(kit, "loom.wide_gate6", p.GroupedCp), try bind(kit, "loom.wide_down6", p.GroupedCp) },
+        };
+    }
+    if (try optional(kit, "loom.draft_gate8", p.GroupedCp)) |gate| {
+        k.draft = .{ gate, try bind(kit, "loom.draft_down8", p.GroupedCp) };
+    }
     for (kit.entries, 0..) |*e, i| {
         const grouped = std.mem.startsWith(u8, e.k.id, "exl3.experts.grouped_");
         if (!grouped or try specValue(e, "cb", 2) != exl3_linear.codebook_mul1) continue;
@@ -401,6 +422,15 @@ fn pfExperts(kit: *const gpu.Kit) !?exl3_experts.Pf {
         .rot = try bind(kit, "exl3.pf_experts.rot", p.PfExperts),
         .combine = try bind(kit, "exl3.pf_experts.combine", p.PfExperts),
     };
+    if (try optional(kit, "loom.native_pf_place", p.PfExperts)) |place| {
+        k.native = .{
+            .place = place,
+            .gate = .{
+                try bind(kit, "loom.native_pf_gate4", p.PfExperts),
+                try bind(kit, "loom.native_pf_gate6", p.PfExperts),
+            },
+        };
+    }
     for (kit.entries, 0..) |*e, i| {
         const gu = std.mem.eql(u8, e.k.id, "exl3.pf_experts.gu");
         if (!gu and !std.mem.eql(u8, e.k.id, "exl3.pf_experts.down")) continue;

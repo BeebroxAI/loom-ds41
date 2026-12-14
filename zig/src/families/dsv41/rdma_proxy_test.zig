@@ -2,8 +2,8 @@
 const std = @import("std");
 const coll = @import("coll.zig");
 const wire = @import("tcp_wire.zig");
-const nic = @import("rdma_nic.zig");
-const Core = @import("rdma_core.zig").Core;
+const nic = @import("loom_rdma").nic;
+const Core = @import("loom_rdma").Core;
 const Shared = @import("tcp_proxy.zig").Shared;
 
 const c = std.c;

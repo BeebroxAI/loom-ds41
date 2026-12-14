@@ -38,8 +38,10 @@ const Model = model.Model;
 const max_streams = model.max_streams;
 const max_rows = round.max_rows;
 
-/// A window of the pending row and the drafter's block: the widest one the gates checked row for row.
+/// Neural windows remain one pending token plus five DSpark predictions.
 pub const window_rows = 6;
+// Both rings must retain all pre-window rows if a long copy misses immediately.
+const copy_rows = @min(@import("prompt.zig").ring_extra, draft.ring_extra, max_rows);
 
 /// The image rows a fill_images frame carries at most.
 pub const image_piece = 32 << 10;
@@ -122,7 +124,7 @@ fn tracedSource(greedy: bool) Traced {
 }
 
 /// The longest round_sha line: its keys, then one quoted 64-hex digest a row of a window.
-const round_sha_line_max = 160 + window_rows * 68;
+const round_sha_line_max = 160 + copy_rows * 68;
 
 /// round_sha's line for the window of rows row0 .. row0 + n of a round's logits (V fp32 a row), without a newline.
 fn roundShaLine(buf: []u8, seq: u64, nround: u64, at: u64, traced: []const f32, row0: usize, n: usize, V: usize) ![]u8 {
@@ -445,8 +447,8 @@ test "round_sha off: no logits beyond the draws' (greedy rounds download none); 
 test "round_sha's line: its keys, then one digest a window row, each the sha256 of the row's fp32 bytes" {
     const a = std.testing.allocator;
     const V = 129280; // the served vocabulary: a row is 517,120 bytes
-    // a round of two windows, as verify holds them: rows 0-1 (a greedy window's download) and 2-7 (a sampled window)
-    const traced = try a.alloc(f32, 8 * V);
+    // Two windows: two greedy rows followed by the widest sampled copy.
+    const traced = try a.alloc(f32, (2 + copy_rows) * V);
     defer a.free(traced);
     var rng = std.Random.DefaultPrng.init(41);
     for (traced) |*x| x.* = rng.random().floatNorm(f32) * 8;
@@ -456,7 +458,7 @@ test "round_sha's line: its keys, then one digest a window row, each the sha256 
     const Line = struct { round_logits: u64, round: u64, at: u64, rows: usize, sha256: []const []const u8 };
     const cases = [_]struct { seq: u64, round: u64, at: u64, row0: usize, n: usize }{
         .{ .seq = 0, .round = 0, .at = 27001, .row0 = 0, .n = 2 },
-        .{ .seq = 3, .round = 17, .at = 312455, .row0 = 2, .n = window_rows },
+        .{ .seq = 3, .round = 17, .at = 312455, .row0 = 2, .n = copy_rows },
     };
     for (cases) |c| {
         var buf: [round_sha_line_max]u8 = undefined;
@@ -552,6 +554,66 @@ const Lane = struct {
     round: u64 = 0, // and its verify windows so far
 };
 
+const Policy = enum {
+    off, trace, calibrate, suffix, auto,
+
+    fn calibrated(policy: Policy) bool {
+        return policy == .auto or policy == .calibrate;
+    }
+};
+
+fn probability(logit: f32) f64 {
+    return 1 / (1 + exp(-@as(f64, logit)));
+}
+
+// High-temperature misses need not move high-confidence predictions by
+// the same amount as uncertain ones. Fit a regularized log-odds offset
+// to reached positions only, separately for each confidence band.
+const Band = struct {
+    residual: f64 = 0,
+    information: f64 = 0,
+
+    fn predict(b: Band, logit: f32) f64 {
+        const shift = std.math.clamp(b.residual / (4 + b.information), -1.5, 1.5);
+        return 1 / (1 + exp(-@as(f64, logit) - shift));
+    }
+
+    fn update(b: *Band, raw: f64, hit: bool) void {
+        b.residual += @as(f64, @floatFromInt(@intFromBool(hit))) - raw;
+        b.information += raw * (1 - raw);
+    }
+};
+
+const Position = struct {
+    seen: u64 = 0,
+    hit: u64 = 0,
+    expected: f64 = 0,
+    ms: f64 = 0,
+    bands: [2]Band = @splat(.{}),
+
+    fn calibrated(p: *const Position, logit: f32, hot: bool) f64 {
+        if (!hot) return p.adjust(probability(logit));
+        return p.bands[@intFromBool(logit >= 1)].predict(logit);
+    }
+
+    fn adjust(p: Position, raw: f64) f64 {
+        // Shrink the request's EXL3 residual towards zero for sparse tail positions.
+        const correction = (@as(f64, @floatFromInt(p.hit)) - p.expected) / (32 + @as(f64, @floatFromInt(p.seen)));
+        return std.math.clamp(raw + correction, 0.0, 1.0);
+    }
+};
+
+test "hot calibration only learns reached positions in the observed confidence band" {
+    var t: Telemetry = .{ .policy = .auto, .hot = true };
+    t.draft.add(5);
+    _ = t.observe(&.{ 2, 0, 0 }, 1, 40, true);
+    try std.testing.expect(t.positions[0].calibrated(2, true) > probability(2));
+    try std.testing.expect(t.positions[1].calibrated(0, true) < 0.5);
+    try std.testing.expectEqual(probability(2), t.positions[1].calibrated(2, true));
+    try std.testing.expectEqual(@as(u64, 0), t.positions[2].seen);
+    try std.testing.expectEqual(t.raw_loss, t.adjusted_loss);
+}
+
 /// A request's rounds as the reply's telemetry (engine_api Stats.telemetry_json, the reply's speculative.proposer):
 /// per verify width its rounds' count, ms sum and sum of squares; the drafter passes' the same; the drafts each round
 /// verified, the accepted prefix, the committed tokens (the prefix and the drawn token after it); rounds whose first
@@ -578,6 +640,48 @@ const Telemetry = struct {
     eos_drafted: u64 = 0,
     budget_reached: u64 = 0,
     graphs0: [3]u64 = .{ 0, 0, 0 }, // the graphs' counters at the request's prefill
+    policy: Policy = .off,
+    positions: [window_rows - 1]Position = @splat(.{}),
+    hot: bool = false,
+    raw_loss: f64 = 0,
+    adjusted_loss: f64 = 0,
+    skips: u64 = 0,
+    copies: u64 = 0,
+    recent: f64 = 0,
+    cooldown: u8 = 0,
+
+    fn observe(t: *Telemetry, held: []const f32, kept: usize, ms: f64, head: bool) bool {
+        // Later positions were conditioned on the wrong prefix after a miss.
+        for (held[0..@min(kept + 1, held.len)], 0..) |cf, j| {
+            const p = &t.positions[j];
+            const raw = probability(cf);
+            const predicted = if (t.policy.calibrated()) p.calibrated(cf, t.hot) else raw;
+            const y: f64 = if (j < kept) 1 else 0;
+            t.raw_loss += (raw - y) * (raw - y);
+            t.adjusted_loss += (predicted - y) * (predicted - y);
+            if (t.hot) p.bands[@intFromBool(cf >= 1)].update(raw, j < kept);
+            p.seen += 1;
+            p.hit += @intFromBool(j < kept);
+            p.expected += raw;
+            p.ms += ms;
+        }
+        if (!t.policy.calibrated()) return false;
+        if (head) {
+            const serial = t.by_rows[1];
+            const plain = if (serial.n >= 4) serial.sum / @as(f64, @floatFromInt(serial.n)) else 25.0;
+            const pass = t.draft.sum / @as(f64, @floatFromInt(t.draft.n));
+            const gain = plain * @as(f64, @floatFromInt(kept + 1)) - ms - pass;
+            t.recent += 0.15 * (std.math.clamp(gain, -25.0, 25.0) - t.recent);
+            if (t.draft.n >= 8 and t.recent < -4) {
+                t.cooldown = 3;
+                t.recent = 0;
+            }
+        }
+        if (t.cooldown == 0) return false;
+        t.cooldown -= 1;
+        t.skips += 1;
+        return true;
+    }
 
     /// One verify window of a stream (its end-of-sequence tokens, the reply tokens it had, its budget).
     fn verified(t: *Telemetry, eos: []const u32, emitted: usize, max_new: usize, ids: []const i32, drawn: []const u32, ms: f64) void {
@@ -612,6 +716,14 @@ const Telemetry = struct {
             first = false;
         };
         try w.print("}}, \"draft_ms\": [{d}, {d:.3}, {d:.3}], \"drafted\": {d}, \"accepted\": {d}, \"committed\": {d}, \"first_rejected\": {d}, \"full_accepted\": {d}, \"eos_drafted\": {d}, \"budget_reached\": {d}", .{ t.draft.n, t.draft.sum, t.draft.sq, t.drafted, t.accepted, t.committed, t.first_rejected, t.full_accepted, t.eos_drafted, t.budget_reached });
+        if (t.policy != .off) {
+            try w.print(", \"adaptive\": {{\"policy\":\"{s}\",\"bypass\":{d},\"suffix_skips\":{d},\"hot\":{},\"brier_sum\":[{d:.5},{d:.5}],\"positions\":[", .{ @tagName(t.policy), t.skips, t.copies, t.hot, t.raw_loss, t.adjusted_loss });
+            for (t.positions, 0..) |p, j| {
+                if (j != 0) try w.writeByte(',');
+                try w.print("{{\"seen\":{d},\"hit\":{d},\"expected\":{d:.3},\"verify_ms\":{d:.3}}}", .{ p.seen, p.hit, p.expected, p.ms });
+            }
+            try w.writeAll("]}");
+        }
         if (graphs) |g| try w.print(", \"graphs\": {{\"captured\": {d}, \"replayed\": {d}, \"eager\": {d}}}", .{ g.captured - t.graphs0[0], g.replayed - t.graphs0[1], g.eager - t.graphs0[2] });
         try w.writeAll("}");
     }
@@ -751,7 +863,7 @@ pub const Lanes = struct {
     step: u64 = 0,
     wire: Wire = .{},
     streams: std.AutoHashMapUnmanaged(*const lanes.Stream, Lane) = .empty,
-    wc: [window_rows]lanes.config.Cost = undefined, // the window costs (init)
+    wc: [copy_rows]lanes.config.Cost = undefined,
     sc: [max_rows]lanes.config.Cost = undefined, // the shared forwards' costs (init)
     used: [max_streams]bool = @splat(false),
     seqs: [max_streams]std.ArrayList(i32) = @splat(.empty),
@@ -815,14 +927,20 @@ pub const Lanes = struct {
     /// windows in one forward of at most 16 rows (four streams), the drafter's chances, the served lane's round ms.
     pub fn facts(self: *const Lanes) lanes.Model {
         const drafting = self.m.drafting();
+        const policy = if (std.c.getenv("TF_DS_POLICY")) |v| std.meta.stringToEnum(Policy, std.mem.span(v)) orelse .off else Policy.off;
+        const extend = drafting and self.m.streams == 1 and (policy == .auto or policy == .suffix);
+        const width = if (extend) @min(copy_rows, self.m.eng.round_rows) else window_rows;
         return .{
-            .exact_width = window_rows,
+            .exact_width = @intCast(width),
+            // Start at five; the lane scheduler grows only on full acceptance
+            // (5 -> 11 -> 15) and resets on the first partial acceptance.
+            .first_copy_rows = window_rows,
             .gpu_tokens = false,
             .mtp = drafting,
             .speculate = drafting,
             .speculate_early = false,
             .drafts = if (self.m.dr) |dr| @intCast(dr.n) else 1,
-            .window_costs = self.wc[0..],
+            .window_costs = self.wc[0..width],
             .mtp_step_ms = self.m.draft_ms,
             .streams_exact = true,
             .hidden_rows = true,
@@ -1026,6 +1144,11 @@ pub const Lanes = struct {
         }
         var tel: Telemetry = .{};
         if (m.graphs) |*g| tel.graphs0 = .{ g.captured, g.replayed, g.eager };
+        if (m.drafting() and s.drafts and m.streams == 1 and constraint == null) {
+            if (std.c.getenv("TF_DS_POLICY")) |v| tel.policy = std.meta.stringToEnum(Policy, std.mem.span(v)) orelse return error.BadSetting;
+            s.replace_on_copy = tel.policy == .auto or tel.policy == .suffix;
+            if (s.sampling) |sm| tel.hot = sm.temperature >= 1 and tel.policy.calibrated();
+        }
         try self.streams.put(gpa, s, .{ .slot = slot, .base = base, .end = base + size, .grammar = constraint, .tel = tel });
         self.used[slot] = true;
         errdefer {
@@ -1285,11 +1408,13 @@ pub const Lanes = struct {
         if (windows.len > max_streams) return error.WindowTooWide;
         var ids: [max_streams][max_rows]i32 = undefined;
         var wins: [max_streams]Win = undefined;
+        var constrained = false;
         for (windows, 0..) |w, k| {
             if (w.parents != null) return error.TreesNotBuilt;
             const l = self.streams.getPtr(w.stream) orelse return error.UnknownStream;
+            constrained = constrained or l.grammar != null;
             const rows = w.rows();
-            if (rows > window_rows) return error.WindowTooWide;
+            if (rows > @min(copy_rows, m.eng.round_rows) or w.held >= window_rows) return error.WindowTooWide;
             const start: usize = @intCast(w.stream.cache_len);
             for (w.positions, 0..) |p, r| if (p != start + 1 + r) return error.PositionMismatch;
             if (w.held > l.nheld) return error.HeldMismatch;
@@ -1298,9 +1423,20 @@ pub const Lanes = struct {
             for (w.tokens, 0..) |t, j| ids[k][1 + w.held + j] = @intCast(t);
             wins[k] = .{ .slot = l.slot, .base = l.base, .end = l.end, .start = start, .absorb = m.drafting() and w.stream.drafts, .ids = ids[k][0..rows] };
         }
+        // every row greedy: the device's argmax (R tokens back); else the logits for the host's draws
+        var greedy = true;
+        for (windows) |w| {
+            if (w.stream.sampling) |sm| if (sm.temperature > 0) {
+                greedy = false;
+            };
+        }
+        const trace = tracedSource(greedy);
+        // A single grammar correction or sampled row needs the full logits.
+        const token_only = m.greedy_token != null and greedy and trace == .none and !constrained;
         const t0 = m.now();
         if (try self.begin(.verify)) {
             try self.wire.int(gpa, u32, @intCast(windows.len));
+            try self.wire.int(gpa, u8, @intFromBool(token_only));
             for (wins[0..windows.len]) |w| {
                 try self.wire.int(gpa, u32, @intCast(w.slot));
                 try self.wire.int(gpa, u64, w.base);
@@ -1312,19 +1448,13 @@ pub const Lanes = struct {
             try self.flush();
         }
         const t1 = m.now();
-        const rows = try self.built.build(gpa, &self.seqs, wins[0..windows.len]);
+        var rows = try self.built.build(gpa, &self.seqs, wins[0..windows.len]);
+        rows.token_only = token_only;
         try m.verify(rows, self.built.absorb[0..windows.len]);
         const t2 = m.now();
-        // every row greedy: the device's argmax (R tokens back); else the logits for the host's draws
-        var greedy = true;
-        for (windows) |w| {
-            if (w.stream.sampling) |sm| if (sm.temperature > 0) {
-                greedy = false;
-            };
-        }
         const tokens: []const u32 = if (greedy) try m.roundArgmax(rows.ids.len) else &.{};
         const logits: []const f32 = if (greedy) &.{} else try m.roundLogits(rows.ids.len);
-        const traced: []const f32 = switch (tracedSource(greedy)) {
+        const traced: []const f32 = switch (trace) {
             .none => &.{},
             .fetch => try m.roundLogits(rows.ids.len),
             .sampled => logits,
@@ -1353,8 +1483,13 @@ pub const Lanes = struct {
             } else for (0..w.rows()) |r| o.sampled[r] = if (greedy) tokens[row0 + r] else try draw(logits[(row0 + r) * V ..][0..V], w.positions[r], w.stream.sampling);
             @memcpy(o.drafts[0..w.held], l.held[0..w.held]);
             @memcpy(o.drafts[w.held..][0..w.tokens.len], w.tokens);
+            const elapsed = @as(f64, @floatFromInt(m.now() - t0)) / 1e6;
+            const before = l.tel.accepted;
+            l.tel.verified(w.stream.eos, w.stream.context.items.len - w.stream.prompt_len, w.stream.max_new, ids[k][0..w.rows()], o.sampled[0..w.rows()], elapsed);
+            if (l.tel.policy != .off) {
+                w.stream.skip_head = l.tel.observe(l.confs[0..w.held], @intCast(l.tel.accepted - before), elapsed, l.nheld != 0 and w.tokens.len == 0);
+            }
             l.nheld = 0;
-            l.tel.verified(w.stream.eos, w.stream.context.items.len - w.stream.prompt_len, w.stream.max_new, ids[k][0..w.rows()], o.sampled[0..w.rows()], @as(f64, @floatFromInt(m.now() - t0)) / 1e6);
             if (trace_rounds >= 2) {
                 std.debug.print("{{\"verify\": {d}, \"rows\": {d}, \"ids\": {any}, \"drawn\": {any}, \"top2\": [", .{ w.stream.cache_len, w.rows(), ids[k][0..w.rows()], o.sampled[0..w.rows()] });
                 for (0..w.rows()) |r| {
@@ -1479,7 +1614,13 @@ pub const Lanes = struct {
             for (out, 0..) |*o, j| o.* = if (j < k) 1.0 else 0.0;
             return true;
         }
-        survivals(l.confs[0..out.len], out);
+        if (l.tel.policy.calibrated()) {
+            var prefix: f64 = 1;
+            for (out, 0..) |*p, j| {
+                prefix *= l.tel.positions[j].calibrated(l.confs[j], l.tel.hot);
+                p.* = prefix;
+            }
+        } else survivals(l.confs[0..out.len], out);
         return true;
     }
 
@@ -1874,7 +2015,8 @@ pub const Lanes = struct {
         if (self.held) |*f| if (f.s == s) {
             f.gone = true;
         };
-        const kv = self.streams.fetchRemove(s) orelse return;
+        var kv = self.streams.fetchRemove(s) orelse return;
+        kv.value.tel.copies = s.copy_skips;
         self.used[kv.value.slot] = false;
         s.telemetry_len = kv.value.tel.write(if (self.m.graphs) |*g| g else null, &s.telemetry_buf);
         noteColl(self.m, self.step, 0, "reply end");
@@ -2468,6 +2610,7 @@ fn followHeld(gpa: std.mem.Allocator, m: *Model, held: *Held(gpu.DeviceBuffer, d
             .verify => {
                 const nw = try r.int(u32);
                 if (nw == 0 or nw > max_streams) return error.BadFrame;
+                const token_only = try r.int(u8) != 0;
                 var wins: [max_streams]Win = undefined;
                 for (0..nw) |k| {
                     const s: usize = try r.int(u32);
@@ -2479,7 +2622,8 @@ fn followHeld(gpa: std.mem.Allocator, m: *Model, held: *Held(gpu.DeviceBuffer, d
                     wins[k] = .{ .slot = s, .base = base, .end = end, .start = start, .absorb = absorb, .ids = win_ids[k].items };
                 }
                 try r.end();
-                const rows = try built.build(gpa, &seqs, wins[0..nw]);
+                var rows = try built.build(gpa, &seqs, wins[0..nw]);
+                rows.token_only = token_only;
                 m.verify(rows, built.absorb[0..nw]) catch |err| try refused(m, err);
                 if (m.prof) {
                     follow_prof.rounds += 1;
@@ -2756,6 +2900,21 @@ test "greedy draws take the first largest logit" {
     const row = [_]f32{ 0.5, 2.0, -1.0, 2.0 };
     try std.testing.expectEqual(@as(u32, 1), try draw(&row, 9, null));
     try std.testing.expectEqual(@as(u32, 1), try draw(&row, 9, .{ .seed = 3, .temperature = 0 }));
+}
+
+test "two full 512K sessions fit disjoint extents including verification headroom" {
+    const cap = 1 << 19;
+    const rows = 16;
+    const usable = usableContext(cap, rows);
+    const size = std.mem.alignForward(usize, usable + rows + 2, model.chunk_rows);
+    var m: Model = undefined;
+    m.pool_cap = 2 * cap;
+    var ln: Lanes = .{ .gpa = std.testing.allocator, .m = &m, .peer = null };
+    const first = try ln.placeKept(&.{}, size, null);
+    const second = try ln.placeKept(&.{.{ first, first + size }}, size, null);
+    try std.testing.expectEqual(@as(usize, cap), second);
+    try std.testing.expectEqual(m.pool_cap, second + size);
+    try std.testing.expectError(error.ContextFull, ln.placeKept(&.{.{ first, first + size }}, size + model.chunk_rows, null));
 }
 
 test "retained histories preserve their replay and output reservations (PR #10: eight 100K histories)" {

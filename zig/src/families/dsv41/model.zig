@@ -53,7 +53,8 @@ pub const chunk_rows = 2048;
 
 /// The version of lanes.zig's frames, rank 0 to rank 1 (the handshake compares it): 2 since fill_chunk carries rank 0's
 /// read-ahead plan; 3 since pass carries draft keys; 5 since a pass may pause; 6 fill_begin's pictures; 7 fill_resume.
-pub const frame_protocol = 7;
+/// Version 8: verify carries the leader's token-only decision before the windows.
+pub const frame_protocol = 8;
 
 /// The prompt chunk buffers' rows: one of chunk_rows, or two halves when chunks split (TF_DS_PREFILL_SPLIT).
 pub fn chunkCaps(split_min: usize) [2]usize {
@@ -144,6 +145,24 @@ pub const Options = struct {
     disk: bool = false, // sf-disk on (disk.zig): the handshake's plan says " disk=1", so both ranks must agree
 };
 
+fn checkLoomProfile(o: *const Options) error{UnsupportedLoomProfile}!void {
+    if (o.world != 2 or o.streams > 2 or o.disk or o.modalities != .text)
+        return error.UnsupportedLoomProfile;
+}
+
+test "Loom TP2 admits two text sessions with or without DSpark, not a third" {
+    var o: Options = .{
+        .model_dir = "", .cache_dir = "", .kit_dir = "",
+        .rank = 0, .world = 2, .master = .{ 127, 0, 0, 1 }, .port = 0,
+        .context = 1 << 19, .pool = 1 << 20, .streams = 2, .modalities = .text,
+    };
+    try checkLoomProfile(&o);
+    o.drafts = false;
+    try checkLoomProfile(&o);
+    o.streams = 3;
+    try std.testing.expectError(error.UnsupportedLoomProfile, checkLoomProfile(&o));
+}
+
 pub const Model = struct {
     gpa: std.mem.Allocator,
     host: std.heap.ArenaAllocator, // allocations that live as long as the model
@@ -188,6 +207,7 @@ pub const Model = struct {
     // half worth splitting for (0: off)
     ch2: ?prompt.Chunk = null,
     split_min: usize = 0,
+    split_lead: ?gpu.Event = null,
     // TF_DS_ENGRAM_ROWS=0: fillSplit's Engram phase 0 moves the fp32 projections of the peer's columns, as before the
     // rows exchange (prompt.engramPeerLoad; the same bits either way)
     engram_rows: bool = true,
@@ -218,6 +238,7 @@ pub const Model = struct {
     logits: []f32, // round.max_rows rows of logits on the host
     amax: u64, // u32 [round.max_rows]: a round's greedy tokens on the device (roundArgmax)
     amax_host: [round.max_rows]u32 = undefined,
+    greedy_token: ?gpu.HostBuffer, // rank 0's mapped row winners, stable across graph replays
     // the stream a fill is running: its slot and its view of the caches (its extent from base)
     fill_slot: usize = 0,
     // the prompt a fill's chunks come from (the caller's, set for the fill) and the thread reading the next chunk's
@@ -287,6 +308,7 @@ pub const Model = struct {
         m.engram_dir = if (o.engram_dir) |e| try a.dupe(u8, e) else null;
         m.token_map = if (o.token_map) |t| try a.dupe(u8, t) else null;
         if (o.streams == 0 or o.streams > max_streams) return error.BadStreams;
+        if (gpu.backend == .hip) try checkLoomProfile(&o);
         m.streams = o.streams;
         const profile: draft.scheduler_costs.Profile = .{ .round_ms = o.round_ms orelse &draft.round_ms, .draft_ms = o.draft_ms };
         try profile.validate();
@@ -346,7 +368,12 @@ pub const Model = struct {
         // there for the peers' handshake
         if (gpu.backend == .hip) {
             const caps = try ctx.caps();
-            m.kit = try gpu.Kit.open(gpa, io, d, o.hip_kit orelse try std.fs.path.join(a, &.{ o.kit_dir, "hip" }), caps.archName(), .{ .drafts = o.drafts, .engram = c.engram_layers.slice().len > 0, .graphs = o.graphs, .vision = o.modalities == .text_image and o.rank == 0 });
+            m.kit = try gpu.Kit.open(gpa, io, d, o.hip_kit orelse try std.fs.path.join(a, &.{ o.kit_dir, "hip" }), caps.archName(), .{
+                .embedded = &@import("loom.zig").images,
+                .engram = c.engram_layers.slice().len > 0,
+                .graphs = o.graphs,
+                .vision = false,
+            });
             m.aux_which = try tri_aux.Which.fromEnv();
         }
         errdefer if (gpu.backend == .hip) m.kit.deinit();
@@ -435,12 +462,27 @@ pub const Model = struct {
             m.lg = try hip_load.exl3Linear(m.kit);
             m.exk = try hip_load.exl3Experts(m.kit);
             m.aux = try hip_load.aux(m.kit, m.aux_which);
+            if (m.world == 2) {
+                if (std.c.getenv("TF_DS_INDEX_TOPK")) |v| {
+                    if (std.mem.eql(u8, std.mem.span(v), "1"))
+                        m.ops.index_topk = try m.kit.function("loom.index_topk", &.{});
+                }
+                if (std.c.getenv("TF_DS_SPARSE_INDEX")) |v| {
+                    if (m.aux.index != null and std.mem.eql(u8, std.mem.span(v), "1")) {
+                        m.ops.sparse_index = try m.kit.function("loom.sparse_index", &.{});
+                        m.ops.decode_index = try m.kit.function("loom.decode_index", &.{});
+                        m.ops.pool_keys = try m.kit.function("loom.pool_keys", &.{});
+                    }
+                }
+            }
             var nb: [32]u8 = undefined;
             std.log.info("dsv41: w-tri's HIP kernels in place of Triton: {s} (TF_DS_AUX)", .{m.aux_which.name(&nb)});
             // every specialization these weights reach, now rather than at its first launch (the sets hold only the
             // kit's functions: the set's errdefer above is all there is to undo)
             try hip_load.coverage(&m.w, &m.pf, &m.lg, &m.exk);
             m.dk = try hip_load.dense(m.kit);
+            m.lg.loom = try @import("loom.zig").Kernels.load(m.kit);
+            std.log.info("dsv41: Loom TP2 split-K head and Engram; single-row HIP attention and grouped experts", .{});
         }
         errdefer m.unloadKernels();
         // the paced L2 prefetch needs its kernel: CUDA's tf_ds_l2_prefetch_kernel, on HIP the kit's exl3.l2_prefetch
@@ -513,8 +555,28 @@ pub const Model = struct {
         }
         const caps = chunkCaps(m.split_min); // (the handshake's chunk_caps)
         // a chunk's compressed keys are its stream's (to the context); the caches hold every stream's extent (the pool)
-        m.ch = try prompt.Chunk.init(&m.eng, &m.arena, caps[0], m.context_cap);
-        if (caps[1] > 0) m.ch2 = try prompt.Chunk.init(&m.eng, &m.arena, caps[1], m.context_cap);
+        // Reusing rotations for output is specific to the HIP Pf sequence:
+        // every layer, including the independent fallback, must support it.
+        const paired = gpu.backend == .hip and caps[1] > 0 and m.exk.pf != null and m.exk.pf.?.native != null and
+            for (m.w.layers) |lay| {
+                if (lay.shared != null or lay.experts.count != c.experts + 1 or
+                    !exl3_experts.supportsPf(lay.experts, c.hidden)) break false;
+            } else true;
+        // The TP2 worker otherwise spins in HIP as it fills the submission queue.
+        // The coordinator and transports without registered rows keep their usual pacing.
+        m.split_lead = if (paired and m.split_zip and m.rank == 1 and m.coll.mapped_rows != 0)
+            try gpu.Event.init(d, false)
+        else
+            null;
+        errdefer if (m.split_lead) |*event| event.deinit();
+        if (paired) {
+            const pair = try prompt.Chunk.initSplit(&m.eng, &m.arena, chunk_rows / 2, m.context_cap);
+            m.ch = pair[0];
+            m.ch2 = pair[1];
+        } else {
+            m.ch = try prompt.Chunk.init(&m.eng, &m.arena, caps[0], m.context_cap);
+            if (caps[1] > 0) m.ch2 = try prompt.Chunk.init(&m.eng, &m.arena, caps[1], m.context_cap);
+        }
         m.caches = try prompt.Caches.init(&m.eng, &m.arena, o.pool, m.streams);
         m.blas = try blas.Blas.open(m.stream, m.ch.blas_ws);
         errdefer m.blas.close();
@@ -558,6 +620,11 @@ pub const Model = struct {
             m.tables = try engram_io.Tables.open(gpa, io, edir);
             m.epool = try engram_io.Pool.init(gpa, io, 64);
             m.eh = try prompt.EngramHost.init(a, c, engram.Hasher.init(c.*, map, mult), &m.tables.?, m.epool.?, sp.rank, sp.world, chunk_rows);
+            if (@import("builtin").os.tag == .linux and gpu.backend == .hip and !o.engram_aio) {
+                if (std.c.getenv("TF_DS_SCALE_WARM")) |v| {
+                    if (std.mem.eql(u8, std.mem.span(v), "1")) warmFirstScales(&m.eh.?, c);
+                }
+            }
             if (o.engram_aio) {
                 // a round's reads, 2 x 12 x its rows at most: 1,024 slots for each 16 rows of the round-row setting
                 m.aio = try engram_aio.Aio.init(gpa, io, 1024 * ((o.round_rows + 15) / 16));
@@ -583,17 +650,54 @@ pub const Model = struct {
         m.ids64 = try a.alloc(i64, chunk_rows);
         m.vocab = sp.world * (if (gpu.features.world4) (if (m.two) |t| t.hw[0] + t.hw[1] else m.w.head.n) else m.w.head.n); // 2D: both pairs' parts
         m.logits = try a.alloc(f32, round.max_rows * m.vocab);
+        m.greedy_token = null;
+        if (gpu.backend == .hip and m.rank == 0 and m.world == 2 and m.eng.lin.loom != null) {
+            if (std.c.getenv("TF_DS_COMPACT_GREEDY")) |v| {
+                if (std.mem.eql(u8, std.mem.span(v), "1")) {
+                    var token = try gpu.HostBuffer.allocMapped(d, m.eng.round_rows * @sizeOf(u32));
+                    errdefer token.free();
+                    m.rd.token_dst = try token.device();
+                    m.greedy_token = token;
+                }
+            }
+        }
         return m;
+    }
+
+    // Only one transformer layer can hide the first Engram lookup. Its
+    // scale rows form a contiguous range per rank, unlike the hashed reads
+    // at request time. Leave these pages reclaimable and the weights cold.
+    fn warmFirstScales(eh: *const prompt.EngramHost, c: *const Config) void {
+        const linux = std.os.linux;
+        if (eh.lo == eh.hi) return;
+        const t = eh.tables.layers.get(c.engram_layers.slice()[0]) orelse return;
+        const first: u64 = @intCast(eh.hasher.offsets[0][eh.lo]);
+        const last: u64 = @intCast(eh.hasher.offsets[0][eh.hi - 1] + eh.hasher.primes[0][eh.hi - 1]);
+        if (last > t.rows) return;
+        var pos = t.base_s + first * t.row_s;
+        const end = t.base_s + last * t.row_s;
+        // Linux limits each WILLNEED call. Demand reads remain authoritative.
+        while (pos < end) {
+            const n = @min(end - pos, 128 * 1024);
+            if (linux.fadvise(t.fd_s, @intCast(pos), @intCast(n), linux.POSIX_FADV.WILLNEED) != 0) {
+                std.log.warn("Engram scale hints unavailable, using demand reads", .{});
+                return;
+            }
+            pos += n;
+        }
+        std.log.info("Engram: requested {d} bytes of rank-local scales", .{(last - first) * t.row_s});
     }
 
     pub fn close(m: *Model) void {
         m.joinAhead();
         m.stream.synchronize() catch {};
+        if (m.split_lead) |*event| event.deinit();
         if (m.img_buf) |*b| b.free();
         if (m.window_l) |*b| b.free();
         if (m.window_g) |*b| b.free();
         m.spans.deinit(m.gpa);
         if (m.graphs) |*g| g.deinit();
+        if (m.greedy_token) |*token| token.free();
         if (m.pgraphs) |*g| g.deinit();
         if (m.timer) |t| {
             t.deinit();
@@ -649,7 +753,7 @@ pub const Model = struct {
         var id: coll.Identity = .{ .rank = o.rank, .world = o.world, .kit_abi = 0, .kit_sha256 = @splat('0'), .modalities = @intFromEnum(o.modalities), .plan = "" };
         if (gpu.backend == .hip) {
             id.kit_abi = gpu.kit.abi_version;
-            id.kit_sha256 = m.kit.manifest_sha256;
+            id.kit_sha256 = @import("loom.zig").identity(m.kit.manifest_sha256);
         }
         // (not the rank caches: each rank's file name carries its own content key, rank{r}of{w}-<key>.bin, so no part
         // of it is common to the ranks; the inputs' one bundle is checked per box against its pinned manifest hash,
@@ -1108,11 +1212,23 @@ pub const Model = struct {
         }
     }
 
+    // At layer i, wait only for the start of i-1. The GPU can run that layer
+    // and its gathers while the host submits i. Never wait for the current
+    // layer's completion: its peer may still need work we haven't submitted.
+    fn paceSplit(m: *Model, li: usize) !void {
+        if (gpu.backend != .hip) return;
+        const event = m.split_lead orelse return;
+        if (li != 0) while (!try event.done()) {
+            var ts: std.c.timespec = .{ .sec = 0, .nsec = 150 * std.time.ns_per_us };
+            _ = std.c.nanosleep(&ts, null);
+        };
+        try event.record(m.stream);
+    }
+
     /// A chunk as two halves zipped layer by layer (TF_DS_PREFILL_SPLIT): rows [start, start + s) in m.ch, always
-    /// encoder-only (s <= replay - start), and [start + s, start + n) in m.ch2. Every step of a half (its Engram rows,
-    /// its gate and attention, its FFN) is followed by the other half's previous gather's end and its own gather's begin
-    /// (coll.Coll.gatherBegin / gatherEnd), so each gather moves while the GPU runs the other half's next step; the
-    /// steps of a layer run A then B, which keeps the caches' and rings' order. At the replay cut the first half stops
+    /// encoder-only (s <= replay - start), and [start + s, start + n) in m.ch2. Attention and gathers stay
+    /// ordered A then B. On native TP2, route A during the last attention gather, group the two halves'
+    /// picks into one set of expert jobs, then reduce B while A's MoE gather runs. At the replay cut A stops
     /// and the second runs on alone as fillWhole does. The rows are fillWhole's (as two chunks of s and n - s rows).
     fn fillSplit(m: *Model, seq: []const i32, start: usize, n: usize, s: usize, replay: usize, pre_read: bool) !bool {
         const e = &m.eng;
@@ -1147,7 +1263,20 @@ pub const Model = struct {
                 ahead = std.Thread.spawn(.{}, prompt.engramReadAhead, .{ eh, c, seq, start, n, @as(usize, 0) }) catch null;
             }
         }
-        // the one begun gather: the half queued last's
+        // Start A's first quarter on the wire while its remaining shared
+        // jobs run. Both segments must fit the proxy and end on job boundaries.
+        const stride = s * c.hidden * 4;
+        const prefix = s / 256 * 64;
+        const prefix_bytes = prefix * c.hidden * 4;
+        const segment_a = s >= 512 and stride - prefix_bytes <= e.comm.row_capacity;
+        // A's attention send is already covered by B's attention. Start B's
+        // send after 256 wo_b rows, leaving at least 512 rows to hide it.
+        const front = 256;
+        const front_bytes = front * c.hidden * 4;
+        const attn_stride = (n - s) * c.hidden * 4;
+        const segment_b = n - s >= front + 512 and attn_stride <= e.comm.row_capacity;
+
+        // Only the last queued gather can be outstanding.
         var pend: ?coll.Coll.Pending = null;
         const Zip = struct {
             fn next(en: *const prompt.Engine, p: *?coll.Coll.Pending, site: coll.Site, src: u64, dst: u64, count: usize, dtype: coll.DType) !void {
@@ -1176,6 +1305,7 @@ pub const Model = struct {
         };
         var early_rows: usize = std.math.maxInt(usize); // the Engram layer whose rows the layer before read early
         for (0..cut) |li| {
+            try m.paceSplit(li);
             const lay = e.w.layers[li];
             // halves: the next layer's Engram projections and phase-0 gathers ride in this layer, A's after B's attention
             // step, B's after A's MoE step (each gather then moves while a MoE step runs); its sums and phase-1 gathers
@@ -1215,6 +1345,17 @@ pub const Model = struct {
                 }
                 try prompt.attnMixes(e, ch, li);
                 if (taps) if (std.mem.indexOfScalar(u16, c.dspark_taps.slice(), @intCast(li))) |j| try prompt.tap(e, ch, j); // (after the mixes, U52)
+                if (ch == hs[1] and segment_b and !early) {
+                    const site: coll.Site = .at(.prompt_attn, li);
+                    try prompt.attentionToU(e, ch, &m.view, shh, li, m.ring_view[li], 0, false);
+                    try prompt.projectAttention(e, ch, li, 0, front);
+                    try e.comm.gatherEnd(pend.?, e.s);
+                    const first = try e.comm.gatherRows(site, ch.ga, attn_stride, front_bytes, e.s);
+                    try prompt.projectAttention(e, ch, li, front, ch.n - front);
+                    try e.comm.gatherEnd(first, e.s);
+                    pend = try e.comm.gatherRows(site, ch.ga + front_bytes, attn_stride, attn_stride - front_bytes, e.s);
+                    continue;
+                }
                 try prompt.attention(e, ch, &m.view, shh, li, m.ring_view[li], 0, false);
                 try Zip.next(e, &pend, .at(.prompt_attn, li), ch.attnOut(e), ch.ga, ch.n * c.hidden, .f32);
             }
@@ -1222,9 +1363,52 @@ pub const Model = struct {
                 try EarlyEngram.rows(m, &m.eh.?, &ahead, hs[0], li + 1, seq, &tq[0], &pend);
                 early_rows = li + 1;
             }
+            // Early Engram already has A's next exchange pending. Leave its
+            // original interleaving intact instead of consuming it here.
+            const joint = if (early) null else prompt.jointPlan(e, hs[0], hs[1], li);
+            const overlap = if (joint) |*plan| exl3_experts.overlapJobs(plan, hs[0].shared_jobs, s, n - s) else null;
+            if (joint) |*plan| {
+                try prompt.ffnMixes(e, hs[0], li);
+                try prompt.routeMoe(e, hs[0], li);
+                // Use B's attention transfer for A's independent shared gate/up.
+                if (overlap) |jobs| try jobs.gate(&e.ex.pf.?, e.s, plan, 0, s);
+                try e.comm.gatherEnd(pend.?, e.s);
+                pend = null;
+                try prompt.routeSecond(e, hs[0], hs[1], li);
+                if (overlap != null) {
+                    // Count ignores the shared id; rot visits just the packed routed rows.
+                    var routed = plan.*;
+                    routed.args.e -= 1;
+                    routed.grids[2] -= n;
+                    try exl3_experts.promptProducts(&e.ex.pf.?, e.s, &routed);
+                } else try exl3_experts.promptProducts(&e.ex.pf.?, e.s, plan);
+            }
             for (hs, 0..) |ch, hi| {
-                try prompt.ffnMixes(e, ch, li);
-                try prompt.moe(e, ch, li);
+                if (joint) |*plan| {
+                    if (overlap) |jobs| {
+                        // B can reuse A's reduced z rows while the NIC reads gm.
+                        if (hi == 1) try jobs.gate(&e.ex.pf.?, e.s, plan, s, ch.n);
+                        if (hi == 0 and segment_a) {
+                            const site: coll.Site = .at(.prompt_moe, li);
+                            const pf = &e.ex.pf.?;
+                            const out = ch.moeOut(e);
+                            try jobs.down(pf, e.s, plan, 0, prefix, 0);
+                            try exl3_experts.combineRows(pf, e.s, plan, 0, prefix, out);
+                            const first = try e.comm.gatherRows(site, ch.gm, stride, prefix_bytes, e.s);
+                            try jobs.down(pf, e.s, plan, prefix, s - prefix, prefix);
+                            try exl3_experts.combineRows(pf, e.s, plan, prefix, s - prefix, out + prefix_bytes);
+                            try e.comm.gatherEnd(first, e.s);
+                            pend = try e.comm.gatherRows(site, ch.gm + prefix_bytes, stride, stride - prefix_bytes, e.s);
+                            prompt.endLayer(ch);
+                            continue;
+                        }
+                        try jobs.down(&e.ex.pf.?, e.s, plan, hi * s, ch.n, 0);
+                    }
+                    try exl3_experts.combineRows(&e.ex.pf.?, e.s, plan, hi * s, ch.n, ch.moeOut(e));
+                } else {
+                    try prompt.ffnMixes(e, ch, li);
+                    try prompt.moe(e, ch, li);
+                }
                 try Zip.next(e, &pend, .at(.prompt_moe, li), ch.moeOut(e), ch.gm, ch.n * c.hidden, .f32);
                 prompt.endLayer(ch);
                 if (early and hi == 0) {
@@ -1240,6 +1424,7 @@ pub const Model = struct {
         const ch = hs[1];
         if (!try prompt.replayCut(e, ch, &m.view, &sh[1], cut, replay, m.host_pos[s..n])) return false;
         for (cut..c.layers) |li| {
+            try m.paceSplit(li);
             try prompt.attnMixes(e, ch, li);
             if (taps) if (std.mem.indexOfScalar(u16, c.dspark_taps.slice(), @intCast(li))) |j| try prompt.tap(e, ch, j); // (after the mixes, U52)
             try prompt.attention(e, ch, &m.view, &sh[1], li, m.ring_view[li], replay, li == cut);
@@ -1391,17 +1576,20 @@ pub const Model = struct {
         return @intCast(std.Io.Timestamp.now(m.io, .awake).nanoseconds);
     }
 
-    /// The round's logits, R rows of the vocabulary, on the host (after verify).
     /// The round's greedy tokens, R rows (the device's argmax of the round's logits, as sampling.argmax), on the host.
     pub fn roundArgmax(m: *Model, R: usize) ![]const u32 {
-        const d = m.ctx.d;
+        // verify already synchronized the stream and checked the collective.
+        // The compact graph writes one mapped host word per row.
+        if (gpu.backend == .hip and m.rd.token_only) return m.greedy_token.?.slice(u32)[0..R];
         try m.ops.argmaxRows(m.stream, m.rd.logits, m.vocab, m.vocab, R, m.amax);
         try m.stream.synchronize();
-        try gpu.copyD2H(d, std.mem.sliceAsBytes(m.amax_host[0..R]), m.amax);
+        try gpu.copyD2H(m.ctx.d, std.mem.sliceAsBytes(m.amax_host[0..R]), m.amax);
         return m.amax_host[0..R];
     }
 
+    /// The round's logits, R rows of the vocabulary, on the host (after verify).
     pub fn roundLogits(m: *Model, R: usize) ![]const f32 {
+        if (m.rd.token_only) return error.LogitsNotRequested;
         const d = m.ctx.d;
         try m.stream.synchronize();
         try gpu.copyD2H(d, std.mem.sliceAsBytes(m.logits[0 .. R * m.vocab]), m.rd.logits);
@@ -1410,6 +1598,7 @@ pub const Model = struct {
 
     /// Row `r` of the round's logits on the host (after verify): a constrained greedy row whose argmax its grammar refused.
     pub fn roundLogitsRow(m: *Model, r: usize) ![]const f32 {
+        if (m.rd.token_only) return error.LogitsNotRequested;
         const d = m.ctx.d;
         try m.stream.synchronize();
         const V = m.vocab;

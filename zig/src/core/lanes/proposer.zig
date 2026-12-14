@@ -43,8 +43,10 @@ pub const Params = struct {
 pub const SuffixLookup = struct {
     gpa: Allocator,
     params: Params,
-    index: std.AutoHashMapUnmanaged(Key, std.ArrayList(u32)) = .empty,
-    indexed: usize = 0,
+    // Each bucket chains exclusive n-gram ends, newest first. Zero is the
+    // terminator; previous[end - 1] links to the next older candidate.
+    heads: []u32 = &.{},
+    previous: std.ArrayList(u32) = .empty,
     last_key: Key = undefined,
     recent: std.ArrayList(i64) = .empty,
     silent_for: i64 = 0,
@@ -66,8 +68,8 @@ pub const SuffixLookup = struct {
     }
 
     pub fn deinit(s: *SuffixLookup) void {
-        s.clearIndex();
-        s.index.deinit(s.gpa);
+        s.gpa.free(s.heads);
+        s.previous.deinit(s.gpa);
         s.recent.deinit(s.gpa);
         s.out.deinit(s.gpa);
     }
@@ -93,10 +95,10 @@ pub const SuffixLookup = struct {
         s.observe(proposed, accepted) catch {};
     }
 
-    fn clearIndex(s: *SuffixLookup) void {
-        var it = s.index.valueIterator();
-        while (it.next()) |list| list.deinit(s.gpa);
-        s.index.clearRetainingCapacity();
+    fn bucket(tokens: []const u32, count: usize) usize {
+        var h: u32 = 0;
+        for (tokens) |t| h = (h ^ t) *% 0x9e3779b1;
+        return (h ^ (h >> 16)) & (count - 1);
     }
 
     fn keyAt(s: *const SuffixLookup, context: []const u32, end: usize) Key {
@@ -108,25 +110,42 @@ pub const SuffixLookup = struct {
 
     fn extend(s: *SuffixLookup, context: []const u32) !void {
         const n = s.params.ngram;
-        var position = @max(s.indexed, n - 1);
-        while (position < context.len) : (position += 1) {
-            const got = try s.index.getOrPut(s.gpa, s.keyAt(context, position + 1));
-            if (!got.found_existing) got.value_ptr.* = .empty;
-            try got.value_ptr.append(s.gpa, @intCast(position));
+        const indexed = s.previous.items.len;
+        if (indexed > context.len or (indexed != 0 and !std.mem.eql(u32, &s.keyAt(context, indexed), &s.last_key))) {
+            s.previous.clearRetainingCapacity();
         }
-        s.indexed = context.len;
+        if (s.previous.items.len == context.len) return;
+
+        // Grow geometrically, leaving room for decode without rehashing
+        // the prompt. Only bucket growth or a request reset needs a rebuild.
+        if (context.len > s.heads.len * 4) {
+            const count = std.math.ceilPowerOfTwoAssert(usize, @max(8, context.len / 2));
+            const heads = try s.gpa.alloc(u32, count);
+            s.gpa.free(s.heads);
+            s.heads = heads;
+            s.previous.clearRetainingCapacity();
+        }
+        if (s.previous.items.len == 0) @memset(s.heads, 0);
+        const start = @max(s.previous.items.len, n - 1);
+        try s.previous.resize(s.gpa, context.len);
+        for (start..context.len) |position| {
+            const end = position + 1;
+            const head = &s.heads[bucket(context[end - n .. end], s.heads.len)];
+            s.previous.items[position] = head.*;
+            head.* = @intCast(end);
+        }
+        s.last_key = s.keyAt(context, context.len);
     }
 
     fn matchLength(s: *const SuffixLookup, context: []const u32, end: usize) i64 {
-        const len: i64 = @intCast(context.len);
-        const e: i64 = @intCast(end);
-        var length: i64 = 0;
-        const limit = @min(s.params.max_extension, e);
-        while (length < limit and context[@intCast(e - 1 - length)] == context[@intCast(len - 1 - length)]) {
-            length += 1;
-            if (len - 1 - length < 0) break;
-        }
-        return length;
+        // A hash hit is not a match. Verify the entire n-gram even if the
+        // configured extension cap is shorter than it.
+        const n: i64 = @intCast(s.params.ngram);
+        const limit = @min(@max(s.params.max_extension, n), end);
+        var length: usize = 0;
+        while (length < limit and context[end - 1 - length] == context[context.len - 1 - length]) length += 1;
+        if (length < n) return 0;
+        return @min(s.params.max_extension, @as(i64, @intCast(length)));
     }
 
     /// Python `propose`: the copied continuation (owned by the proposer until the next call), or empty.
@@ -139,23 +158,12 @@ pub const SuffixLookup = struct {
             s.silenced_rounds += 1;
             return s.out.items;
         }
-        // the context changed underneath the index (a new request): rebuild it
-        const changed = s.indexed > context.len or (s.indexed != 0 and !std.mem.eql(u32, &s.keyAt(context, s.indexed), &s.last_key));
-        if (changed) {
-            s.clearIndex();
-            s.indexed = 0;
-        }
         try s.extend(context);
-        s.last_key = s.keyAt(context, s.indexed);
-        const positions = (s.index.get(s.keyAt(context, context.len)) orelse return s.out.items).items;
-        if (positions.len == 0) return s.out.items;
-        var best_end: i64 = -1;
+        var best_end: usize = 0;
         var best_len: i64 = 0;
-        var i = positions.len;
-        while (i > 0) {
-            i -= 1;
-            const end = positions[i] + 1;
-            if (end >= context.len) continue;
+        var end: usize = s.previous.items[context.len - 1];
+        // Older ends cannot improve the tie once even their full prefix is too short.
+        while (end > best_len) : (end = s.previous.items[end - 1]) {
             const length = s.matchLength(context, end);
             if (length > best_len) {
                 best_len = length;
@@ -165,11 +173,10 @@ pub const SuffixLookup = struct {
         }
         s.last_confident = false;
         s.last_match = best_len;
-        if (best_end < 0 or best_len < s.params.min_match) return s.out.items;
+        if (best_len < s.params.min_match) return s.out.items;
         s.last_confident = best_len >= s.params.confident_match;
-        const from: usize = @intCast(best_end);
-        const to = @min(context.len, from + @as(usize, @intCast(max_draft)));
-        try s.out.appendSlice(s.gpa, context[from..to]);
+        const to = @min(context.len, best_end + @as(usize, @intCast(max_draft)));
+        try s.out.appendSlice(s.gpa, context[best_end..to]);
         if (s.out.items.len > 0) {
             s.proposals += 1;
             s.proposed_tokens += @intCast(s.out.items.len);
@@ -202,4 +209,46 @@ test "suffix lookup copies the continuation after a repeated n-gram" {
     const got = try s.propose(&ctx, 3);
     try std.testing.expectEqualSlices(u32, &.{ 4, 5, 9 }, got);
     try std.testing.expectEqual(@as(i64, 3), s.last_match);
+}
+
+test "suffix lookup prefers a longer old match but the newest capped tie" {
+    const ctx = [_]u32{ 9, 1, 2, 3, 10, 0, 1, 2, 3, 20, 9, 1, 2, 3 };
+    var s = try SuffixLookup.init(std.testing.allocator, .{ .min_match = 3, .confident_match = 4 });
+    defer s.deinit();
+    try std.testing.expectEqualSlices(u32, &.{10}, try s.propose(&ctx, 1));
+    try std.testing.expect(s.last_confident);
+    s.params.max_extension = 3;
+    try std.testing.expectEqualSlices(u32, &.{20}, try s.propose(&ctx, 1));
+    try std.testing.expectEqual(3, s.last_match);
+    try std.testing.expect(!s.last_confident);
+}
+
+test "suffix lookup rejects partial hash collisions even below the n-gram cap" {
+    var s = try SuffixLookup.init(std.testing.allocator, .{ .ngram = 2, .min_match = 2, .max_extension = 1 });
+    defer s.deinit();
+    var ctx = [_]u32{ 1, 42, 99, 2, 42, 7, 1, 42 };
+    const bucket = SuffixLookup.bucket;
+    while (bucket(ctx[3..5], 8) != bucket(ctx[0..2], 8)) ctx[3] += 1;
+    _ = try s.propose(ctx[0..5], 2);
+    try std.testing.expectEqual(0, s.last_match);
+    _ = try s.propose(&ctx, 2);
+    try std.testing.expectEqual(1, s.last_match);
+    s.params.max_extension = 2;
+    try std.testing.expectEqualSlices(u32, &.{99}, try s.propose(&ctx, 1));
+}
+
+test "suffix lookup grows across rehash, skips silent rounds and rebuilds after reset" {
+    var s = try SuffixLookup.init(std.testing.allocator, .{ .ngram = 8, .min_match = 8, .window = 1, .silence_rounds = 1 });
+    defer s.deinit();
+    const key = [_]u32{ 0xffffffff, 2, 3, 4, 5, 6, 7, 8 };
+    const padding: [128]u32 = @splat(0);
+    const ctx = key ++ [_]u32{11} ++ padding ++ key;
+    for (9..ctx.len) |len| _ = try s.propose(ctx[0..len], 1);
+    try std.testing.expectEqualSlices(u32, &.{11}, try s.propose(&ctx, 1));
+    try s.observe(1, 0);
+    const reset = key ++ [_]u32{22} ++ key;
+    try std.testing.expectEqual(0, (try s.propose(&key, 1)).len);
+    try std.testing.expectEqual(0, (try s.propose(&reset, 1)).len);
+    try std.testing.expectEqual(1, s.silenced_rounds);
+    try std.testing.expectEqualSlices(u32, &.{22}, try s.propose(&reset, 1));
 }

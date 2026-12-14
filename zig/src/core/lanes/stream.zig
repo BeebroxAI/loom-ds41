@@ -209,6 +209,10 @@ pub const Stream = struct {
     drafted: u64 = 0,
     accepted: u64 = 0,
     branch_rows: u64 = 0, // suffix-match branch rows verified (lanes/fill.zig)
+    // Eager absorption lets a backend skip a pass without losing history.
+    skip_head: bool = false,
+    replace_on_copy: bool = false,
+    copy_skips: u64 = 0,
     // the backend's own counters for this request as one JSON object (written at release; the reply's telemetry)
     telemetry_buf: [3072]u8 = undefined,
     telemetry_len: usize = 0,

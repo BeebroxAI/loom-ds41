@@ -460,6 +460,10 @@ __device__ __forceinline__ void finish_store(const tf_ds_exl3_glayer& L, float (
     if (L.rsuh) rot_out(L, v, L.y_dtype, lane, row, col0);
 }
 
+}  // namespace
+
+#ifndef TF_DS_HELPERS_ONLY
+namespace {
 // glinear's blocks for EXL3_WIDE_MIN rows or more: the block's waves split its 128 columns instead of K (8 / WK tiles each),
 // so each wave decodes its tiles once a k tile and applies them to every 16-row pass (up to 8) from registers, over
 // the split's whole K range. Then per pass: SK == 1, the waves' column tiles meet in LDS and each row's 128 columns
@@ -1045,6 +1049,7 @@ TF_DS_EXL3_GEMM(16, 128, 2)
 TF_DS_EXL3_GEMM(16, 256, 2)
 #undef TF_DS_EXL3_GEMM
 
+#endif  // TF_DS_HELPERS_ONLY
 // ==== routed experts (exl3_experts.zig): experts.cu's plain kernels =================================================
 
 namespace {
@@ -1115,6 +1120,7 @@ __device__ __forceinline__ void gateup_act(float (&gv)[4], float (&uv)[4], int l
 
 }  // namespace
 
+#ifndef TF_DS_HELPERS_ONLY
 // A block per expert counts its picks (experts.cu group_count_kernel).
 extern "C" __global__ void __launch_bounds__(PLACE_THREADS) tf_ds_exl3_experts_group_count(const int32_t* pick, int32_t* counts,
                                                                                            int32_t n) {
@@ -1908,3 +1914,4 @@ extern "C" __global__ void __launch_bounds__(256) tf_ds_exl3_l2_prefetch(tf_ds_p
         asm volatile("" ::"v"(acc));
     }
 }
+#endif  // TF_DS_HELPERS_ONLY

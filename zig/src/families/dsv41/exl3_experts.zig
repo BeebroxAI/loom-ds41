@@ -62,6 +62,12 @@ pub const Kernels = struct {
     mma: [3]?gpu.Function = @splat(null), // grouped_mma_kernel<CB, LO, HI, FOLD true, KB 4> by range()
     rows: [3]?gpu.Function = @splat(null), // grouped_rows_kernel<CB, 8, 4, 1, LO, HI, 2, FOLD false> by range()
     cp: [3][2]?gpu.Function = @splat(@splat(null)), // grouped_cp_kernel<CB, 8, 4, 3, LO, HI, EPI> by range(), EPI - 1
+    // A matched pair per trellis range: unlike grouped_cp, these kernels
+    // order Xd through the HIP stream, not the per-expert ready words.
+    single: ?[2][2]gpu.Function = null,
+    batch: ?[2][2]gpu.Function = null,
+    wide: ?[2][2]gpu.Function = null,
+    draft: ?[2]gpu.Function = null,
     /// The AMD kit's prompt experts (exl3.pf_experts.*, hip_load.zig); null in a CUDA build or a kit without them.
     pf: ?Pf = null,
     /// The functions are the AMD kit's (hip_load.zig): unload leaves its modules alone.
@@ -140,6 +146,10 @@ pub const Pf = struct {
     combine: gpu.Function,
     gu: [2][17]?gpu.Function = @splat(@splat(null)), // by nm (64, 128) and K2
     down: [2][17]?gpu.Function = @splat(@splat(null)),
+    native: ?struct {
+        place: gpu.Function,
+        gate: [2]gpu.Function, // K2 4, 6
+    } = null,
 };
 
 /// exl3.pf_experts' one by-value argument (abi.h tf_ds_exl3_pf_args).
@@ -197,16 +207,23 @@ pub const PfPlan = struct {
     grids: [4]usize, // count, place, rot, combine (gu and down: maxjobs * (i / 128), maxjobs * (d / 256))
 };
 
+pub fn supportsPf(ex: weights.Experts, x_stride: usize) bool {
+    const masks = ex.k2_masks orelse return false;
+    const d = ex.dims;
+    const i = ex.width;
+    return ex.down_k == i and ex.down_n == d and d % 256 == 0 and i % 128 == 0 and
+        ex.count <= 1024 and x_stride % 4 == 0 and @popCount(masks[0]) <= 8 and @popCount(masks[1]) <= 8;
+}
+
 /// The prompt experts on the AMD kit: null when ex's bits are not the kernels' (gate and up of an expert differing:
 /// weights.Experts.k2_masks) or the shapes are not (a 2D node's halves stay on exl3_experts2d).
 pub fn pfPlan(ex: weights.Experts, sc: Scratch, x: u64, x_stride: usize, pick: u64, wts: u64, out: u64, r: usize, limit: f32) ?PfPlan {
-    const masks = ex.k2_masks orelse return null;
+    if (!supportsPf(ex, x_stride)) return null;
+    const masks = ex.k2_masks.?;
     const d: usize = ex.dims;
     const i: usize = ex.width;
     const e: usize = ex.count;
     const slots = sc.slots;
-    if (ex.down_k != i or ex.down_n != d) return null;
-    if (d % 256 != 0 or i % 128 != 0 or (d / 16) % 4 != 0 or (i / 16) % 4 != 0 or e > 1024 or x_stride % 4 != 0) return null;
     const p = r * slots;
     const nm: usize = if (p >= 48 * e) 128 else 64; // 128 rows a job when the experts average 48 rows or more
     const maxjobs = p / nm + e;
@@ -223,12 +240,10 @@ pub fn pfPlan(ex: weights.Experts, sc: Scratch, x: u64, x_stride: usize, pick: u
     };
     for (0..17) |k2| {
         if (masks[0] >> @intCast(k2) & 1 != 0) {
-            if (plan.n_gu == plan.k2_gu.len) return null;
             plan.k2_gu[plan.n_gu] = @intCast(k2);
             plan.n_gu += 1;
         }
         if (masks[1] >> @intCast(k2) & 1 != 0) {
-            if (plan.n_d == plan.k2_d.len) return null;
             plan.k2_d[plan.n_d] = @intCast(k2);
             plan.n_d += 1;
         }
@@ -238,17 +253,91 @@ pub fn pfPlan(ex: weights.Experts, sc: Scratch, x: u64, x_stride: usize, pick: u
 
 /// pfPlan's launches on `s` (blocks of 1,024 threads for count, 256 for the others).
 pub fn promptPf(pf: *const Pf, s: gpu.Stream, plan: PfPlan) !void {
+    try promptProducts(pf, s, &plan);
+    try pfLaunch(pf.combine, s, plan.grids[3], 256, plan.args);
+}
+
+pub fn promptProducts(pf: *const Pf, s: gpu.Stream, plan: *const PfPlan) !void {
     const i: usize = plan.args.i;
     const d: usize = plan.args.d;
     const mj: usize = plan.args.maxjobs;
     for (plan.k2_gu[0..plan.n_gu]) |k2| _ = pf.gu[plan.nm][k2] orelse return error.MissingKernel;
     for (plan.k2_d[0..plan.n_d]) |k2| _ = pf.down[plan.nm][k2] orelse return error.MissingKernel;
     try pfLaunch(pf.count, s, plan.grids[0], 1024, plan.args);
-    try pfLaunch(pf.place, s, plan.grids[1], 256, plan.args);
+    const native = if (plan.nm == 0 and d == 5120 and i == 1152 and plan.args.r * plan.args.slots <= 16384) pf.native else null;
+    if (native) |k| {
+        try pfLaunch(k.place, s, plan.args.e, 256, plan.args);
+    } else {
+        try pfLaunch(pf.place, s, plan.grids[1], 256, plan.args);
+    }
     try pfLaunch(pf.rot, s, plan.grids[2], 256, plan.args);
-    for (plan.k2_gu[0..plan.n_gu]) |k2| try pfLaunch(pf.gu[plan.nm][k2].?, s, mj * (i / 128), 256, plan.args);
+    for (plan.k2_gu[0..plan.n_gu]) |k2| {
+        const grid = mj * (i / 128);
+        if (native != null and (k2 == 4 or k2 == 6)) {
+            try pfLaunch(native.?.gate[(k2 - 4) / 2], s, grid, 256, plan.args);
+        } else {
+            try pfLaunch(pf.gu[plan.nm][k2].?, s, grid, 256, plan.args);
+        }
+    }
     for (plan.k2_d[0..plan.n_d]) |k2| try pfLaunch(pf.down[plan.nm][k2].?, s, mj * (d / 256), 256, plan.args);
-    try pfLaunch(pf.combine, s, plan.grids[3], 256, plan.args);
+}
+
+/// Each half's shared expert uses the same slot offsets relative to that
+/// half. Its intermediate occupies the tail after all routed activations.
+pub const SharedJobs = struct {
+    order: u64,
+    jobs: u64,
+    list_bytes: usize,
+
+    fn args(j: SharedJobs, plan: *const PfPlan, start: usize, rows: usize) PfArgs {
+        var a = plan.args;
+        a.order = j.order;
+        a.jobs = j.jobs + (rows % 64) * j.list_bytes;
+        a.x += start * a.ldx * 2;
+        a.ids += start * a.slots * 4;
+        a.wts += start * a.slots * 4;
+        a.xg = a.z;
+        a.xu = a.z + rows * a.d * 2;
+        a.xd += a.r * (a.slots - 1) * a.i * 2;
+        a.z += start * a.slots * a.d * 4;
+        a.r = @intCast(rows);
+        a.maxjobs = @intCast((rows + 63) / 64);
+        return a;
+    }
+
+    pub fn gate(j: SharedJobs, pf: *const Pf, s: gpu.Stream, plan: *const PfPlan, start: usize, rows: usize) !void {
+        const a = j.args(plan, start, rows);
+        try pfLaunch(pf.rot, s, rows, 256, a);
+        for (plan.k2_gu[0..plan.n_gu]) |k2| try pfLaunch(pf.gu[0][k2] orelse return error.MissingKernel, s, a.maxjobs * (a.i / 128), 256, a);
+    }
+
+    /// `start` indexes the joint rows, `skip` the gate/up result of this
+    /// half. Each segment reuses the 64-row job table starting at job 0.
+    pub fn down(j: SharedJobs, pf: *const Pf, s: gpu.Stream, plan: *const PfPlan, start: usize, rows: usize, skip: usize) !void {
+        var a = j.args(plan, start, rows);
+        a.xd += skip * a.i * 2;
+        for (plan.k2_d[0..plan.n_d]) |k2| try pfLaunch(pf.down[0][k2] orelse return error.MissingKernel, s, a.maxjobs * (a.d / 256), 256, a);
+    }
+};
+
+pub fn overlapJobs(plan: *const PfPlan, jobs: ?SharedJobs, first: usize, second: usize) ?SharedJobs {
+    // A's down segments must end on job boundaries. B can start with a
+    // partial job, but its rotations must fit inside A's reduced outputs.
+    if (plan.nm != 0 or first % 64 != 0 or second > first * plan.args.slots) return null;
+    return jobs;
+}
+
+/// Products are scattered by original assignment, so a contiguous row
+/// slice can be reduced directly into either half's in-place gather buffer.
+pub fn combineRows(pf: *const Pf, s: gpu.Stream, plan: *const PfPlan, start: usize, rows: usize, out: u64) !void {
+    var a = plan.args;
+    const offset = start * a.slots;
+    a.ids += offset * 4;
+    a.wts += offset * 4;
+    a.z += offset * a.d * 4;
+    a.r = @intCast(rows);
+    a.out = out;
+    try pfLaunch(pf.combine, s, @min((rows * (a.d / 4) + 255) / 256, 8192), 256, a);
 }
 
 fn pfLaunch(f: gpu.Function, s: gpu.Stream, blocks: usize, threads: usize, args: PfArgs) !void {
@@ -493,6 +582,36 @@ pub const DecodeLaunch = struct {
 /// dependents.
 pub fn decode(k: *const Kernels, s: gpu.Stream, ex: weights.Experts, sc: DecodeScratch, x: u64, x_stride: usize, pick: u64, wts: u64, out: u64, r: usize, limit: f32) !void {
     var ls = try decodeLaunches(ex, sc, x, x_stride, pick, wts, out, r, limit);
+    if (gpu.backend == .hip and sc.slots == 4 and ex.dims == 5120 and ex.width == 1152 and
+        r <= 12 and r * sc.slots <= ex.count and
+        @min(ex.k2_gu[0], ex.k2_d[0]) >= 8 and @max(ex.k2_gu[1], ex.k2_d[1]) <= 12)
+    {
+        if (k.draft) |pair| {
+            const fast = [_]gpu.Function{ k.decode_prep, pair[0], pair[1] };
+            for (&ls, fast) |*l, f| try gpu.launch.launch(f, l.cfg, s, &l.args);
+            return;
+        }
+    }
+    if (gpu.backend == .hip and sc.slots == 7 and ex.dims == 5120 and ex.width == 1152) {
+        // Fast gate counters are per slot; the kit only reserves min(slots*r, E).
+        // The shared expert can have r members, so never truncate to a smaller tile.
+        const kernels = if (r * sc.slots > ex.count) null else switch (r) {
+            1 => k.single,
+            2...4 => k.batch,
+            5...12 => k.wide,
+            else => null,
+        };
+        if (kernels) |pair| {
+            const lo = @min(ex.k2_gu[0], ex.k2_d[0]);
+            const hi = @max(ex.k2_gu[1], ex.k2_d[1]);
+            const index: ?usize = if (lo >= 6 and hi <= 10) 1 else if (lo >= 4 and hi <= 8) 0 else null;
+            if (index) |i| {
+                const fast = [_]gpu.Function{ k.decode_prep, pair[i][0], pair[i][1] };
+                for (&ls, fast) |*l, f| try gpu.launch.launch(f, l.cfg, s, &l.args);
+                return;
+            }
+        }
+    }
     var fs: [3]gpu.Function = undefined;
     for (&ls, &fs) |*l, *f| f.* = switch (l.kernel) {
         .prep => k.decode_prep,

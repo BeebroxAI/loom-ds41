@@ -1,12 +1,16 @@
-//! TF_COLL_KIND=rdma: tcp_proxy's slot collective, each exchange one RC write with immediate (COLLECTIVES-DESIGN 3.6).
+//! RC slot collectives. Registered prefill rows go directly to the peer's output before the slot trailer.
 const std = @import("std");
 const gpu = @import("gpu");
 const coll = @import("coll.zig");
 const Fan = @import("fan.zig").Fan;
 const tcp_coll = @import("tcp_coll.zig");
 const tcp_proxy = @import("tcp_proxy.zig");
-pub const nic = @import("rdma_nic.zig");
-pub const Core = @import("rdma_core.zig").Core;
+const rdma = @import("loom_rdma");
+pub const nic = rdma.nic;
+pub const Core = rdma.Core;
+comptime {
+    if (!std.mem.eql(u8, rdma.version, "1.0.0")) @compileError("expected loom-rdma 1.0.0");
+}
 
 const c = std.c;
 const Verbs = nic.Verbs;
@@ -16,8 +20,29 @@ pub const max_slots = tcp_proxy.max_slots;
 pub const Error = nic.Error;
 const StageK = gpu.Kernel("coll.stage", tcp_proxy.params.Stage);
 const CollectK = gpu.Kernel("coll.collect", tcp_proxy.params.Collect);
+const DirectK = gpu.Kernel("loom.direct_stage", extern struct {
+    s: u64,
+    bytes: u64,
+    offset: u64,
+    stride: u64,
+    deadline: u64,
+    nslot: u32,
+    site: u32,
+});
+const InlineK = gpu.Kernel("loom.gather_inline", extern struct {
+    s: u64,
+    send: u64,
+    tx: u64,
+    rx: u64,
+    peer: u64,
+    bytes: u64,
+    slot_bytes: u64,
+    nslot: u32,
+    site: u32,
+    deadline: u64,
+});
 
-/// The same slab, kernels, generation protocol and fault contract as tcp_proxy; graph capture is unchanged.
+/// Same slab, generation protocol and fault contract as tcp_proxy.
 pub const RdmaProxy = struct {
     gpa: std.mem.Allocator,
     d: *const gpu.Driver,
@@ -28,6 +53,7 @@ pub const RdmaProxy = struct {
     peer: nic.Info,
     epoch: [16]u8,
     slab: gpu.HostBuffer,
+    backing: ?[]align(std.heap.page_size_min) u8,
     shared: *Shared,
     dev: u64, // the slab's device address
     tx_off: u64,
@@ -38,6 +64,8 @@ pub const RdmaProxy = struct {
     progress_ns: u64,
     stage: StageK,
     collect: CollectK,
+    direct: ?DirectK = null,
+    fused: ?InlineK = null,
     proxy_cpu: i32,
     thread: ?std.Thread = null,
     stop: std.atomic.Value(u32) = .init(0),
@@ -48,8 +76,8 @@ pub const RdmaProxy = struct {
     begun: ?Begun = null,
 
     /// `stream` is the begin's; the end must be on it (see gatherEnd)
-    const Begun = struct { host: bool, recv: u64, bytes: usize, stream: gpu.Stream };
-    const vtable: coll.Coll.VTable = .{ .all_gather = allGather, .abort = abort, .close = close, .gather_begin = gatherBegin, .gather_end = gatherEnd, .check = check, .counts = counts };
+    const Begun = struct { host: bool, peer_dst: u64, bytes: usize, stream: gpu.Stream, direct: bool = false };
+    const vtable: coll.Coll.VTable = .{ .all_gather = allGather, .abort = abort, .close = close, .gather_begin = gatherBegin, .gather_end = gatherEnd, .gather_rows = gatherRows, .check = check, .counts = counts };
 
     fn counts(ptr: *anyopaque) coll.Coll.Counts {
         const t: *RdmaProxy = @ptrCast(@alignCast(ptr));
@@ -62,7 +90,11 @@ pub const RdmaProxy = struct {
     }
 
     fn coll_(t: *RdmaProxy) coll.Coll {
-        return .{ .ptr = t, .vtable = &vtable, .rank = t.rank, .world = 2, .capturable = true };
+        return .{
+            .ptr = t, .vtable = &vtable, .rank = t.rank, .world = 2, .capturable = true,
+            .row_capacity = nic.capacity(t.slot_bytes),
+            .mapped_rows = if (t.direct != null) t.dev + t.rx_off + t.nslot * t.slot_bytes else 0,
+        };
     }
 
     fn status(t: *RdmaProxy) ?coll.Error {
@@ -89,8 +121,9 @@ pub const RdmaProxy = struct {
         tcp_proxy.TcpProxy.pin(t.proxy_cpu);
         var core: Core = .{
             .shared = t.shared,
+            .phase_name = tcp_proxy.phaseName,
             .tx = t.slab.bytes[t.tx_off..][0 .. t.nslot * t.slot_bytes],
-            .rx = t.slab.bytes[t.rx_off..][0 .. t.nslot * t.slot_bytes],
+            .rx = t.slab.bytes[t.rx_off..],
             .nslot = t.nslot,
             .slot_bytes = t.slot_bytes,
             .nic = &t.nic,
@@ -111,6 +144,30 @@ pub const RdmaProxy = struct {
     fn allGather(ptr: *anyopaque, stream: gpu.Stream, site: coll.Site, send: u64, recv: u64, bytes: usize) coll.Error!void {
         const t: *RdmaProxy = @ptrCast(@alignCast(ptr));
         if (t.begun != null) return t.misuse("an all-gather while a begun gather is pending");
+        // Single-row activation and greedy candidate gathers are in place.
+        if (t.fused) |kernel| {
+            const inline_bytes = bytes == 5120 * @sizeOf(f32) or (site.phase == .round_head and bytes < 5120 * @sizeOf(f32));
+            if (inline_bytes and bytes <= nic.capacity(t.slot_bytes) and send == recv + @as(u64, t.rank) * bytes) {
+                if (t.status()) |e| return e;
+                const peer: u64 = 1 - t.rank;
+                kernel.launch(stream, .{ .grid = .{ .x = 1 }, .block = .{ .x = 640 } }, .{
+                    .s = t.dev,
+                    .send = send,
+                    .tx = t.dev + t.tx_off,
+                    .rx = t.dev + t.rx_off,
+                    .peer = recv + peer * bytes,
+                    .bytes = bytes,
+                    .slot_bytes = t.slot_bytes,
+                    .nslot = t.nslot,
+                    .site = (@as(u32, @intFromEnum(site.phase)) << 16) | site.layer,
+                    .deadline = t.deadline_ticks,
+                }) catch {
+                    t.poison(5);
+                    return error.CollectiveFailed;
+                };
+                return;
+            }
+        }
         try gatherBegin(ptr, stream, site, send, recv, bytes);
         return gatherEnd(ptr, stream);
     }
@@ -134,14 +191,44 @@ pub const RdmaProxy = struct {
                 return error.CollectiveFailed;
             }
             try t.host.coll_().vtable.gather_begin.?(t.host, stream, site, send, recv, bytes);
-            t.begun = .{ .host = true, .recv = recv, .bytes = bytes, .stream = stream };
+            t.begun = .{ .host = true, .peer_dst = 0, .bytes = bytes, .stream = stream };
             return;
         }
-        t.begun = .{ .host = false, .recv = recv, .bytes = bytes, .stream = stream };
+        return t.stageSegment(stream, site, send, recv, bytes, bytes);
+    }
+
+    fn gatherRows(ptr: *anyopaque, stream: gpu.Stream, site: coll.Site, recv: u64, stride: usize, bytes: usize) coll.Error!void {
+        const t: *RdmaProxy = @ptrCast(@alignCast(ptr));
+        if (t.status()) |e| return e;
+        if (t.begun != null) return t.misuse("a segment begun while another gather is pending");
+        return t.stageSegment(stream, site, recv + t.rank * stride, recv, stride, bytes);
+    }
+
+    fn stageSegment(t: *RdmaProxy, stream: gpu.Stream, site: coll.Site, send: u64, recv: u64, stride: usize, bytes: usize) coll.Error!void {
+        t.begun = .{ .host = false, .peer_dst = recv + (1 - t.rank) * stride, .bytes = bytes, .stream = stream };
         if (bytes == 0) return;
         const site_word = (@as(u32, @intFromEnum(site.phase)) << 16) | site.layer;
+        if (t.direct) |kernel| {
+            const rx_base = t.dev + t.rx_off;
+            const start = rx_base + t.nslot * t.slot_bytes;
+            if (recv >= start and recv < start + coll.Coll.mapped_bytes) {
+                const offset = (recv - start) % (2 * coll.Coll.rank_bytes);
+                if ((site.phase != .prompt_attn and site.phase != .prompt_moe) or
+                    stride > coll.Coll.rank_bytes or offset > stride or bytes > stride - offset or
+                    send != recv + t.rank * stride) return t.misuse("invalid registered activation slice");
+                t.begun.?.direct = true;
+                kernel.launch(stream, .{ .grid = .{ .x = 1 }, .block = .{ .x = 32 } }, .{
+                    .s = t.dev, .bytes = bytes, .offset = recv - rx_base, .stride = stride,
+                    .deadline = t.deadline_ticks, .nslot = t.nslot, .site = site_word,
+                }) catch {
+                    t.poison(5);
+                    return error.CollectiveFailed;
+                };
+                return;
+            }
+        }
         const cfg: gpu.Config = .{ .grid = .{ .x = tcp_proxy.TcpProxy.blocks(bytes), .y = 1, .z = 1 }, .block = .{ .x = 256, .y = 1, .z = 1 } };
-        t.stage.launch(stream, cfg, .{ .s = t.dev, .send = send, .tx = t.dev + t.tx_off, .own = recv + @as(u64, t.rank) * bytes, .bytes = bytes, .slot_bytes = t.slot_bytes, .nslot = t.nslot, .site = site_word, .deadline = t.deadline_ticks }) catch {
+        t.stage.launch(stream, cfg, .{ .s = t.dev, .send = send, .tx = t.dev + t.tx_off, .own = recv + t.rank * stride, .bytes = bytes, .slot_bytes = t.slot_bytes, .nslot = t.nslot, .site = site_word, .deadline = t.deadline_ticks }) catch {
             t.poison(5);
             return error.CollectiveFailed;
         };
@@ -157,9 +244,10 @@ pub const RdmaProxy = struct {
         if (b.host) return t.host.coll_().vtable.gather_end.?(t.host, stream);
         if (t.status()) |e| return e;
         if (b.bytes == 0) return;
-        const peer: u64 = 1 - t.rank;
-        const cfg: gpu.Config = .{ .grid = .{ .x = tcp_proxy.TcpProxy.blocks(b.bytes), .y = 1, .z = 1 }, .block = .{ .x = 256, .y = 1, .z = 1 } };
-        t.collect.launch(stream, cfg, .{ .s = t.dev, .rx = t.dev + t.rx_off, .peer = b.recv + peer * b.bytes, .bytes = b.bytes, .slot_bytes = t.slot_bytes, .nslot = t.nslot, .deadline = t.deadline_ticks }) catch {
+        // A registered receive still waits for done and releases this generation.
+        const copy_bytes = if (b.direct) 0 else b.bytes;
+        const cfg: gpu.Config = .{ .grid = .{ .x = if (b.direct) 1 else tcp_proxy.TcpProxy.blocks(copy_bytes) }, .block = .{ .x = 256 } };
+        t.collect.launch(stream, cfg, .{ .s = t.dev, .rx = t.dev + t.rx_off, .peer = b.peer_dst, .bytes = copy_bytes, .slot_bytes = t.slot_bytes, .nslot = t.nslot, .deadline = t.deadline_ticks }) catch {
             t.poison(5);
             return error.CollectiveFailed;
         };
@@ -183,6 +271,7 @@ pub const RdmaProxy = struct {
         t.nic.close();
         t.verbs.close();
         t.slab.free();
+        if (t.backing) |mem| std.posix.munmap(mem);
         t.host.coll_().vtable.close(t.host);
         const gpa = t.gpa;
         gpa.destroy(t);
@@ -215,7 +304,8 @@ pub fn open(gpa: std.mem.Allocator, io: std.Io, ctx: *const gpu.Context, kit: *c
     const dev_name = try nic.deviceName(&vb, &name_buf, id.rank);
     // the device name is this rank's own (the two boxes may differ), so it is logged, not compared
     var extra_buf: [128]u8 = undefined;
-    const extra = try std.fmt.bufPrint(&extra_buf, "kind=rdma gid={d} tc=0 slots={d} slot_kib={d} stripe=0", .{ gid_index, nslot, slot_kib });
+    const direct = slot_bytes >= nic.wireLen(coll.Coll.rank_bytes) and kit.find("loom.direct_stage", &.{}) != null;
+    const extra = try std.fmt.bufPrint(&extra_buf, "kind=rdma gid={d} tc=0 slots={d} slot_kib={d} stripe=0 moe_quarter=1 attn_front=256 direct_rows={d}", .{ gid_index, nslot, slot_kib, @intFromBool(direct) });
     const se = try tcp_coll.handshake(fan, id, extra);
     const host = try tcp_coll.openHost(gpa, d, id.rank, se, 0);
     errdefer host.coll_().vtable.close(host);
@@ -224,7 +314,14 @@ pub fn open(gpa: std.mem.Allocator, io: std.Io, ctx: *const gpu.Context, kit: *c
     const caps = try ctx.caps();
     const tx_off: u64 = 4096;
     const rx_off: u64 = tx_off + nslot * slot_bytes;
-    var slab = try gpu.HostBuffer.allocFlags(d, rx_off + nslot * slot_bytes, .{ .mapped = true, .coherent = true });
+    const extra_bytes: u64 = if (direct) coll.Coll.mapped_bytes else 0;
+    // With ROCr userptr allocations disabled, hipHostMalloc may return a
+    // device mapping that verbs cannot pin. Keep the NIC slab in ordinary RAM.
+    const bytes = rx_off + nslot * slot_bytes + extra_bytes;
+    const anon = if (c.getenv("HSA_USERPTR_FOR_PAGED_MEM")) |v| std.mem.eql(u8, std.mem.span(v), "0") else false;
+    const backing = if (anon) try std.posix.mmap(null, bytes, .{ .READ = true, .WRITE = true }, .{ .TYPE = .PRIVATE, .ANONYMOUS = true, .POPULATE = true }, -1, 0) else null;
+    errdefer if (backing) |mem| std.posix.munmap(mem);
+    var slab = if (backing) |mem| try gpu.HostBuffer.register(d, mem) else try gpu.HostBuffer.allocFlags(d, bytes, .{ .mapped = true, .coherent = true });
     errdefer slab.free();
     @memset(slab.bytes[0..@sizeOf(Shared)], 0);
     const t = try gpa.create(RdmaProxy);
@@ -239,6 +336,7 @@ pub fn open(gpa: std.mem.Allocator, io: std.Io, ctx: *const gpu.Context, kit: *c
         .peer = undefined,
         .epoch = se.epoch,
         .slab = slab,
+        .backing = backing,
         .shared = @ptrCast(@alignCast(slab.bytes.ptr)),
         .dev = try slab.device(),
         .tx_off = tx_off,
@@ -249,13 +347,16 @@ pub fn open(gpa: std.mem.Allocator, io: std.Io, ctx: *const gpu.Context, kit: *c
         .progress_ns = se.settings.opt.progress_ns,
         .stage = stage,
         .collect = collect,
+        .direct = if (direct) try DirectK.bind(kit, &.{}) else null,
+        .fused = if (kit.find("loom.gather_inline", &.{}) != null) try InlineK.bind(kit, &.{}) else null,
         .proxy_cpu = proxy_cpu,
     };
-    t.nic = try Nic.open(&t.verbs, dev_name, gid_index, slab.bytes[tx_off..][0 .. nslot * slot_bytes], slab.bytes[rx_off..][0 .. nslot * slot_bytes]);
+    t.nic = try Nic.open(&t.verbs, dev_name, gid_index, slab.bytes[tx_off..][0 .. nslot * slot_bytes], slab.bytes[rx_off..]);
     errdefer t.nic.close();
-    t.peer = try nic.exchangeInfo(fan, t.nic.info(nslot, slot_bytes));
+    const control = fan.links[0] orelse return error.NoControlLink;
+    t.peer = try nic.exchangeInfo(control, t.nic.info(nslot, slot_bytes));
     try t.nic.connect(t.peer);
-    try nic.startBarrier(fan);
+    try nic.startBarrier(control);
     t.thread = try std.Thread.spawn(.{}, RdmaProxy.proxyLoop, .{t});
     std.log.info("collectives: rdma_proxy on {s} gid={d} (mtu {d}, qp {d} -> peer qp {d}, rkey {x}) with {d} slots of {d} KiB (coherent slab {d} MiB, {d}-byte trailer), proxy thread on CPU {d}, progress deadline {d} ms; larger gathers through tcp_host", .{
         dev_name, gid_index, t.nic.active_mtu, t.nic.qp.qp_num, t.peer.qpn, t.peer.rkey, nslot, slot_bytes >> 10, slab.bytes.len >> 20, nic.trailer_bytes, proxy_cpu, t.progress_ns / std.time.ns_per_ms,

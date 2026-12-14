@@ -24,6 +24,10 @@ pub const Ops = struct {
     add2_bf16: gpu.Function,
     topk_i64: gpu.Function,
     topk_indices: gpu.Function,
+    index_topk: ?gpu.Function = null,
+    sparse_index: ?gpu.Function = null,
+    decode_index: ?gpu.Function = null,
+    pool_keys: ?gpu.Function = null,
     scatter: gpu.Function,
     cand_fast: gpu.Function,
     iota_vis: gpu.Function,
@@ -147,7 +151,38 @@ pub const Ops = struct {
         a.add(@as(c_int, @intCast(k)));
         a.add(vis);
         a.add(out);
-        try gpu.launch.launch(o.topk_indices, .{ .grid = .{ .x = @intCast(rows) }, .block = .{ .x = 1024 } }, s, &a);
+        const fast = n >= 2048 and (k == 512 or k == 2048);
+        const f = if (fast) o.index_topk orelse o.topk_indices else o.topk_indices;
+        try gpu.launch.launch(f, .{ .grid = .{ .x = @intCast(rows) }, .block = .{ .x = 1024 } }, s, &a);
+    }
+
+    /// Full 64-key tiles. The early index layers also need keys and tile maxima.
+    pub fn decodeIndex(o: *const Ops, s: gpu.Stream, q: u64, codes: u64, scales: u64, weights: u64, vis: u64, base: u64, n: usize, out: u64, maxima: u64, rows: usize) !void {
+        var a: gpu.Args = .{};
+        for ([_]u64{ q, codes, scales, weights, vis, base }) |ptr| a.add(ptr);
+        a.add(@as(c_int, @intCast(n)));
+        a.add(out);
+        a.add(maxima);
+        try gpu.launch.launch(o.decode_index.?, .{ .grid = .{ .x = @intCast(n / 64), .y = @intCast(rows) }, .block = .{ .x = 128 } }, s, &a);
+    }
+
+    /// One wave per pair of candidate blocks, 2048 blocks of eight keys per row.
+    pub fn sparseIndex(o: *const Ops, s: gpu.Stream, q: u64, codes: u64, scales: u64, weights: u64, vis: u64, n: usize, cblk: u64, keys: u64, rows: usize) !void {
+        var a: gpu.Args = .{};
+        for ([_]u64{ q, codes, scales, weights, vis }) |ptr| a.add(ptr);
+        a.add(@as(c_int, @intCast(n)));
+        a.add(cblk);
+        a.add(keys);
+        try gpu.launch.launch(o.sparse_index.?, .{ .grid = .{ .x = 256, .y = @intCast(rows) }, .block = .{ .x = 128 } }, s, &a);
+    }
+
+    pub fn poolKeys(o: *const Ops, s: gpu.Stream, score: u64, n: usize, cblk: u64, keys: u64, rows: usize) !void {
+        var a: gpu.Args = .{};
+        a.add(score);
+        a.add(@as(c_int, @intCast(n)));
+        a.add(cblk);
+        a.add(keys);
+        try gpu.launch.launch(o.pool_keys.?, .{ .grid = .{ .x = 64, .y = @intCast(rows) }, .block = .{ .x = 256 } }, s, &a);
     }
 
     /// dst row idx[i] = src row i (`t[idx] = rows`, distinct int64 indices): `rows` rows of `bytes` bytes, src rows
@@ -184,10 +219,10 @@ pub const Ops = struct {
     /// exl3.l2_prefetch, 40 blocks of 256, 16-byte loads that allocate in the memory-side cache); writes nothing.
     pub fn l2Prefetch(o: *const Ops, s: gpu.Stream, pf: Prefetch) !void {
         if (pf.n == 0) return;
-        // the served decode settings (exl3/prefetch.py): 3 us before the first wave, waves of 128 chunks of 8 KiB
-        // at 230 GB/s (TF_EXL3_L2_DELAY_NS, TF_EXL3_L2_RATE_GBPS), one block
-        const delay_ns: c_longlong = 3000;
-        const wave_ns: c_longlong = @intFromFloat(128.0 * 8192.0 / 230.0);
+        // HIP's forty blocks stream into MALL while the other rank is gathering.
+        // Let them run immediately; retain the single-block CUDA pacer.
+        const delay_ns: c_longlong = if (gpu.backend == .hip) 0 else 3000;
+        const wave_ns: c_longlong = if (gpu.backend == .hip) 0 else @intFromFloat(128.0 * 8192.0 / 230.0);
         var a: gpu.Args = .{};
         a.add(pf);
         a.add(delay_ns);

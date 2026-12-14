@@ -99,6 +99,7 @@ pub const Rows = struct {
     bases: ?[]const i64 = null,
     ends: ?[]const i64 = null,
     windows: ?[]const Window = null,
+    token_only: bool = false,
 
     fn slotOf(r: Rows, i: usize) i64 {
         return if (r.slots) |v| v[i] else 0;
@@ -211,7 +212,9 @@ pub const Round = struct {
     xc: u64, // bf16 [R, D]
     hl: u64, // fp32 [R, columns]
     hg: u64, // fp32 [world, R, columns]
-    logits: u64, // fp32 [R, world * columns]: the rows' logits, the ranks' columns in rank order
+    logits: u64, // fp32 [R, world * columns] in rank order; shard scratch for token-only verify
+    token_dst: ?u64, // only the coordinator consumes the compact head's winner
+    token_only: bool = false,
     taps: u64, // bf16 [R, taps * D]
     // wo_a's suh concatenated a layer (wo_a_rot: torch.cat of the slices' suh, cached on the layer)
     wo_suh: []u64,
@@ -374,6 +377,7 @@ pub const Round = struct {
         rd.hl = try a.take(R * w.head.n * 4);
         rd.hg = try a.take(e.world * R * hh * 4);
         rd.logits = try a.take(R * e.world * hh * 4);
+        rd.token_dst = null;
         rd.taps = try a.take(R * @max(c.dspark_taps.slice().len, 1) * d * 2);
         // wo_a_rot's suh: the slices' suh one after another (torch.cat's bytes)
         rd.wo_suh = try gpa.alloc(u64, w.layers.len);
@@ -623,7 +627,9 @@ fn attention(e: *const Engine, rd: *Round, ch: *const Chunk, cs: *const Caches, 
     // the indexer's top-k takes every entry it scans (short contexts): its selection needs no scores
     const has_idx = ratio != 0 and lay.idx_wq_b != null;
     const nb: usize = if (ratio != 0) rd.bucket / ratio else 0;
-    const idx_all = has_idx and li != c.candidate_source and nb <= c.index_topk;
+    // At the candidate source a full-width selection needs no pool either:
+    // all subsequent ratio-one layers also take the entire bucket.
+    const idx_all = has_idx and nb <= c.index_topk and (li != c.candidate_source or rd.bucket <= c.index_topk);
     const need_iq = has_idx and !idx_all;
     // q_proj with kv (rot_q): q's RMSNorm writes wq_b's (and the indexer wq_b's) rotated rows and the window KV into
     // the ring in one launch; wq_b's epilogue applies q's RoPE
@@ -664,11 +670,15 @@ fn attention(e: *const Engine, rd: *Round, ch: *const Chunk, cs: *const Caches, 
             } else if (ratio == 2) {
                 // rk[rslot] = kv, rs[rslot] = score; the group's two rows back (rk[gi], rs[gi]); the pair's softmax-
                 // weighted sum to bf16 (torch's ops: exact.compress2's bytes), then the RMSNorm (Triton's)
-                try e.ops.scatterRows(e.s, rd.ckv, hd * 4, rd.g(.rslot), cs.raw_kv[li], hd * 4, hd * 4, R);
-                try e.ops.scatterRows(e.s, rd.cgate, hd * 4, rd.g(.rslot), cs.raw_score[li], hd * 4, hd * 4, R);
-                try gpu.fill8Async(e.d, e.s.handle, ch.invalid, 0, 4);
-                try e.ops.gatherRows(e.s, cs.raw_kv[li], cs.slots * raw_rows, rd.g(.gi), rd.kvg, hd * 4, 2 * R, ch.invalid);
-                try e.ops.gatherRows(e.s, cs.raw_score[li], cs.slots * raw_rows, rd.g(.gi), rd.sg, hd * 4, 2 * R, ch.invalid);
+                if (gpu.backend == .hip and R == 1 and hd == 512 and raw_rows % 2 == 0 and e.lin.loom != null) {
+                    try e.lin.loom.?.kvPair(e.s, rd.ckv, rd.cgate, rd.g(.rslot), cs.raw_kv[li], cs.raw_score[li], rd.kvg, rd.sg);
+                } else {
+                    try e.ops.scatterRows(e.s, rd.ckv, hd * 4, rd.g(.rslot), cs.raw_kv[li], hd * 4, hd * 4, R);
+                    try e.ops.scatterRows(e.s, rd.cgate, hd * 4, rd.g(.rslot), cs.raw_score[li], hd * 4, hd * 4, R);
+                    try gpu.fill8Async(e.d, e.s.handle, ch.invalid, 0, 4);
+                    try e.ops.gatherRows(e.s, cs.raw_kv[li], cs.slots * raw_rows, rd.g(.gi), rd.kvg, hd * 4, 2 * R, ch.invalid);
+                    try e.ops.gatherRows(e.s, cs.raw_score[li], cs.slots * raw_rows, rd.g(.gi), rd.sg, hd * 4, 2 * R, ch.invalid);
+                }
                 try e.exact.compress2(e.s, rd.kvg, rd.sg, rd.lat2, R, hd);
                 try tri_basic.rmsnorm(t, rd.lat2, hd, lay.comp_norm, rd.lat, hd, c.eps, R, hd);
             } else return notPorted(@src());
@@ -704,6 +714,10 @@ fn attention(e: *const Engine, rd: *Round, ch: *const Chunk, cs: *const Caches, 
             const kk = @min(c.index_topk, nb);
             const pow2 = kk & (kk - 1) == 0;
             const after_src = c.candidate_source < li;
+            // These are the aligned HAS_BASE variants for the 512K graph:
+            // DEAD_PAD at ratio two and plain fp32 scores at the source.
+            const fast_index = gpu.backend == .hip and e.ops.decode_index != null and rd.bucket == 524288 and
+                ih == 32 and id == 128 and kk == 512 and cs.slots == 1;
             const top: tri_index.TopK = .{ .top = rd.ktop, .ctx = @ptrCast(@constCast(e)), .run = prompt.torchTopk };
             if (pow2 and after_src and rd.has_cblk) {
                 // past the pool's width: the pool's blocks scored alone (the same keys there; the -inf keys elsewhere
@@ -718,7 +732,11 @@ fn attention(e: *const Engine, rd: *Round, ch: *const Chunk, cs: *const Caches, 
                 if (nb > tri_index.topk_fused_max) {
                     // long buckets: each 64-key tile's maximum too; topk_select_pruned (the k best tiles, or torch's
                     // top-k of every key when there are no more tiles than k)
-                    try tri_index.indexKeys(t, rd.iq4, k, rd.iw, vis, nb, cbase, cand, c.candidate_block, rd.tmax, kk, rd.keys, R, ih, id);
+                    if (fast_index and !after_src and ratio == 2) {
+                        try e.ops.decodeIndex(e.s, rd.iq4, k.fp4.codes, k.fp4.scales, rd.iw, vis, cbase.?, nb, rd.keys, rd.tmax, R);
+                    } else {
+                        try tri_index.indexKeys(t, rd.iq4, k, rd.iw, vis, nb, cbase, cand, c.candidate_block, rd.tmax, kk, rd.keys, R, ih, id);
+                    }
                     try tri_index.topkSelectPruned(t, rd.keys, nb, rd.tmax, kk, vis, rd.cidx, rd.pbufs, top, R, nb);
                 } else {
                     try tri_index.indexKeys(t, rd.iq4, k, rd.iw, vis, nb, cbase, cand, c.candidate_block, null, kk, rd.keys, R, ih, id);
@@ -726,7 +744,11 @@ fn attention(e: *const Engine, rd: *Round, ch: *const Chunk, cs: *const Caches, 
                 }
             } else if (pow2 and li == c.candidate_source) {
                 // the candidate source: the scores, the pool from them, then their keys' top-k
-                try tri_index.indexScore(t, rd.iq4, k, rd.iw, vis, nb, rd.score, cbase, false, null, false, R, ih, id);
+                if (fast_index and ratio == 1) {
+                    try e.ops.decodeIndex(e.s, rd.iq4, k.fp4.codes, k.fp4.scales, rd.iw, vis, cbase.?, nb, rd.score, 0, R);
+                } else {
+                    try tri_index.indexScore(t, rd.iq4, k, rd.iw, vis, nb, rd.score, cbase, false, null, false, R, ih, id);
+                }
                 const cb = c.candidate_block;
                 if (nb > c.candidate_blocks * cb) {
                     // _candidate_blocks: the block maxima (the newest pinned), their candidate_blocks best (ties to the
@@ -741,7 +763,13 @@ fn attention(e: *const Engine, rd: *Round, ch: *const Chunk, cs: *const Caches, 
                     try e.ops.candFast(e.s, rd.score, nb, nb / cb, cb, vis, rd.cand, nb / cb, R);
                     rd.has_cand = true;
                 }
-                if (nb > tri_index.topk_fused_max) {
+                if (gpu.backend == .hip and e.ops.pool_keys != null and rd.has_cblk and cs.slots == 1 and
+                    nb >= 524288 and cb == 8 and c.candidate_blocks == 2048 and kk == 512)
+                {
+                    const width = c.candidate_blocks * cb;
+                    try e.ops.poolKeys(e.s, rd.score, nb, rd.cblk, rd.keys, R);
+                    try tri_index.topkSelect(t, rd.keys, width, kk, vis, rd.cidx, top, R, width);
+                } else if (nb > tri_index.topk_fused_max) {
                     try tri_index.scoreKeys(t, rd.score, rd.tmax, rd.keys, R, nb);
                     try tri_index.topkSelectPruned(t, rd.keys, nb, rd.tmax, kk, vis, rd.cidx, rd.pbufs, top, R, nb);
                 } else {
@@ -943,7 +971,7 @@ pub const Graphs = struct {
     /// (0: never), the check that the eager path leaves the state the graphs do.
     eager_every: u64 = 0,
 
-    pub const Key = struct { rows: u32, bucket: u64, stretch: u32 };
+    pub const Key = struct { rows: u32, bucket: u64, stretch: u32, token_only: bool = false };
     const Entry = struct { exec: gpu.graph.Exec, start: Carry, end: Carry };
 
     pub fn init(gpa: std.mem.Allocator) Graphs {
@@ -1001,6 +1029,8 @@ pub fn forward(e: *const Engine, rd: *Round, ch: *const Chunk, cs: *const Caches
     const R = rows.ids.len;
     if (R == 0 or R > e.round_rows or rows.pos.len != R) return error.BadRound;
     rd.r = R;
+    rd.token_only = gpu.backend == .hip and rows.token_only and e.world == 2 and e.lin.loom != null and
+        two2d(e) == null and probe == null and w.head.n >= @import("loom.zig").Kernels.candidate_words;
     // kernels.round_rows(): up to the round's bound its rows take the row-invariant decode kernels
     const bound = tri.decode_rows;
     tri.decode_rows = e.round_rows;
@@ -1035,7 +1065,8 @@ pub fn forward(e: *const Engine, rd: *Round, ch: *const Chunk, cs: *const Caches
         }
         try rd.clock(e, Round.clock_wait);
         if (graphs != null and !eager) {
-            try graphs.?.run(.{ .rows = @intCast(R), .bucket = rd.bucket, .stretch = sn }, e, rd, ch, cs, rings, &cy, li, end);
+            const key: Graphs.Key = .{ .rows = @intCast(R), .bucket = rd.bucket, .stretch = sn, .token_only = rd.token_only and end == w.layers.len };
+            try graphs.?.run(key, e, rd, ch, cs, rings, &cy, li, end);
         } else {
             try stretch(e, rd, ch, cs, rings, &cy, li, end, probe);
             if (graphs) |g| g.eager += 1;
@@ -1135,6 +1166,18 @@ fn stretch(e: *const Engine, rd: *Round, ch: *const Chunk, cs: *const Caches, ri
     // the head on every row: the logits, the ranks' columns in rank order (g.permute(1, 0, 2))
     try tri_basic.collapseNorm(t, h, pre, w.norm, rd.xc, c.eps, R, d);
     const hn: usize = w.head.n;
+    if (gpu.backend == .hip and rd.token_only) {
+        // Pack winners as [rank, row, block]. The follower needs no final IDs.
+        const lk = &e.lin.loom.?;
+        const words = R * @import("loom.zig").Kernels.candidate_words;
+        const send = e.sendOf(rd.hl, rd.hg, words * 4);
+        try prompt.grouped(e, ch, R, &.{w.head}, &.{rd.xc}, &.{d}, &.{rd.logits}, &.{hn}, &.{.f32});
+        try lk.localBest(e.s, rd.logits, send, w.head.n, e.comm.rank, R);
+        try e.gatherF32(send, rd.hg, words, .at(.round_head, w.layers.len));
+        if (rd.token_dst) |dst| try lk.mergeBest(e.s, rd.hg, dst, R);
+        try rd.mark(e, .head);
+        return;
+    }
     const hl = e.sendOf(rd.hl, rd.hg, R * hn * 4);
     try prompt.grouped(e, ch, R, &.{w.head}, &.{rd.xc}, &.{d}, &.{hl}, &.{hn}, &.{.f32});
     try Probe.check(probe, .head_cols, w.layers.len, hl);
@@ -1220,7 +1263,20 @@ fn engramLand(e: *const Engine, rd: *Round, eh: *prompt.EngramHost, ah: *const A
     const t1 = stamp(eh);
     if (ah.aio) {
         try eh.aio.?.wait(ah.ids[j]);
-    } else try eh.pool.gather(tbl, eh.flat[f0..][0..m], eh.w[f0 * tbl.row_w ..][0 .. m * tbl.row_w], eh.s[f0 * tbl.row_s ..][0 .. m * tbl.row_s]);
+    } else {
+        const ids = eh.flat[f0..][0..m];
+        // The first Engram layer has only one layer of GPU work to hide
+        // reads behind. Start the scale pages before the pool reads weights
+        // and then scales. Hints are advisory; gather checks the actual I/O.
+        if (@import("builtin").os.tag == .linux and gpu.backend == .hip and j == 0 and ah.R == 1) {
+            for (ids) |id| {
+                if (id < 0 or id >= tbl.rows) return error.ReadFailed;
+                const offset = tbl.base_s + @as(u64, @intCast(id)) * tbl.row_s;
+                _ = std.os.linux.syscall3(.readahead, @intCast(tbl.fd_s), offset, tbl.row_s);
+            }
+        }
+        try eh.pool.gather(tbl, ids, eh.w[f0 * tbl.row_w ..][0 .. m * tbl.row_w], eh.s[f0 * tbl.row_s ..][0 .. m * tbl.row_s]);
+    }
     const t2 = stamp(eh);
     const w0 = f0 * tbl.row_w;
     const s0 = f0 * tbl.row_s;
