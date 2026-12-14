@@ -14,7 +14,7 @@
 
 BeebroxAI is bringing up [**DeepSeek-V4.1-Flash-1214 — EXL3 v3 (`2.9 bpw`)**](https://huggingface.co/Mia-AiLab/DeepSeek-V4.1-Flash-1214-EXL3-v3-2.9bpw), a high-fidelity EXL3 (`mul1`) quantization of [`deepseek-ai/DeepSeek-V4.1-Flash-1214`](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214) by [Mia-AiLab](https://huggingface.co/Mia-AiLab). Built with [ExLlamaV3](https://github.com/turboderp-org/exllamav3) `v1.7.1`, `mul1` codebook, `cal_v3.1` coherent variable-length 4K calibration.
 
-**199 GiB of core weights in RAM** (`41` shards, `2.92 bpw` average), sized for **2× NVIDIA DGX Spark (256 GB unified memory)** with external SSD-backed Engram tables. Hosted locally: the model runs on our own servers, and what you upload stays on them.
+**199 GiB of core weights in RAM** (`41` shards, `2.92 bpw` average), with external SSD-backed Engram tables. Mia-AiLab sized it for **2× NVIDIA DGX Spark (256 GB unified memory)**; our target is a two-node Strix Halo pair, tensor-parallel 2. Hosted locally: the model runs on our own servers, and what you upload stays on them.
 
 ![DeepSeek-V4.1-Flash-1214 EXL3 2.9 bpw quality evaluation](assets/dsv41_1214_290_quality.png)
 
