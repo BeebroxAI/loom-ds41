@@ -5,16 +5,24 @@
   Where: README.md of a new public repo (e.g. BeebroxAI/deepseek-v4.1-flash-1214), or the
   BeebroxAI/BeebroxAI profile README, or a pinned Discussion. Commit the diagram at
   assets/dsv41_1214_290_quality.png (copy is next to this file).
+  Status: 1214 is NOT serving yet. The live pair (Strix1 + Strix2) serves the 1017 EXL3
+  checkpoint; 1214 is being brought up on Strix3 + Strix4 (head). Keep that framing.
   Fill before posting: the served endpoint (chat.beebrox.com assumed).
 -->
 
-# DeepSeek-V4.1-Flash-1214 — the model we serve
+# DeepSeek-V4.1-Flash-1214 — the next model we serve
 
-BeebroxAI serves [**DeepSeek-V4.1-Flash-1214 — EXL3 v3 (`2.9 bpw`)**](https://huggingface.co/Mia-AiLab/DeepSeek-V4.1-Flash-1214-EXL3-v3-2.9bpw), a high-fidelity EXL3 (`mul1`) quantization of [`deepseek-ai/DeepSeek-V4.1-Flash-1214`](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214) by [Mia-AiLab](https://huggingface.co/Mia-AiLab). Built with [ExLlamaV3](https://github.com/turboderp-org/exllamav3) `v1.7.1`, `mul1` codebook, `cal_v3.1` coherent variable-length 4K calibration.
+BeebroxAI is bringing up [**DeepSeek-V4.1-Flash-1214 — EXL3 v3 (`2.9 bpw`)**](https://huggingface.co/Mia-AiLab/DeepSeek-V4.1-Flash-1214-EXL3-v3-2.9bpw), a high-fidelity EXL3 (`mul1`) quantization of [`deepseek-ai/DeepSeek-V4.1-Flash-1214`](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214) by [Mia-AiLab](https://huggingface.co/Mia-AiLab). Built with [ExLlamaV3](https://github.com/turboderp-org/exllamav3) `v1.7.1`, `mul1` codebook, `cal_v3.1` coherent variable-length 4K calibration.
 
 **199 GiB of core weights in RAM** (`41` shards, `2.92 bpw` average), sized for **2× NVIDIA DGX Spark (256 GB unified memory)** with external SSD-backed Engram tables. Hosted locally: the model runs on our own servers, and what you upload stays on them.
 
 ![DeepSeek-V4.1-Flash-1214 EXL3 2.9 bpw quality evaluation](assets/dsv41_1214_290_quality.png)
+
+## Status
+
+**Not serving yet.** 1214 is a new checkpoint port, not a weight swap. The routed experts in layers 18–25 are coded at 2.5 bits, which needs kernels the current engine build does not carry; the Engram and compressor projections arrive as dense FP16 instead of quantized; and the official 1214 prompt encoder changed around special tokens and tool conversations.
+
+Today the service runs the **1017** EXL3 checkpoint, tensor-parallel 2 across Strix1 and Strix2, DSpark on. 1214 lands on **Strix3 + Strix4 (head)** and is compared against StrixFold on the same weights before anything is claimed.
 
 ---
 

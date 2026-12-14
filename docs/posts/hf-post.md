@@ -1,16 +1,18 @@
 <!--
   Hugging Face post · BeebroxAI
   Where: huggingface.co/posts → New post (link it to Mia-AiLab/DeepSeek-V4.1-Flash-1214-EXL3-v3-2.9bpw)
+  Status: 1214 is NOT serving yet. Today the pair (Strix1 + Strix2) serves the 1017 EXL3
+  checkpoint; 1214 is being brought up on Strix3 + Strix4 (head). Keep that framing.
   Fill before posting: the served endpoint (chat.beebrox.com assumed below).
   Style: beebrox.com — kicker in caps with · separators, one factual sentence per claim,
   bold lead-ins, numbers instead of adjectives, no exclamation marks.
 -->
 
-# DeepSeek-V4.1-Flash-1214 at 2.9 bpw: the model we now serve
+# DeepSeek-V4.1-Flash-1214 at 2.9 bpw: the next model we serve
 
 `EXL3 QUANTIZATION EVALUATION · FULL 129,280-TOKEN VOCABULARY · MIT`
 
-**DeepSeek-V4.1-Flash-1214 — EXL3 v3 (`2.9 bpw`)** is now the model behind [chat.beebrox.com](https://chat.beebrox.com). It is a high-fidelity EXL3 (`mul1`) quantization of [`deepseek-ai/DeepSeek-V4.1-Flash-1214`](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214), built with [ExLlamaV3](https://github.com/turboderp-org/exllamav3) `v1.7.1` and a `cal_v3.1` coherent 4K calibration: 41 shards, `2.92 bpw` average, **199 GiB in RAM**, sized for 2× NVIDIA DGX Spark (256 GB unified memory) with external SSD-backed Engram tables.
+**DeepSeek-V4.1-Flash-1214 — EXL3 v3 (`2.9 bpw`)** is the checkpoint we are bringing up next: a high-fidelity EXL3 (`mul1`) quantization of [`deepseek-ai/DeepSeek-V4.1-Flash-1214`](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214), built with [ExLlamaV3](https://github.com/turboderp-org/exllamav3) `v1.7.1` and a `cal_v3.1` coherent 4K calibration — 41 shards, `2.92 bpw` average, **199 GiB in RAM**, sized for 2× NVIDIA DGX Spark (256 GB unified memory) with external SSD-backed Engram tables. It is not serving yet. Today [chat.beebrox.com](https://chat.beebrox.com) runs the **1017** EXL3 checkpoint, tensor-parallel 2 across Strix1 and Strix2; 1214 goes to the Strix3 + Strix4 pair once it clears the same gates.
 
 ![DeepSeek-V4.1-Flash-1214 EXL3 2.9 bpw quality evaluation](https://huggingface.co/Mia-AiLab/DeepSeek-V4.1-Flash-1214-EXL3-v3-2.9bpw/resolve/main/assets/dsv41_1214_290_quality.png)
 
