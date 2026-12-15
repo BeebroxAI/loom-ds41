@@ -141,6 +141,20 @@ Prefill, prompt tok/s:
 
 Memory and fabric on the new pair: peak GTT 101.0 / 101.3 GiB per rank native, 104.8 / 105.1 with DSpark; host memory available 15.2 GiB native and 11.1 GiB with DSpark, where 10,883 pages swapped out — the drafter arm is the tight one, the native arm swapped nothing. Link: 2.66 µs at 64 B, 93.66 Gb/s duplex at 20 KiB QD16, 46.01 Gb/s one-way at 20 MiB, ECN marking active (5.99 M packets marked on the native arm), 6 adaptive retransmissions, zero pause frames.
 
+The pair runs one `serve-1214.conf`, identical on both ranks — the launcher hashes it and refuses a mismatch:
+
+| Setting | Value |
+|---|---|
+| Ranks | `WORLD=2`, `RANK0_HOST=strix4` (head, API), `RANK1_HOST=strix3`, `MASTER_IP=10.10.10.104` |
+| Transport | `TRANSPORT=rdma`, `COLL_KIND=rdma`, `RDMA_IFNAME=enp101s0np0`, `RDMA_GID=5`, `TP_PORT=29741` |
+| Collective ring | `COLL_SLOT_KIB=25664`, `COLL_STAGING=dma`, `COLL_PROXY_CPU=6`, `COLL_RTO_MIN_US=8000` |
+| Stall tolerance | `COLL_PROGRESS_MS=30000`, `COLL_GPU_WAIT_S=60`, `COLL_GPU_WARN_S=2` |
+| CPU pinning | `ENGINE_CPUS=0-5,8-21,24-31` |
+| Deployment | `~/tfp-1214/deploy/0145d7f1e594`, kit `native-hip/share/tensorfold/hip/gfx1151/dsv41` |
+| Bundle | `inputs-tp2-8aa45ea4`, manifest SHA-256 `787f1ff4…`, pool 524,288 per rank, rank caches byte-verified on both hosts |
+| Engram | `~/models/tf-port/1214/ds1214-engram`, the two official 1214 shards checked against pinned hashes |
+| Runtime | HIP 7.15.26333 / clang 23 (user ROCm 10.0), Fedora 45, kernel 7.3.8, `amd_iommu=off amdgpu.gttsize=126976 ttm.pages_limit=32505856` |
+
 ![Mia-AiLab's accuracy evaluation of this quantization: KL divergence and top-1 agreement against the source weights across 123 held-out 4K conversations](assets/dsv41-1214-quality-mia.jpg)
 
 The quantization itself is not the open question: Mia-AiLab's teacher-forced evaluation reports `0.01014` nats overall KL and `97.13%` top-1 agreement against the source weights ([full per-domain table](https://huggingface.co/Mia-AiLab/DeepSeek-V4.1-Flash-1214-EXL3-v3-2.9bpw#quality-evaluation-vs-source-weights-123-held-out-4k-conversations)). The open work is the engine: 2.5-bit expert kernels on the fast paths, efficient FP16 Engram projections, and the DSpark prefill regression above.
