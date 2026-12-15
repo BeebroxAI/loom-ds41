@@ -12,7 +12,7 @@
 
 `EXL3 QUANTIZATION EVALUATION · FULL 129,280-TOKEN VOCABULARY · MIT`
 
-**DeepSeek-V4.1-Flash-1214 — EXL3 v3 (`2.9 bpw`)** is the checkpoint we are bringing up next: a high-fidelity EXL3 (`mul1`) quantization of [`deepseek-ai/DeepSeek-V4.1-Flash-1214`](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214), built with [ExLlamaV3](https://github.com/turboderp-org/exllamav3) `v1.7.1` and a `cal_v3.1` coherent 4K calibration — 41 shards, `2.92 bpw` average, **199 GiB of core weights in RAM**, external SSD-backed Engram tables. Mia-AiLab sized it for 2× NVIDIA DGX Spark (256 GB unified memory); we run it on AMD Strix Halo. It is not serving yet: today [chat.beebrox.com](https://chat.beebrox.com) runs the **1017** EXL3 checkpoint across Strix1 and Strix2, and that pair stays up as the reference while 1214 comes up on the new one — Strix4 as head, Strix3 as worker.
+**DeepSeek-V4.1-Flash-1214 — EXL3 v3 (`2.9 bpw`)** is the checkpoint we are bringing up next: a high-fidelity EXL3 (`mul1`) quantization of [`deepseek-ai/DeepSeek-V4.1-Flash-1214`](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214), built with [ExLlamaV3](https://github.com/turboderp-org/exllamav3) `v1.7.1` and a `cal_v3.1` coherent 4K calibration — 41 shards, `2.92 bpw` average, **199 GiB of core weights in RAM**, external SSD-backed Engram tables. Mia-AiLab sized it for 2× NVIDIA DGX Spark (256 GB unified memory); we run it on AMD Strix Halo.
 
 ![DeepSeek-V4.1-Flash-1214 EXL3 2.9 bpw quality evaluation](https://huggingface.co/Mia-AiLab/DeepSeek-V4.1-Flash-1214-EXL3-v3-2.9bpw/resolve/main/assets/dsv41_1214_290_quality.png)
 
