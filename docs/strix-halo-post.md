@@ -13,13 +13,16 @@
 
 Serving **DeepSeek-V4.1-Flash-1017** (`EXL3 1.6.2`, `2.90 bpw`) on two AMD Strix Halo boxes (Ryzen AI Max+ 395, Radeon 8060S `gfx1151`, 128 GB unified memory each) linked by a direct **Mellanox ConnectX RoCE v2** pair, through an OpenAI-compatible API. The engine is [Loom](https://github.com/ROCm/hrx-system) (`hrx-loom` 0.3.0) with the `dsv41` HIP family, built on [StrixFold](https://github.com/Shoestring-dev/Strixfold) / [TensorFold](https://github.com/ashhart/TensorFold).
 
+![Two Strix Halo boxes running DeepSeek-V4.1-Flash EXL3 as one tensor-parallel pair over a Mellanox RoCE link](assets/strix-halo-recipe.jpg)
+
 - **API:** OpenAI-compatible at `http://<head>:18083/v1` — thinking on/off, DSML tool calls, streaming usage, DSpark speculative decoding with a `draft: false` bypass per request.
 - **Engine:** Loom `native-hip` build of the `dsv41` family, TP=2 (one rank per box), RDMA collectives over `roce` with 4 × 20,544 KiB slots, IPv4 GID 5, verbs MTU 4096.
 - **Context:** 1,048,576-token pool in **two 524,288-token slots** (524,270 usable each). Deepest context populated in the cited runs: **65,539 tokens**. No 512K throughput claim is made here — that case is not yet populated.
 - **Weights:** 196.27 GiB EXL3 core + 189.13 GiB of external FP8 Engram tables (shards 47–48, memory-mapped from NVMe, not duplicated into the pack); ~98.9 GiB of rank-local weight data per box.
 - **Measured against stock:** every rate below is a matched A/B against StrixFold on the same checkpoint, same inputs, greedy, thinking off, warm-ups excluded.
 - **One command:** `TF_DS_DSPARK=1 TF_DS_POLICY=auto ./pair.sh --serve` starts both ranks under one memory-capped scope; losing either rank or the SSH link ends both.
-- **Next:** the **1214** pack (`EXL3 1.7.1`, `2.92 bpw`) is being ported onto a second pair — Strix4 as head, Strix3 as worker — while this pair stays up as the reference.
+- **Model source:** the served pack is [LibertAIDAI/DeepSeek-V4.1-Flash-1017-EXL3-2.9bpw](https://huggingface.co/LibertAIDAI/DeepSeek-V4.1-Flash-1017-EXL3-2.9bpw) @ `c178a012`, of [deepseek-ai/DeepSeek-V4.1-Flash-1017](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017). The next pack is [Mia-AiLab/DeepSeek-V4.1-Flash-1214-EXL3-v3-2.9bpw](https://huggingface.co/Mia-AiLab/DeepSeek-V4.1-Flash-1214-EXL3-v3-2.9bpw) @ `8aa45ea4`, of [deepseek-ai/DeepSeek-V4.1-Flash-1214](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214); its quantization accuracy is published in [Mia-AiLab's quality evaluation](https://huggingface.co/Mia-AiLab/DeepSeek-V4.1-Flash-1214-EXL3-v3-2.9bpw#quality-evaluation-vs-source-weights-123-held-out-4k-conversations).
+- **1214 status:** built and measured on the second pair (Strix4 head, Strix3 worker) — see *The 1214 build on the new pair*. It is **not qualified** and does not serve users yet; this pair keeps running 1017.
 
 ---
 
@@ -103,6 +106,44 @@ Decode is latency-bound and leaves the link nearly idle; prefill is where the fa
 | Minimum host memory available | 6.6–12.3 GiB |
 | Scope cap | `MemoryMax=111G`, `MemorySwapMax=0` |
 | KV cost, 8K → 1M context | +1.9 GiB per rank (arena 3.3 → 5.2 GiB) |
+
+## The 1214 build on the new pair (Strix4 head + Strix3 worker)
+
+![DeepSeek-V4.1-Flash 1214 benchmark scores as published by DeepSeek, and Terminal-Bench 4.1 against the field](assets/dsv41-1214-benchmarks.jpg)
+
+Run `bench-20261215T013747Z`, 2026-12-15: checkpoint `8aa45ea4` (EXL3 v3 `2.9 bpw`), bundle `787f1ff4`, model id `dsv41-1214-loom`, TP2 over RDMA with 4 × 25,664 KiB collective slots, sparse indexer on. **`Stock` is StrixFold on the same 1214 weights on the same pair; `prior` is the Loom 1017 build on Strix1 + Strix2.** Greedy, thinking off, six batches per cell, warm-ups excluded.
+
+| Workload | Stock StrixFold | Loom 1017 (prior) | **Loom 1214** | vs stock | vs prior |
+|---|---:|---:|---:|---:|---:|
+| Native coding C1 | 33.19 | 40.85 | **38.45** | +15.9% | −5.9% |
+| Native prose C1 | 32.81 | 40.08 | **38.33** | +16.8% | −4.4% |
+| Native coding C2 | 58.03 | 66.00 | **63.24** | +9.0% | −4.2% |
+| Native prose C2 | 52.00 | 59.44 | **57.15** | +9.9% | −3.9% |
+| Native after 65,539 tokens | 31.91 | 36.83 | **36.49** | +14.3% | −0.9% |
+| DSpark coding C1 | 90.10 | 97.20 | **95.51** | +6.0% | −1.7% |
+| DSpark prose C1 | 47.42 | 52.12 | **47.85** | +0.9% | −8.2% |
+| DSpark coding C2 | 106.08 | 131.91 | **126.08** | +18.9% | −4.4% |
+| DSpark prose C2 | 72.93 | 77.55 | **65.15** | −10.7% | −16.0% |
+| DSpark after 65,539 tokens | 39.47 | 39.69 | **50.07** | +26.9% | +26.2% |
+
+Prefill, prompt tok/s:
+
+| Cell | Stock | Loom 1017 | **Loom 1214** | vs stock | vs prior |
+|---|---:|---:|---:|---:|---:|
+| Native 2K warmed | 1,727.6 | 1,872.6 | **1,790.7** | +3.7% | −4.4% |
+| Native 8K warmed | 1,915.9 | 2,072.9 | **1,952.4** | +1.9% | −5.8% |
+| Native 16K | 1,778.7 | 1,309.0 | **1,961.4** | +10.3% | +49.8% |
+| Native 64K | 1,567.2 | 1,781.1 | **1,942.4** | +23.9% | +9.1% |
+| DSpark 2K | 1,314.5 | 1,472.7 | **408.7** | −68.9% | −72.3% |
+| DSpark 8K | 1,688.2 | 1,952.3 | **667.6** | −60.5% | −65.8% |
+
+**Measured, not qualified.** The gate is +20% over matched stock with no native regression. Three things fail it today: native decode sits 4–6% **below** the 1017 Loom build — the dense FP16 Engram and compressor projections cost more bandwidth than the 2.5-bit experts save — DSpark prose C2 is −10.7% against stock, and DSpark short prefill collapses to 409–668 tok/s. The identity ledger flags 22 rows across 128 requests and 8,848 generated IDs. Nothing in these tables is a release claim; the pair runs a trial service on a loopback bench endpoint, and Strix1 + Strix2 still answer users on 1017.
+
+Memory and fabric on the new pair: peak GTT 101.0 / 101.3 GiB per rank native, 104.8 / 105.1 with DSpark; host memory available 15.2 GiB native and 11.1 GiB with DSpark, where 10,883 pages swapped out — the drafter arm is the tight one, the native arm swapped nothing. Link: 2.66 µs at 64 B, 93.66 Gb/s duplex at 20 KiB QD16, 46.01 Gb/s one-way at 20 MiB, ECN marking active (5.99 M packets marked on the native arm), 6 adaptive retransmissions, zero pause frames.
+
+![Mia-AiLab's accuracy evaluation of this quantization: KL divergence and top-1 agreement against the source weights across 123 held-out 4K conversations](assets/dsv41-1214-quality-mia.jpg)
+
+The quantization itself is not the open question: Mia-AiLab's teacher-forced evaluation reports `0.01014` nats overall KL and `97.13%` top-1 agreement against the source weights ([full per-domain table](https://huggingface.co/Mia-AiLab/DeepSeek-V4.1-Flash-1214-EXL3-v3-2.9bpw#quality-evaluation-vs-source-weights-123-held-out-4k-conversations)). The open work is the engine: 2.5-bit expert kernels on the fast paths, efficient FP16 Engram projections, and the DSpark prefill regression above.
 
 ---
 
