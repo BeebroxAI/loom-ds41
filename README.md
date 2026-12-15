@@ -13,7 +13,7 @@ Serving today: systemd user unit `ds41-loom.service` → `pair.sh --serve`, Deep
 | `kit/` | TP2 pair workspace: `Makefile`, `pair.sh`, HIP kernels, index and compare tests, `runtime/hip_launch.hpp` | `~/loom/deepseek-v4.1-flash/`, the files outside `host/` |
 | `docs/DS41_1214/` | The 1214 port: checkpoint migration plan (deltas, loader work, gates) and the Strix4-head deployment readiness assessment | `~/AI-Takeover_NC/strix1/DS41/DS41_1214/` |
 | `docs/posts/` | BeebroxAI announcement drafts for the **1214** EXL3 v3 `2.9 bpw` checkpoint (Hugging Face post, GitHub README) — written ahead of the migration, not a live-service claim | written 2026-12-14, figures quoted from [Mia-AiLab](https://huggingface.co/Mia-AiLab/DeepSeek-V4.1-Flash-1214-EXL3-v3-2.9bpw) |
-| `recipe/` | Vendored copy of the third-party DGX Spark recipe: vLLM TP4 and TensorFold lanes, patches, launch scripts, results | `github.com/tonyd2wild/DeepSeek-V4.1-Flash-vLLM-DGX-Spark` at `9fa230d`, MIT — see `recipe/UPSTREAM.md` |
+| `docs/strix-halo-post.md` | The Strix Halo counterpart of the Mia-AiLab DGX Spark recipe: summary, measured performance, hardware and software requirements, Mellanox RoCE quick start, main settings, credits | written 2026-12-15 from run `live-ab-1797249316` |
 | branch `agent/loom-dsv41-1017-2026-12-14` | The engine: StrixFold history plus one snapshot commit of the uncommitted Loom DS41-1017 optimisation work | `~/loom/deepseek-v4.1-flash/host/`, based on `0145d7f` |
 
 ## Branches
@@ -36,6 +36,7 @@ rsync -a --delete --exclude __pycache__ "$L"/{Makefile,pair.sh,kernels,tests,run
 rsync -a --delete --exclude .git ~/tfp/qual/recipe/ "$W/recipe/" && rm -f "$W/recipe/.gitignore"
 cp "$D"/DS41-EXL3-StrixFold-vs-Loom-TP2.md "$W/docs/"; cp "$D"/{hf-post,github-announcement}.md "$W/docs/posts/"
 cp "$D"/../DS41_1214/DS41-1214-*.md "$W/docs/DS41_1214/"
+cp "$D"/strix-halo-post.md "$W/docs/"
 git -C "$W" checkout agent/loom-dsv41-1017-2026-12-14
 git -C "$L/host" diff HEAD --binary > /tmp/delta.patch && git -C "$W" apply --binary /tmp/delta.patch
 git -C "$W" add -A && git -C "$W" commit -m "engine: snapshot of the working tree"
