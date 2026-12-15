@@ -2,7 +2,7 @@
 
 The Loom workspace for DeepSeek-V4.1-Flash EXL3 on the Strix pair: the TP2 kit, the engine delta, the measurements, the BeebroxAI posts, and the DGX Spark recipe that came with the checkpoint.
 
-**Live: the 1017 checkpoint on Strix1 + Strix2.** The 1214 migration is not done; it is being implemented on Strix3 + Strix4 (head).
+**Live: the 1017 checkpoint on Strix1 + Strix2.** The 1214 migration is not done; it is being implemented on the new pair — **Strix4 as head (rank 0, API and scheduler), Strix3 as worker (rank 1, build and conversion)** — while Strix1/2 stay up as the independent reference.
 
 Serving today: systemd user unit `ds41-loom.service` → `pair.sh --serve`, DeepSeek-V4.1-Flash-**1017** EXL3, tensor-parallel 2 across Strix2 (rank 0) and Strix1 (rank 1), DSpark on, 111 GiB memory cap. Reached through BeebroxAIDash.
 
@@ -11,7 +11,7 @@ Serving today: systemd user unit `ds41-loom.service` → `pair.sh --serve`, Deep
 | Path | What it is | Where it came from |
 | --- | --- | --- |
 | `kit/` | TP2 pair workspace: `Makefile`, `pair.sh`, HIP kernels, index and compare tests, `runtime/hip_launch.hpp` | `~/loom/deepseek-v4.1-flash/`, the files outside `host/` |
-| `docs/` | `DS41-EXL3-StrixFold-vs-Loom-TP2.md` (matched A/B, run `live-ab-1797249316`), dash screenshots with and without DSpark | `~/AI-Takeover_NC/strix1/DS41/loom/` |
+| `docs/DS41_1214/` | The 1214 port: checkpoint migration plan (deltas, loader work, gates) and the Strix4-head deployment readiness assessment | `~/AI-Takeover_NC/strix1/DS41/DS41_1214/` |
 | `docs/posts/` | BeebroxAI announcement drafts for the **1214** EXL3 v3 `2.9 bpw` checkpoint (Hugging Face post, GitHub README) — written ahead of the migration, not a live-service claim | written 2026-12-14, figures quoted from [Mia-AiLab](https://huggingface.co/Mia-AiLab/DeepSeek-V4.1-Flash-1214-EXL3-v3-2.9bpw) |
 | `recipe/` | Vendored copy of the third-party DGX Spark recipe: vLLM TP4 and TensorFold lanes, patches, launch scripts, results | `github.com/tonyd2wild/DeepSeek-V4.1-Flash-vLLM-DGX-Spark` at `9fa230d`, MIT — see `recipe/UPSTREAM.md` |
 | branch `agent/loom-dsv41-1017-2026-12-14` | The engine: StrixFold history plus one snapshot commit of the uncommitted Loom DS41-1017 optimisation work | `~/loom/deepseek-v4.1-flash/host/`, based on `0145d7f` |
@@ -35,6 +35,7 @@ L=~/loom/deepseek-v4.1-flash; D=~/AI-Takeover_NC/strix1/DS41/loom; W=~/loom/loom
 rsync -a --delete --exclude __pycache__ "$L"/{Makefile,pair.sh,kernels,tests,runtime} "$W/kit/"
 rsync -a --delete --exclude .git ~/tfp/qual/recipe/ "$W/recipe/" && rm -f "$W/recipe/.gitignore"
 cp "$D"/DS41-EXL3-StrixFold-vs-Loom-TP2.md "$W/docs/"; cp "$D"/{hf-post,github-announcement}.md "$W/docs/posts/"
+cp "$D"/../DS41_1214/DS41-1214-*.md "$W/docs/DS41_1214/"
 git -C "$W" checkout agent/loom-dsv41-1017-2026-12-14
 git -C "$L/host" diff HEAD --binary > /tmp/delta.patch && git -C "$W" apply --binary /tmp/delta.patch
 git -C "$W" add -A && git -C "$W" commit -m "engine: snapshot of the working tree"

@@ -12,7 +12,7 @@
 
 `EXL3 QUANTIZATION EVALUATION · FULL 129,280-TOKEN VOCABULARY · MIT`
 
-**DeepSeek-V4.1-Flash-1214 — EXL3 v3 (`2.9 bpw`)** is the checkpoint we are bringing up next: a high-fidelity EXL3 (`mul1`) quantization of [`deepseek-ai/DeepSeek-V4.1-Flash-1214`](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214), built with [ExLlamaV3](https://github.com/turboderp-org/exllamav3) `v1.7.1` and a `cal_v3.1` coherent 4K calibration — 41 shards, `2.92 bpw` average, **199 GiB of core weights in RAM**, external SSD-backed Engram tables. Mia-AiLab sized it for 2× NVIDIA DGX Spark (256 GB unified memory); our target is a two-node Strix Halo pair, tensor-parallel 2. It is not serving yet: today [chat.beebrox.com](https://chat.beebrox.com) runs the **1017** EXL3 checkpoint across Strix1 and Strix2, and 1214 goes to the Strix3 + Strix4 pair once it clears the same gates.
+**DeepSeek-V4.1-Flash-1214 — EXL3 v3 (`2.9 bpw`)** is the checkpoint we are bringing up next: a high-fidelity EXL3 (`mul1`) quantization of [`deepseek-ai/DeepSeek-V4.1-Flash-1214`](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214), built with [ExLlamaV3](https://github.com/turboderp-org/exllamav3) `v1.7.1` and a `cal_v3.1` coherent 4K calibration — 41 shards, `2.92 bpw` average, **199 GiB of core weights in RAM**, external SSD-backed Engram tables. Mia-AiLab sized it for 2× NVIDIA DGX Spark (256 GB unified memory); we run it on AMD Strix Halo. It is not serving yet: today [chat.beebrox.com](https://chat.beebrox.com) runs the **1017** EXL3 checkpoint across Strix1 and Strix2, and that pair stays up as the reference while 1214 comes up on the new one — Strix4 as head, Strix3 as worker.
 
 ![DeepSeek-V4.1-Flash-1214 EXL3 2.9 bpw quality evaluation](https://huggingface.co/Mia-AiLab/DeepSeek-V4.1-Flash-1214-EXL3-v3-2.9bpw/resolve/main/assets/dsv41_1214_290_quality.png)
 
@@ -33,6 +33,8 @@ What the eleven domains say:
 - **Free chat is where the loss shows.** Multi-turn chat carries the highest KL of the eleven domains: `0.02083`, Top-1 `95.58%`. Structured work sits closer to the source than open conversation.
 
 Two details that matter for document and image work: the vision tower (32 blocks + aligner) is **unquantized BF16**, so image input keeps full fidelity, and the DSpark MTP drafter ships at `4.0 bpw`, so speculative decoding is part of the checkpoint rather than an add-on.
+
+**Where it runs.** Two `gfx1151` nodes, 124 GiB of GTT each, on a dedicated RoCE fabric measured on the pair at 93.7 Gb/s duplex with zero retransmissions and zero CRC errors. The port is not finished: 2.5-bit routed experts in layers 18–25 need kernels the engine does not carry yet, thirteen projections arrive as dense FP16 instead of quantized, and the official 1214 prompt encoder changed. **No 1214 speed number is claimed here, because none has been measured.** The gate is written down before the run: same-weight token parity, native performance preserved, then speculation.
 
 Run it yourself: [Mia-AiLab/DeepSeek-V4.1-Flash-1214-EXL3-v3-2.9bpw](https://huggingface.co/Mia-AiLab/DeepSeek-V4.1-Flash-1214-EXL3-v3-2.9bpw). Compatible with stock ExLlamaV3 `v1.7.1+`, TabbyAPI and TensorFold. MIT. Point `EXL3_ENGRAM_DIR` at shards 47–48 of the base repository, so the ~189 GiB of unquantized FP8 Engram embeddings is not duplicated into the checkpoint.
 

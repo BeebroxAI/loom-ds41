@@ -14,15 +14,36 @@
 
 BeebroxAI is bringing up [**DeepSeek-V4.1-Flash-1214 — EXL3 v3 (`2.9 bpw`)**](https://huggingface.co/Mia-AiLab/DeepSeek-V4.1-Flash-1214-EXL3-v3-2.9bpw), a high-fidelity EXL3 (`mul1`) quantization of [`deepseek-ai/DeepSeek-V4.1-Flash-1214`](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214) by [Mia-AiLab](https://huggingface.co/Mia-AiLab). Built with [ExLlamaV3](https://github.com/turboderp-org/exllamav3) `v1.7.1`, `mul1` codebook, `cal_v3.1` coherent variable-length 4K calibration.
 
-**199 GiB of core weights in RAM** (`41` shards, `2.92 bpw` average), with external SSD-backed Engram tables. Mia-AiLab sized it for **2× NVIDIA DGX Spark (256 GB unified memory)**; our target is a two-node Strix Halo pair, tensor-parallel 2. Hosted locally: the model runs on our own servers, and what you upload stays on them.
+**199 GiB of core weights in RAM** (`41` shards, `2.92 bpw` average), with external SSD-backed Engram tables. Mia-AiLab sized it for **2× NVIDIA DGX Spark (256 GB unified memory)**; we run it on two AMD Strix Halo nodes, tensor-parallel 2. Hosted locally: the model runs on our own servers, and what you upload stays on them.
 
 ![DeepSeek-V4.1-Flash-1214 EXL3 2.9 bpw quality evaluation](assets/dsv41_1214_290_quality.png)
 
-## Status
+## Status: staged, not serving
 
-**Not serving yet.** 1214 is a new checkpoint port, not a weight swap. The routed experts in layers 18–25 are coded at 2.5 bits, which needs kernels the current engine build does not carry; the Engram and compressor projections arrive as dense FP16 instead of quantized; and the official 1214 prompt encoder changed around special tokens and tool conversations.
+**1017 is what serves today:** DeepSeek-V4.1-Flash-1017 EXL3, tensor-parallel 2 across Strix2 (rank 0) and Strix1 (rank 1), DSpark on, a 1,048,576-token pool in two 524,288-token slots. That pair stays up and unchanged — it is the reference the 1214 build is compared against.
 
-Today the service runs the **1017** EXL3 checkpoint, tensor-parallel 2 across Strix1 and Strix2, DSpark on. 1214 lands on **Strix3 + Strix4 (head)** and is compared against StrixFold on the same weights before anything is claimed.
+**1214 is being implemented on the new pair: Strix4 as head (rank 0, API and scheduler), Strix3 as worker (rank 1, build and conversion).** Both are MS-S1 MAX nodes — Ryzen AI Max+ 395, Radeon 8060S (`gfx1151`), 124 GiB of GTT per GPU, Fedora 45, user-space ROCm 10 / HIP 7.15, ConnectX RoCE v2 on a dedicated fabric.
+
+The fabric is qualified, measured between the two new nodes:
+
+| RDMA test | Strix1/2 reference | Strix3/4 measured |
+|---|---:|---:|
+| 64 B write latency | 2.67 µs | **2.66 µs** |
+| 20 KiB write latency | 9.15 µs | 9.15 µs |
+| 20 KiB duplex, queue depth 16 | 93.64 Gb/s | **93.73 Gb/s** |
+| 20 MiB duplex | 91.56 Gb/s | 91.49 Gb/s |
+
+Zero retransmissions, CRC errors, packet-sequence errors, timeouts or discards. The kernel puts a ~63 Gb/s PCIe ceiling on a single direction, so the duplex sums are the pair's real headroom, not the 100 Gb/s link rate.
+
+**What stands between the checkpoint and the service.** 1214 is a new port, not a weight swap:
+
+- The routed experts in layers 18–25 are coded at 2.5 bits (`K2=5`). The deployed prefill kernels carry specialized entries for 4, 6, 8, 10 and 12; `K2=5` has to be written and bound for both tile sizes, mixed with `K2=10` shared experts.
+- Thirteen projections arrive as dense FP16 instead of quantized: two Engram WKV, four compressor WKV, four indexer key, three compressor gate. They are sliced for TP2 and kept FP16, not requantized.
+- The DSpark Markov head renamed its tensors (`markov_w1`, `markov_w2`); the mapping is verified against a reference before it is accepted.
+- The official 1214 prompt encoder changed how it separates protocol markers from literal input. The reference encoder, not the Jinja template, is authoritative.
+- Both rank caches are built and byte-verified on both hosts; native is qualified before DSpark is switched on.
+
+No 1214 throughput, long-context or memory figure is claimed on this page, because none has been measured yet. The release gate is fixed in advance: same-weight token parity, native performance preserved (a repeatable regression beyond 3% stops the promotion), then a target of 20–30% over StrixFold on the same 1214 pack.
 
 ---
 
