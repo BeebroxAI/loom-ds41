@@ -617,7 +617,7 @@ pub const Model = struct {
         try m.stream.synchronize();
         try ctx.synchronize(); // the setup's legacy-stream copies too
 
-        // Engram on the host: the compressed token map, the multipliers, the tables and 64 readers
+        // Engram on the host: the compressed token map, the multipliers, the tables and readers
         if (o.engram_dir) |edir| {
             const map_text = try std.Io.Dir.cwd().readFileAlloc(io, o.token_map orelse return error.NoTokenMap, a, .limited(1 << 26));
             const map = try std.json.parseFromSliceLeaky([]i32, a, map_text, .{});
@@ -629,7 +629,10 @@ pub const Model = struct {
                 mult[l][k] = v;
             };
             m.tables = try engram_io.Tables.open(gpa, io, edir);
-            m.epool = try engram_io.Pool.init(gpa, io, 64);
+            // The caller also reads. Preserve the 64 regular workers; bring
+            // large buffered HIP gathers to 128 readers including the caller.
+            const extra: usize = if (gpu.backend == .hip and !o.engram_aio) 63 else 0;
+            m.epool = try engram_io.Pool.initWithPromptWorkers(gpa, io, 64, extra);
             m.eh = try prompt.EngramHost.init(a, c, engram.Hasher.init(c.*, map, mult), &m.tables.?, m.epool.?, sp.rank, sp.world, chunk_rows);
             if (@import("builtin").os.tag == .linux and gpu.backend == .hip and !o.engram_aio) {
                 if (std.c.getenv("TF_DS_SCALE_WARM")) |v| {

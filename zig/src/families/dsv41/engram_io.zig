@@ -233,6 +233,8 @@ fn preadAll(fd: std.c.fd_t, out: []u8, at: u64) !void {
 pub const Pool = struct {
     io: std.Io,
     threads: []std.Thread,
+    regular: usize,
+    prompt_cond: std.Io.Condition = .init,
     mutex: std.Io.Mutex = .init,
     cond: std.Io.Condition = .init,
     done_cond: std.Io.Condition = .init,
@@ -251,19 +253,25 @@ pub const Pool = struct {
         failed: std.atomic.Value(bool) = .init(false),
         direct: bool = false,
         cache_weights: bool = false,
+        large_prompt: bool,
     };
 
     pub fn init(gpa: std.mem.Allocator, io: std.Io, n: usize) !*Pool {
+        return initWithPromptWorkers(gpa, io, n, 0);
+    }
+
+    pub fn initWithPromptWorkers(gpa: std.mem.Allocator, io: std.Io, regular: usize, extra: usize) !*Pool {
+        const threads = try gpa.alloc(std.Thread, regular + extra);
+        errdefer gpa.free(threads);
         const p = try gpa.create(Pool);
-        p.* = .{ .io = io, .threads = try gpa.alloc(std.Thread, n) };
+        p.* = .{ .io = io, .threads = threads, .regular = regular };
         var started: usize = 0;
         errdefer {
             p.shutdown(started);
-            gpa.free(p.threads);
             gpa.destroy(p);
         }
-        for (p.threads) |*th| {
-            th.* = try std.Thread.spawn(.{}, loop, .{p});
+        for (threads, 0..) |*th, i| {
+            th.* = try std.Thread.spawn(.{}, loop, .{ p, i >= regular });
             started += 1;
         }
         return p;
@@ -273,6 +281,7 @@ pub const Pool = struct {
         p.mutex.lockUncancelable(p.io);
         p.stop = true;
         p.cond.broadcast(p.io);
+        p.prompt_cond.broadcast(p.io);
         p.mutex.unlock(p.io);
         for (p.threads[0..n]) |th| th.join();
     }
@@ -283,17 +292,23 @@ pub const Pool = struct {
         gpa.destroy(p);
     }
 
-    fn loop(p: *Pool) void {
+    fn loop(p: *Pool, prompt_only: bool) void {
+        const cond = if (prompt_only) &p.prompt_cond else &p.cond;
         var seen: u64 = 0;
         while (true) {
             p.mutex.lockUncancelable(p.io);
-            while (p.gen == seen and !p.stop) p.cond.waitUncancelable(p.io, &p.mutex);
+            while (p.gen == seen and !p.stop) cond.waitUncancelable(p.io, &p.mutex);
             if (p.stop) {
                 p.mutex.unlock(p.io);
                 return;
             }
             seen = p.gen;
             const job = p.job;
+            // A delayed wake may see the next job, not the one that woke it.
+            if (prompt_only and (job == null or !job.?.large_prompt)) {
+                p.mutex.unlock(p.io);
+                continue;
+            }
             if (job != null) p.active += 1;
             p.mutex.unlock(p.io);
             if (job) |j| {
@@ -342,15 +357,23 @@ pub const Pool = struct {
     fn run(p: *Pool, t: Table, ids: []const i64, out_w: []u8, out_s: []u8, direct: bool) !void {
         if (out_w.len != ids.len * t.row_w or out_s.len != ids.len * t.row_s) return error.BadSize;
         if (ids.len == 0) return;
-        var job: Job = .{ .t = t, .ids = ids, .out_w = out_w, .out_s = out_s, .direct = direct };
-        // Small decode/verification gathers keep their existing I/O policy.
-        job.cache_weights = !direct and ids.len >= 4096 and t.sets.len != 0;
+        const large_prompt = !direct and ids.len >= 4096;
+        var job: Job = .{
+            .t = t,
+            .ids = ids,
+            .out_w = out_w,
+            .out_s = out_s,
+            .direct = direct,
+            .large_prompt = large_prompt,
+            .cache_weights = large_prompt and t.sets.len != 0,
+        };
         p.mutex.lockUncancelable(p.io);
         p.job = &job;
         p.gen += 1;
         // A decode row has only twelve lookups on a TP2 rank. Avoid
         // waking all prompt workers for fewer than half a pool of work.
-        if (ids.len <= p.threads.len / 2) {
+        if (large_prompt and p.regular < p.threads.len) p.prompt_cond.broadcast(p.io);
+        if (ids.len <= p.regular / 2) {
             for (1..ids.len) |_| p.cond.signal(p.io);
         } else p.cond.broadcast(p.io);
         p.mutex.unlock(p.io);
@@ -394,7 +417,7 @@ test "rows of a toy table by id, on the pool" {
     defer t.close();
     const tab = t.layers.get(14).?;
     try std.testing.expectEqual(@as(usize, 4), tab.row_w);
-    const pool = try Pool.init(a, io, 3);
+    const pool = try Pool.initWithPromptWorkers(a, io, 3, 4);
     defer pool.deinit(a);
     var w: [3 * 4]u8 = undefined;
     var s: [3]u8 = undefined;
@@ -410,11 +433,15 @@ test "rows of a toy table by id, on the pool" {
     try std.testing.expectError(error.ReadFailed, pool.gather(tab, &.{6}, w[0..4], s[0..1]));
     // Alternate small jobs with full-pool jobs, reusing the outputs
     // immediately. No worker from the previous generation may retain them.
-    var ids: [65]i64 = undefined;
-    var weights: [65 * 4]u8 = undefined;
-    var scales: [65]u8 = undefined;
-    for (0..64) |j| {
-        const n: usize = if (j % 2 == 0) ids.len else 1;
+    var ids: [4096]i64 = undefined;
+    var weights: [ids.len * 4]u8 = undefined;
+    var scales: [ids.len]u8 = undefined;
+    for (0..16) |j| {
+        const n: usize = switch (j % 4) {
+            0, 2 => ids.len,
+            1 => 1,
+            else => ids.len - 1,
+        };
         for (ids[0..n], 0..) |*id, k| id.* = @intCast((k + j) % 6);
         try pool.gather(tab, ids[0..n], weights[0 .. n * 4], scales[0..n]);
         for (ids[0..n], 0..) |id, k| {
@@ -444,7 +471,7 @@ test "prompt weight cache: collisions, duplicate fills, failed reads and small g
         return error.SkipZigTest;
     defer _ = std.c.close(private_fd);
     var t: Table = .{ .fd_w = file.handle, .prompt_fd = private_fd, .base_w = 7, .row_w = 256, .fd_s = file.handle, .base_s = 0, .row_s = 1, .rows = 33, .sets = &sets };
-    const pool = try Pool.init(a, io, 4);
+    const pool = try Pool.initWithPromptWorkers(a, io, 4, 4);
     defer pool.deinit(a);
     var ids: [4096]i64 = undefined;
     for (&ids, 0..) |*id, i| id.* = @intCast(i % 31);
