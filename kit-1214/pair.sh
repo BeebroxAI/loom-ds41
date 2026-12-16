@@ -5,7 +5,7 @@
 # Default: DSpark, two 512K sessions with a shared 1M pool. Use draft:false to bypass.
 # TF_DS_STREAMS=3 or 4 shares the same total pool, not 512K per client.
 # TF_DS_DSPARK=0 ./pair.sh --serve  # native-only
-# TF_DS_INTERACTIVE=0 ./pair.sh --serve  # loopback benchmark endpoint on port 18141
+# TF_DS_INTERACTIVE=0 ./pair.sh --serve  # loopback benchmark endpoint on port 18143
 # With DSpark, TF_DS_POLICY=trace|calibrate|suffix|auto (default off).
 # For sampled requests set draft_temperature to a multiplier of temperature.
 # TF_DS_HC_INLINE=0 ./pair.sh --serve  # disable the two-launch residual mix
@@ -15,12 +15,12 @@
 set -euo pipefail
 
 prepare() {
-    local host=strix3 deploy=$HOME/tfp-1214/deploy/0145d7f1e594 root=$HOME/loom/deepseek-v4.1-flash-1214
+    local host=strix3 deploy=$HOME/tfp-1214/deploy/0145d7f1e594 root=$HOME/loom/deepseek-v4.1-flash-1214-18091
     [[ $1 == 0 ]] && host=strix4
     [[ $(hostname -s) == "$host" ]] || { echo "rank $1 requires $host" >&2; exit 1; }
     TF_SERVE_CONF=$root/serve-1214.conf
     source "$root/host/tools/dsv41-hip/serve_lib.sh"
-    local config=b40e8c67d060b488a2effee8a7a96efbfa0c50289ed985696d9a010910b0202c
+    local config=0f9eed7742ef36b3316fffbb4c4321019e09bda499e50e5cd8c2b20f3bf210e1
     printf '%s  %s\n' "$config" "$TF_SERVE_CONF" | sha256sum --quiet -c - || die "$host: unexpected serve.conf"
     serve_load "$1"
     [[ $DEPLOY_DIR == "$deploy" && $COLL_KIND == rdma && $MASTER_IP == 10.10.10.104 ]] || die "$host: wrong deployment or transport"
@@ -36,7 +36,7 @@ prepare() {
     # with collapse/RMSNorm. Both ranks must advertise the same plan.
     HC_INLINE=$inline_hc
     if [[ $interactive == 0 ]]; then
-        SERVE_HOST=127.0.0.1 SERVE_PORT=18141 MAX_TOKENS=256 TOP_K_MAX=0
+        SERVE_HOST=127.0.0.1 SERVE_PORT=18143 MAX_TOKENS=256 TOP_K_MAX=0
     fi
     if [[ $long == 1 ]]; then
         CONTEXT=524288

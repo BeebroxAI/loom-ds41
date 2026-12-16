@@ -1,8 +1,17 @@
-# loom-ds41 · Loom on DeepSeek-V4.1-Flash
+# Loom DS41 1214 · comparison fork
 
-The Loom workspace for DeepSeek-V4.1-Flash EXL3 on the Strix pair: the TP2 kit, the engine delta, the measurements, the BeebroxAI posts, and the DGX Spark recipe that came with the checkpoint.
+| Arm | API on Strix4 | Model ID | Engine |
+|---|---|---|---|
+| A · frozen control | `http://192.168.88.240:18089/v1` | `dsv41-1214-loom` | `1214-no-adapters-engine-20261216` |
+| B · independent fork | `http://192.168.88.240:18091/v1` | `dsv41-1214-loom-ab` | `agent/loom-dsv41-1214-18091` |
 
-**1214 snapshot, 2026-12-16:** Strix4 runs rank 0 (API and scheduler) and Strix3 runs rank 1 (worker). `dsv41-1214-loom.service` starts `pair.sh --serve-compact` on port `18089` with DSpark, native vision and four request slots sharing a 1M-token pool. Two 512K allocations fill the pool. The independent Strix1/2 **1017** kit and engine snapshot are unchanged.
+Both start with the same adapter-free engine and verified read-only model inputs. Each uses its own binaries, service and TP port. **Only one arm fits on Strix4 + Strix3 at once.** The inactive port is offline, not forwarded. Neither arm changes the Strix1/2 deployment.
+
+On Strix4, with dashboard jobs and other clients paused, use `~/loom/deepseek-v4.1-flash-1214-18091/switch.sh 18091` for B or `~/loom/deepseek-v4.1-flash-1214-18091/switch.sh 18089` to restore A. The switch checks for idle requests, waits for both GPU locks between services, then waits for readiness. Allow for a full model reload. Startup failure triggers an attempt to restore the previous arm.
+
+Compare with identical messages, tools, seed, sampling, draft policy and concurrency, changing only the URL and model. Exclude startup and one warm-up per shape. Keep cold and repeated prefills separate. For task trials use independent copies of the same starting state and verify the outcome; for throughput record TTFT, prompt tokens/s and generated tokens/s separately. Repeat with reversed ordering to expose storage or temperature bias.
+
+Run `python3 kit-1214/trial.py 18089 --tokens 256 < task.txt > a.json` from the comparison checkout. After switching and warming B, repeat with `18091` and `b.json`. Add `--native` to both commands to disable drafting. Check `task_sha256` for identical inputs/settings and `token_sha256` for greedy parity. The JSON includes the answer (keep sensitive results local), finish reason, TTFT, uncached prompt throughput from server prefill time and client decode throughput from the first content event to `[DONE]`. A one-token reply has no decode rate; short replies and `length`-limited answers are not task success measurements.
 
 **Optimized baseline without loop adapters:** use the kit tagged `1214-no-adapters-20261216` with engine branch `agent/loom-dsv41-1214-2026-12-16-no-adapters` (tag `1214-no-adapters-engine-20261216`). Large buffered gathers of at least 4,096 lookups use up to 128 readers including the caller. Smaller gathers, AIO and native decode admission retain their existing policy.
 
@@ -27,7 +36,7 @@ The [buffered Engram results](docs/DS41_1214/buffered-20261216T125555Z/results.j
 
 `main` holds both kits, transport, docs and recipe. Each kit expects its matching engine branch at `host/` within the deployed kit.
 
-For the optimized 1214 baseline, copy `kit-1214/` to `~/loom/deepseek-v4.1-flash-1214/` on each rank and check out `1214-no-adapters-engine-20261216` there as `host/`. The earlier engine branch `agent/loom-dsv41-1214-2026-12-16` remains the pre-128-reader control. Install `loom-rdma/1.0.0/` under `~/loom/loom-rdma/1.0.0/` and run `sha256sum -c SHA256SUMS` in that directory. The supplied configuration is specific to the Strix pair. It requires the separately verified 1214 bundle, per-rank caches, Engram shards, vision tower and HIP deployment.
+Install A from the **kit tag** `1214-no-adapters-20261216`, not from this branch. For B, copy this branch's `kit-1214/` to `~/loom/deepseek-v4.1-flash-1214-18091/` on both hosts and check out the comparison engine as `host/` inside it. Build the two rank binaries and sync identical copies. On Strix4 link the fork's `dsv41-1214-loom-ab.service` into `~/.config/systemd/user/` and run `systemctl --user daemon-reload`. Both arms require the same `~/loom/loom-rdma/1.0.0/`, separately verified 1214 bundle, per-rank caches, Engram shards, vision tower and HIP deployment.
 
 `agent/loom-dsv41-1017-2026-12-14` carries the StrixFold lineage (`Shoestring-dev/Strixfold`, base `0145d7f`) with a single commit on top: the working tree as it stood on 2026-12-14 — 22 modified files, 2 deleted (`rdma_core.zig`, `rdma_nic.zig`), 3 new (`zig/build/loom_rdma.zig`, `zig/src/families/dsv41/loom.zig`, `loom_head.zig`). Diff it against `0145d7f` to review the delta. The tree it was taken from is still being edited; this is a snapshot, not a handover.
 
