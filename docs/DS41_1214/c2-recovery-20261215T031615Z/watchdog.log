@@ -1,0 +1,19 @@
+2026-12-11T23:29:18+00:00 strix3 python3[2712]: SETTIMEOUT(180) rejected (BIOS lock?); using driver default
+2026-12-11T23:29:18+00:00 strix3 python3[2712]: watchdog armed: effective timeout=60s, pet every 20s, probe=http://127.0.0.1:8731/v1/models,http://127.0.0.1:8734/v1/models, bite = (D-state amdgpu >120s OR recent SMU failure + dead API) held 120s
+2026-12-13T18:56:40+00:00 strix3 python3[2712]: amdgpu wedge detected (1/6): D        423 amdgpu_mes_reg_write_reg_wait            kworker/2:0+events
+2026-12-15T03:07:51+00:00 strix3 python3[2712]: amdgpu wedge detected (1/6): D        153 dm_suspend                               kworker/u128:0+amdgpu-reset-dev
+2026-12-15T03:08:11+00:00 strix3 python3[2712]: amdgpu wedge detected (2/6): D        173 dm_suspend                               kworker/u128:0+amdgpu-reset-dev
+2026-12-15T03:08:31+00:00 strix3 python3[2712]: amdgpu wedge detected (3/6): D        193 dm_suspend                               kworker/u128:0+amdgpu-reset-dev
+2026-12-15T03:08:51+00:00 strix3 python3[2712]: amdgpu wedge detected (4/6): D        213 dm_suspend                               kworker/u128:0+amdgpu-reset-dev
+2026-12-15T03:09:11+00:00 strix3 python3[2712]: amdgpu wedge detected (5/6): D        233 dm_suspend                               kworker/u128:0+amdgpu-reset-dev
+2026-12-15T03:09:31+00:00 strix3 python3[2712]: amdgpu wedge detected (6/6): D        253 dm_suspend                               kworker/u128:0+amdgpu-reset-dev
+2026-12-15T03:09:31+00:00 strix3 python3[2712]: wedge confirmed; releasing watchdog -> hard platform reset in <= 60s
+halogen-wedge-watch.service	/usr/bin/python3 /usr/local/sbin/halogen-wedge-watch.py	wedge confirmed; releasing watchdog -> hard platform reset in <= 60s
+  authselect-apply-changes.service                                                                                                                      loaded    active     exited    Apply authselect changes
+  dkms.service                                                                                                                                          loaded    active     exited    Builds and install new kernel modules through DKMS
+  foomaticrip-upgrade.service                                                                                                                           loaded    inactive   dead      Allowing already installed printers for foomatic-rip
+  halogen-wedge-watch.service                                                                                                                           loaded    active     running   Hard-reset strix3 via FCH watchdog when the amdgpu SMU wedges
+  systemd-factory-reset-complete.service                                                                                                                loaded    inactive   dead      Mark the Factory Reset as Completed
+  systemd-factory-reset.socket                                                                                                                          loaded    active     listening Factory Reset Management
+  systemd-sysinstall.socket                                                                                                                             loaded    active     listening System Install Tool
+  factory-reset-now.target                                                                                                                              loaded    inactive   dead      Factory Reset Execution

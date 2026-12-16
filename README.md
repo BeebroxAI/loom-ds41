@@ -2,33 +2,38 @@
 
 The Loom workspace for DeepSeek-V4.1-Flash EXL3 on the Strix pair: the TP2 kit, the engine delta, the measurements, the BeebroxAI posts, and the DGX Spark recipe that came with the checkpoint.
 
-**Live: the 1017 checkpoint on Strix1 + Strix2.** The 1214 migration is not done; it is being implemented on the new pair — **Strix4 as head (rank 0, API and scheduler), Strix3 as worker (rank 1, build and conversion)** — while Strix1/2 stay up as the independent reference.
+**1214 snapshot, 2026-12-16:** Strix4 runs rank 0 (API and scheduler) and Strix3 runs rank 1 (worker). `dsv41-1214-loom.service` starts `pair.sh --serve-compact` on port `18089` with DSpark, native vision and four request slots sharing a 1M-token pool. Two 512K allocations fill the pool. The independent Strix1/2 **1017** kit and engine snapshot are unchanged.
 
-Serving today: systemd user unit `ds41-loom.service` → `pair.sh --serve`, DeepSeek-V4.1-Flash-**1017** EXL3, tensor-parallel 2 across Strix2 (rank 0) and Strix1 (rank 1), DSpark on, 111 GiB memory cap. Reached through BeebroxAIDash.
+The [buffered Engram results](docs/DS41_1214/buffered-20261216T125555Z/results.json) include the deployed hashes, native and speculative comparisons, and token parity. The [NVMe comparison](docs/DS41_1214/nvme-fleet-20261216T140511Z/results.json) records the remaining intermittent cold-read stalls. A repeated prompt can reuse weight rows even with zero prefix-cache hits.
 
 ## Layout
 
 | Path | What it is | Where it came from |
 | --- | --- | --- |
 | `kit/` | TP2 pair workspace: `Makefile`, `pair.sh`, HIP kernels, index and compare tests, `runtime/hip_launch.hpp` | `~/loom/deepseek-v4.1-flash/`, the files outside `host/` |
-| `docs/DS41_1214/` | The 1214 port: checkpoint migration plan (deltas, loader work, gates) and the Strix4-head deployment readiness assessment | `~/AI-Takeover_NC/strix1/DS41/DS41_1214/` |
+| `kit-1214/` | 1214 kernels, build and test targets, launcher, rank configuration and Strix4 user unit | `~/loom/deepseek-v4.1-flash-1214/` on Strix4; shared sources matched Strix3 |
+| `loom-rdma/1.0.0/` | Pinned transport source, license and checksums | Identical on both 1214 ranks |
+| `docs/DS41_1214/` | Migration, readiness, timing and recovery reports; measured results include rejected trials | `~/AI-Takeover_NC/strix1/DS41/DS41_1214/` |
 | `docs/posts/` | BeebroxAI announcement drafts for the **1214** EXL3 v3 `2.9 bpw` checkpoint (Hugging Face post, GitHub README) — written ahead of the migration, not a live-service claim | written 2026-12-14, figures quoted from [Mia-AiLab](https://huggingface.co/Mia-AiLab/DeepSeek-V4.1-Flash-1214-EXL3-v3-2.9bpw) |
 | `docs/strix-halo-post.md` | The Strix Halo counterpart of the Mia-AiLab DGX Spark recipe: summary, measured performance, hardware and software requirements, Mellanox RoCE quick start, main settings, credits | written 2026-12-15 from run `live-ab-1797249316` |
 | branch `agent/loom-dsv41-1017-2026-12-14` | The engine: StrixFold history plus one snapshot commit of the uncommitted Loom DS41-1017 optimisation work | `~/loom/deepseek-v4.1-flash/host/`, based on `0145d7f` |
+| branch `agent/loom-dsv41-1214-2026-12-16` | 1214 engine snapshot on top of the 1017 snapshot | `host/` on Strix3 and Strix4 |
 
 ## Branches
 
-`main` holds the workspace only: kit, docs, recipe. No engine source.
+`main` holds both kits, transport, docs and recipe. Each kit expects its matching engine branch at `host/` within the deployed kit.
+
+For 1214, copy `kit-1214/` to `~/loom/deepseek-v4.1-flash-1214/` on each rank and check out `agent/loom-dsv41-1214-2026-12-16` there as `host/`. Install `loom-rdma/1.0.0/` under `~/loom/loom-rdma/1.0.0/` and run `sha256sum -c SHA256SUMS` in that directory. The supplied configuration is specific to the Strix pair. It requires the separately verified 1214 bundle, per-rank caches, Engram shards, vision tower and HIP deployment.
 
 `agent/loom-dsv41-1017-2026-12-14` carries the StrixFold lineage (`Shoestring-dev/Strixfold`, base `0145d7f`) with a single commit on top: the working tree as it stood on 2026-12-14 — 22 modified files, 2 deleted (`rdma_core.zig`, `rdma_nic.zig`), 3 new (`zig/build/loom_rdma.zig`, `zig/src/families/dsv41/loom.zig`, `loom_head.zig`). Diff it against `0145d7f` to review the delta. The tree it was taken from is still being edited; this is a snapshot, not a handover.
 
 ## Not in this repository
 
-Weights, rank caches, and build output. The engine working tree is 8.6 GB of that; only tracked source is here. The 1214 checkpoint and its Engram shards are being downloaded outside this repo, for the Strix3 + Strix4 build.
+Model weights, rank caches, build output and live credentials are not included.
 
 ## Re-sync
 
-The kit and docs are copies of a live workspace, so they drift. To refresh from the machines:
+The commands below are for the 1017 kit and historical documents, not the 1214 engine. Preserve dated snapshots; use a new branch for a later engine revision.
 
 ```bash
 L=~/loom/deepseek-v4.1-flash; D=~/AI-Takeover_NC/strix1/DS41/loom; W=~/loom/loom-ds41
@@ -37,15 +42,11 @@ rsync -a --delete --exclude .git ~/tfp/qual/recipe/ "$W/recipe/" && rm -f "$W/re
 cp "$D"/DS41-EXL3-StrixFold-vs-Loom-TP2.md "$W/docs/"; cp "$D"/{hf-post,github-announcement}.md "$W/docs/posts/"
 cp "$D"/../DS41_1214/DS41-1214-*.md "$W/docs/DS41_1214/"
 cp "$D"/strix-halo-post.md "$W/docs/"
-git -C "$W" checkout agent/loom-dsv41-1017-2026-12-14
-git -C "$L/host" diff HEAD --binary > /tmp/delta.patch && git -C "$W" apply --binary /tmp/delta.patch
-git -C "$W" add -A && git -C "$W" commit -m "engine: snapshot of the working tree"
-git -C "$W" checkout main
 ```
 
 ## Credits
 
-- Model served today: [DeepSeek AI](https://huggingface.co/deepseek-ai) — `DeepSeek-V4.1-Flash-1017`, MIT. Next: `DeepSeek-V4.1-Flash-1214`, MIT.
+- Models: [DeepSeek AI](https://huggingface.co/deepseek-ai) — `DeepSeek-V4.1-Flash-1017` and `DeepSeek-V4.1-Flash-1214`, MIT.
 - EXL3 checkpoint and quality evaluation: [Mia-AiLab](https://huggingface.co/Mia-AiLab).
 - EXL3 format and engine: [turboderp](https://github.com/turboderp-org), [ExLlamaV3](https://github.com/turboderp-org/exllamav3).
 - Engine lineage: [StrixFold](https://github.com/Shoestring-dev/Strixfold) / [TensorFold](https://github.com/ashhart/TensorFold).

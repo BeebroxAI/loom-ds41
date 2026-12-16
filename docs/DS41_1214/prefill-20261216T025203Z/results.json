@@ -1,0 +1,3067 @@
+{
+  "model": "dsv41-1214-loom",
+  "deployment": "0145d7f1e594",
+  "context_capacity": 524270,
+  "slots": 4,
+  "rank0": "strix4",
+  "rank1": "strix3",
+  "scope": "DSpark loaded; N=request bypass, D=draft enabled. Per-prompt prefill is prompt tokens / server prefill seconds. Decode is (tokens - 1) / (DONE - first content). Medians exclude first request of each cell. First_ms records omitted warmup. Single stream. No 512K performance claim.",
+  "controls": "A, B, C and F are identical production binaries. E=second rank-local scale read-ahead, M=paired MoE through early Engram transfer, G=filter empty K2 dispatch grids. A/E/B/M/C/G/F order. Tests compare all generated IDs, including fixed-seed sampling. Runs sequential, not randomized; OS page cache not dropped.",
+  "tests": "Warning: Permanently added '192.168.88.250' (ED25519) to the list of known hosts.\n33c382288ddd2d093f63c6235e3fee8a7ea3d4052cbfb3601fcfae7bc758f29d  trial.sh\n64f855ae31224798cf10b808a18f55c1cfc87e523e0f7432a7a1782c86c654d5  E/tensorfold-native\na3aed23628decaf9c383b9f1c61c0b4c624026879f29d7a4b6a965fd751ac61b  E/tf-dsv41-lanes\n65cf8e58160cd8253fe61bd8252fb4028c7aed4bd8f9696031421e42ca871c7f  M/tensorfold-native\n24d546283ec8087ad2922086afcf9f23ac4502202afb53f5e8c0699bac6e2377  M/tf-dsv41-lanes\n188de848c2de84c97a3c030ccdf729890bea77226ee5d00f6fc22c7d43a75711  G/tensorfold-native\n927904f2042810751094324ebe772669f593ba6c23baa13ae9fc176b484a5941  G/tf-dsv41-lanes\nE\nAll 25 tests passed.\nBuild Summary: 10/10 steps succeeded\nM\nAll 25 tests passed.\nBuild Summary: 10/10 steps succeeded\nG\nAll 25 tests passed.\nBuild Summary: 10/10 steps succeeded\n",
+  "production": {
+    "kernels/experts.hip": "65cc54ed916a882aec21be2e99148c4adf2c0f600384642658f961e4d573619d",
+    "kernels/decode.hip": "4b0ccee067b16bc9ab23c763831aadf162a34cf4b77b877cfea2ffee79921946",
+    "host/zig/src/families/dsv41/hip_load.zig": "f3fe9277269a5cab907c921fc30947ff88edfa70b29c4481e80834d9f8fb5173",
+    "host/zig/src/families/dsv41/exl3_experts.zig": "164c4a8c27d8751732c89096a9a8bf3736db25e32f73e5d1ffc06c88c549d798",
+    "host/zig/src/families/dsv41/tri_aux.zig": "dd27a70ff96533c46828eed7514459253394c11dd7c6c6a7df7c6075f44af299",
+    "host/zig/src/families/dsv41/tri_hc.zig": "2a6fd76ad8fa063262b9de0ee076fa461c745d0d45ede890dd11009c7df27b3a",
+    "pair.sh": "3469aa31b99b0b39cd570319212d3f8699d9995f75c6f9402e6ae0aa6cded090",
+    "serve-1214.conf": "2af1cd24169d8036aaf266f1dab6da255e8667d726a06427668a27f38aba022b",
+    "build/decode.hsaco": "362e3649414c4361947157801e7c55d941a146a94ed086104b984ed708d3da41",
+    "host/zig-out/native-hip/bin/tensorfold-native": "0bbaf994d21ef7cf87c26686f177dc8d4f1f324f5846281e55b257a135353f31",
+    "host/zig-out/native-hip/bin/tf-dsv41-lanes": "377ffc33c1181967680d139f10888aa4c0278501dbf8a9c1774d138033f812ae",
+    "kernels/dense_f16.hip": "ccbe33d980907c7d16836eee1ee84e46d4cd34e000605e243973536061429242",
+    "host/zig/src/core/lane_host.zig": "1b45ce3d278218c92b39b4667a76d7aa1b3781a85bec60e4fe89ba32ece36cb3",
+    "host/zig/src/core/lanes/windows.zig": "946ffb07f7d4c88814a350bf6fd7d53fe98efb26504a5ac9b77c7a4f69106e82",
+    "host/zig/src/core/lanes/config.zig": "8b0d3336d32bffaba593ff95297241648636c7902bdc7f64a7eca08b53cf5bd7",
+    "host/zig/src/families/dsv41/lanes.zig": "1d113491da8b7ff454e91411fa3c87c66c43c50253fc4920f53d241b45aa92e9",
+    "host/zig/src/families/dsv41/model.zig": "4ac6b250228b91ae5fb28557f48669ee2e4c057e523d556d22e04bcaa02d0de2",
+    "host/zig/src/families/dsv41/weights.zig": "2dc0baf5c659b5ab7aa18e2ba84bad8a806b19e2b962e2aac6269ffc3212178b",
+    "host/zig/src/families/dsv41/prompt.zig": "814a2ca7c4623f5738ff8215f5ce554036ebb603c0daea547fe1b59d477fbad3",
+    "host/zig/src/families/dsv41/engram_io.zig": "2474064115dc33bd79de1551d6997e215bc448e15809705a71af087d820800f4"
+  },
+  "measured": {
+    "A": {
+      "timings": {
+        "pf2D": {
+          "prompt": [
+            2048,
+            2048,
+            2048,
+            2048,
+            2048
+          ],
+          "prefill": 1655.4465957976174,
+          "prefill_ms": 1237.1284010000002,
+          "decode": 0.0,
+          "wall_ms": 1239.655541954562,
+          "values": [
+            1689.0589923778705,
+            1655.4465957976174,
+            1653.7145290022706,
+            1675.1816033048283,
+            1631.7377544254327
+          ],
+          "first_ms": 1243.832847
+        },
+        "pf8D": {
+          "prompt": [
+            8192,
+            8192,
+            8192
+          ],
+          "prefill": 1925.6346525116674,
+          "prefill_ms": 4254.181856,
+          "decode": 0.0,
+          "wall_ms": 4256.767148850486,
+          "values": [
+            1887.5952886132204,
+            1935.4194204462667,
+            1925.6346525116674
+          ],
+          "first_ms": 4619.7181
+        },
+        "shortN": {
+          "prompt": [
+            48,
+            37,
+            48,
+            37,
+            48,
+            37
+          ],
+          "prefill": 202.3907541037178,
+          "prefill_ms": 209.5969895,
+          "decode": 39.597686672411385,
+          "wall_ms": 1202.6599330129102,
+          "values": [
+            39.29501609841249,
+            39.032106601315675,
+            39.62662657761936,
+            39.5687467672034,
+            39.70986862293477,
+            39.66834076699141
+          ],
+          "coding": 39.62662657761936,
+          "prose": 39.5687467672034
+        },
+        "shortD": {
+          "prompt": [
+            48,
+            37,
+            48,
+            37,
+            48,
+            37
+          ],
+          "prefill": 191.3765248058877,
+          "prefill_ms": 214.722734,
+          "decode": 74.9182784093,
+          "wall_ms": 772.5175315281376,
+          "values": [
+            96.94870581243458,
+            44.229005284666115,
+            93.747887735793,
+            55.49906770299211,
+            99.3697202702358,
+            56.08866908280699
+          ],
+          "coding": 96.94870581243458,
+          "prose": 55.49906770299211
+        },
+        "ctxN": {
+          "prompt": [
+            2092,
+            2081
+          ],
+          "prefill": 1550.9304808849356,
+          "prefill_ms": 1345.3397395,
+          "decode": 38.35415713468557,
+          "wall_ms": 2157.893481431529,
+          "values": [
+            38.544172102754715,
+            38.16414216661643
+          ]
+        },
+        "longD": {
+          "prompt": [
+            8236
+          ],
+          "prefill": 1861.603944297,
+          "prefill_ms": 4424.141894,
+          "decode": 95.20336552459088,
+          "wall_ms": 4674.8553270008415,
+          "values": [
+            95.20336552459088
+          ]
+        },
+        "sampleN": {
+          "prompt": [
+            48,
+            37
+          ],
+          "prefill": 199.3675816219144,
+          "prefill_ms": 212.299884,
+          "decode": 39.408267843958384,
+          "wall_ms": 1001.3523125089705,
+          "values": [
+            39.465925153321656,
+            39.35061053459511
+          ]
+        },
+        "sampleD": {
+          "prompt": [
+            48,
+            37
+          ],
+          "prefill": 197.6136445487047,
+          "prefill_ms": 214.16324250000002,
+          "decode": 73.23121683081541,
+          "wall_ms": 725.0893809832633,
+          "values": [
+            103.21784260664109,
+            43.24459105498975
+          ]
+        }
+      },
+      "thermal": {
+        "3": {
+          "from": 1797389897.1002731,
+          "through": 1797390029.796739,
+          "peak": {
+            "cpu": 79.5,
+            "gpu": 81.0,
+            "nic": 95.0,
+            "ssd": 60.85
+          }
+        },
+        "4": {
+          "from": 1797389897.1123846,
+          "through": 1797390029.6820986,
+          "peak": {
+            "cpu": 77.25,
+            "gpu": 79.0,
+            "nic": 93.0,
+            "ssd": 56.85
+          }
+        }
+      },
+      "counters": {
+        "start": {
+          "strix3": {
+            "MemAvailable": 11659076,
+            "SwapFree": 7919696,
+            "pswpin": 77207,
+            "pswpout": 318043,
+            "syscr": 10148,
+            "read_bytes": 106013163520,
+            "roce_adp_retrans": 2629,
+            "packet_seq_err": 17918,
+            "local_ack_timeout_err": 0,
+            "gtt": 112821985280,
+            "binary": "/home/cylon_halo3_ai/loom/deepseek-v4.1-flash-1214/host/zig-out/native-hip/bin/tf-dsv41-lanes",
+            "power": [
+              "powersave",
+              "balance_performance"
+            ],
+            "delta": {
+              "MemAvailable": -480116,
+              "SwapFree": 4,
+              "pswpin": 1,
+              "pswpout": 0,
+              "syscr": 3341486,
+              "read_bytes": 1017688064,
+              "roce_adp_retrans": 343,
+              "packet_seq_err": 2117,
+              "local_ack_timeout_err": 0,
+              "gtt": 23822336
+            },
+            "pf2_read_mb": 109.62944
+          },
+          "strix4": {
+            "MemAvailable": 11057776,
+            "SwapFree": 7456772,
+            "pswpin": 369049,
+            "pswpout": 1459424,
+            "syscr": 10627,
+            "read_bytes": 104445591552,
+            "roce_adp_retrans": 18881,
+            "packet_seq_err": 149052,
+            "local_ack_timeout_err": 0,
+            "gtt": 113554505728,
+            "binary": "/home/cylon_halo4_ai/loom/deepseek-v4.1-flash-1214/host/zig-out/native-hip/bin/tensorfold-native",
+            "power": [
+              "powersave",
+              "balance_performance"
+            ],
+            "delta": {
+              "MemAvailable": -492756,
+              "SwapFree": -2936,
+              "pswpin": 4,
+              "pswpout": 611,
+              "syscr": 3341599,
+              "read_bytes": 1074692096,
+              "roce_adp_retrans": 360,
+              "packet_seq_err": 2435,
+              "local_ack_timeout_err": 0,
+              "gtt": 25329664
+            },
+            "pf2_read_mb": 0.290816
+          }
+        },
+        "pf2": {
+          "strix3": {
+            "MemAvailable": 11558696,
+            "SwapFree": 7919696,
+            "pswpin": 77207,
+            "pswpout": 318043,
+            "syscr": 600130,
+            "read_bytes": 106122792960,
+            "roce_adp_retrans": 2698,
+            "packet_seq_err": 18402,
+            "local_ack_timeout_err": 0,
+            "gtt": 112822403072,
+            "binary": "/home/cylon_halo3_ai/loom/deepseek-v4.1-flash-1214/host/zig-out/native-hip/bin/tf-dsv41-lanes",
+            "power": [
+              "powersave",
+              "balance_performance"
+            ]
+          },
+          "strix4": {
+            "MemAvailable": 11006856,
+            "SwapFree": 7456308,
+            "pswpin": 369049,
+            "pswpout": 1459530,
+            "syscr": 600629,
+            "read_bytes": 104445882368,
+            "roce_adp_retrans": 18955,
+            "packet_seq_err": 149444,
+            "local_ack_timeout_err": 0,
+            "gtt": 113559838720,
+            "binary": "/home/cylon_halo4_ai/loom/deepseek-v4.1-flash-1214/host/zig-out/native-hip/bin/tensorfold-native",
+            "power": [
+              "powersave",
+              "balance_performance"
+            ]
+          }
+        },
+        "end": {
+          "strix3": {
+            "MemAvailable": 11178960,
+            "SwapFree": 7919700,
+            "pswpin": 77208,
+            "pswpout": 318043,
+            "syscr": 3351634,
+            "read_bytes": 107030851584,
+            "roce_adp_retrans": 2972,
+            "packet_seq_err": 20035,
+            "local_ack_timeout_err": 0,
+            "gtt": 112845807616,
+            "binary": "/home/cylon_halo3_ai/loom/deepseek-v4.1-flash-1214/host/zig-out/native-hip/bin/tf-dsv41-lanes",
+            "power": [
+              "powersave",
+              "balance_performance"
+            ]
+          },
+          "strix4": {
+            "MemAvailable": 10565020,
+            "SwapFree": 7453836,
+            "pswpin": 369053,
+            "pswpout": 1460035,
+            "syscr": 3352226,
+            "read_bytes": 105520283648,
+            "roce_adp_retrans": 19241,
+            "packet_seq_err": 151487,
+            "local_ack_timeout_err": 0,
+            "gtt": 113579835392,
+            "binary": "/home/cylon_halo4_ai/loom/deepseek-v4.1-flash-1214/host/zig-out/native-hip/bin/tensorfold-native",
+            "power": [
+              "powersave",
+              "balance_performance"
+            ]
+          }
+        }
+      },
+      "parity": {
+        "pf2": {
+          "matched": 5,
+          "total": 5,
+          "tokens": 5,
+          "differences": []
+        },
+        "pf8": {
+          "matched": 3,
+          "total": 3,
+          "tokens": 3,
+          "differences": []
+        },
+        "short": {
+          "matched": 12,
+          "total": 12,
+          "tokens": 480,
+          "differences": []
+        },
+        "ctx": {
+          "matched": 2,
+          "total": 2,
+          "tokens": 64,
+          "differences": []
+        },
+        "long": {
+          "matched": 1,
+          "total": 1,
+          "tokens": 24,
+          "differences": []
+        },
+        "sample": {
+          "matched": 4,
+          "total": 4,
+          "tokens": 128,
+          "differences": []
+        }
+      }
+    },
+    "E": {
+      "timings": {
+        "pf2D": {
+          "prompt": [
+            2048,
+            2048,
+            2048,
+            2048,
+            2048
+          ],
+          "prefill": 1765.695713640021,
+          "prefill_ms": 1159.88275,
+          "decode": 0.0,
+          "wall_ms": 1162.6765879336745,
+          "values": [
+            1444.5266129458082,
+            1765.695713640021,
+            1751.2981647293116,
+            1781.4749119415778,
+            1803.2265973485933
+          ],
+          "first_ms": 1241.678269
+        },
+        "pf8D": {
+          "prompt": [
+            8192,
+            8192,
+            8192
+          ],
+          "prefill": 1953.1820912769338,
+          "prefill_ms": 4194.181401,
+          "decode": 0.0,
+          "wall_ms": 4197.349758120254,
+          "values": [
+            1939.3398040823154,
+            1953.1820912769338,
+            1964.5172077019079
+          ],
+          "first_ms": 4256.443835
+        },
+        "shortN": {
+          "prompt": [
+            48,
+            37,
+            48,
+            37,
+            48,
+            37
+          ],
+          "prefill": 189.2761387768153,
+          "prefill_ms": 209.984955,
+          "decode": 38.46626837135653,
+          "wall_ms": 1270.7527168095112,
+          "values": [
+            39.550444057116394,
+            31.708152133073913,
+            37.42895531527892,
+            39.503581427434135,
+            39.78451040771643,
+            32.22849459644927
+          ],
+          "coding": 39.550444057116394,
+          "prose": 32.22849459644927
+        },
+        "shortD": {
+          "prompt": [
+            48,
+            37,
+            48,
+            37,
+            48,
+            37
+          ],
+          "prefill": 197.55302890901785,
+          "prefill_ms": 214.59058199999998,
+          "decode": 74.23858237369407,
+          "wall_ms": 774.4544254383072,
+          "values": [
+            98.20957745462091,
+            48.709763611477996,
+            92.2864801998732,
+            55.05159265292786,
+            99.22456990917298,
+            56.190684547514934
+          ],
+          "coding": 98.20957745462091,
+          "prose": 55.05159265292786
+        },
+        "ctxN": {
+          "prompt": [
+            2092,
+            2081
+          ],
+          "prefill": 1572.1695561896038,
+          "prefill_ms": 1327.353808,
+          "decode": 38.317345820734516,
+          "wall_ms": 2140.8069310709834,
+          "values": [
+            38.7074820621688,
+            37.927209579300225
+          ]
+        },
+        "longD": {
+          "prompt": [
+            8236
+          ],
+          "prefill": 1871.8648614481642,
+          "prefill_ms": 4399.890275,
+          "decode": 92.28998589589752,
+          "wall_ms": 4656.566838966683,
+          "values": [
+            92.28998589589752
+          ]
+        },
+        "sampleN": {
+          "prompt": [
+            48,
+            37
+          ],
+          "prefill": 201.85437881495378,
+          "prefill_ms": 209.66267700000003,
+          "decode": 39.3706946281215,
+          "wall_ms": 999.2697888519615,
+          "values": [
+            39.5012203365171,
+            39.2401689197259
+          ]
+        },
+        "sampleD": {
+          "prompt": [
+            48,
+            37
+          ],
+          "prefill": 161.70826103701472,
+          "prefill_ms": 278.289848,
+          "decode": 73.28411800303,
+          "wall_ms": 787.5879824860021,
+          "values": [
+            102.87952249938664,
+            43.68871350667336
+          ]
+        }
+      },
+      "thermal": {
+        "3": {
+          "from": 1797390031.3729768,
+          "through": 1797390172.119165,
+          "peak": {
+            "cpu": 81.0,
+            "gpu": 81.0,
+            "nic": 96.0,
+            "ssd": 61.85
+          }
+        },
+        "4": {
+          "from": 1797390031.4027743,
+          "through": 1797390172.09701,
+          "peak": {
+            "cpu": 80.75,
+            "gpu": 80.0,
+            "nic": 94.0,
+            "ssd": 57.85
+          }
+        }
+      },
+      "counters": {
+        "start": {
+          "strix3": {
+            "MemAvailable": 11710268,
+            "SwapFree": 7918284,
+            "pswpin": 77226,
+            "pswpout": 318390,
+            "syscr": 10148,
+            "read_bytes": 104335925248,
+            "roce_adp_retrans": 2972,
+            "packet_seq_err": 20072,
+            "local_ack_timeout_err": 0,
+            "gtt": 112824082432,
+            "binary": "/home/cylon_halo3_ai/loom/deepseek-v4.1-flash-1214/build/prefill-20261216T025203Z/E/tf-dsv41-lanes",
+            "power": [
+              "powersave",
+              "balance_performance"
+            ],
+            "delta": {
+              "MemAvailable": -589992,
+              "SwapFree": 64,
+              "pswpin": 16,
+              "pswpout": 0,
+              "syscr": 3341390,
+              "read_bytes": 42954752,
+              "roce_adp_retrans": 282,
+              "packet_seq_err": 1595,
+              "local_ack_timeout_err": 0,
+              "gtt": 21725184
+            },
+            "pf2_read_mb": 2.891776
+          },
+          "strix4": {
+            "MemAvailable": 11034168,
+            "SwapFree": 7445724,
+            "pswpin": 369109,
+            "pswpout": 1461914,
+            "syscr": 10651,
+            "read_bytes": 105638125568,
+            "roce_adp_retrans": 19241,
+            "packet_seq_err": 151487,
+            "local_ack_timeout_err": 0,
+            "gtt": 113554505728,
+            "binary": "/home/cylon_halo4_ai/loom/deepseek-v4.1-flash-1214/build/prefill-20261216T025203Z/E/tensorfold-native",
+            "power": [
+              "powersave",
+              "balance_performance"
+            ],
+            "delta": {
+              "MemAvailable": -479308,
+              "SwapFree": 8,
+              "pswpin": 32,
+              "pswpout": 27,
+              "syscr": 3341504,
+              "read_bytes": 193171456,
+              "roce_adp_retrans": 260,
+              "packet_seq_err": 1767,
+              "local_ack_timeout_err": 0,
+              "gtt": 25329664
+            },
+            "pf2_read_mb": 52.432896
+          }
+        },
+        "pf2": {
+          "strix3": {
+            "MemAvailable": 11587024,
+            "SwapFree": 7918288,
+            "pswpin": 77227,
+            "pswpout": 318390,
+            "syscr": 600130,
+            "read_bytes": 104338817024,
+            "roce_adp_retrans": 3014,
+            "packet_seq_err": 20398,
+            "local_ack_timeout_err": 0,
+            "gtt": 112824500224,
+            "binary": "/home/cylon_halo3_ai/loom/deepseek-v4.1-flash-1214/build/prefill-20261216T025203Z/E/tf-dsv41-lanes",
+            "power": [
+              "powersave",
+              "balance_performance"
+            ]
+          },
+          "strix4": {
+            "MemAvailable": 10999416,
+            "SwapFree": 7445608,
+            "pswpin": 369110,
+            "pswpout": 1461941,
+            "syscr": 600652,
+            "read_bytes": 105690558464,
+            "roce_adp_retrans": 19289,
+            "packet_seq_err": 151773,
+            "local_ack_timeout_err": 0,
+            "gtt": 113559838720,
+            "binary": "/home/cylon_halo4_ai/loom/deepseek-v4.1-flash-1214/build/prefill-20261216T025203Z/E/tensorfold-native",
+            "power": [
+              "powersave",
+              "balance_performance"
+            ]
+          }
+        },
+        "end": {
+          "strix3": {
+            "MemAvailable": 11120276,
+            "SwapFree": 7918348,
+            "pswpin": 77242,
+            "pswpout": 318390,
+            "syscr": 3351538,
+            "read_bytes": 104378880000,
+            "roce_adp_retrans": 3254,
+            "packet_seq_err": 21667,
+            "local_ack_timeout_err": 0,
+            "gtt": 112845807616,
+            "binary": "/home/cylon_halo3_ai/loom/deepseek-v4.1-flash-1214/build/prefill-20261216T025203Z/E/tf-dsv41-lanes",
+            "power": [
+              "powersave",
+              "balance_performance"
+            ]
+          },
+          "strix4": {
+            "MemAvailable": 10554860,
+            "SwapFree": 7445732,
+            "pswpin": 369141,
+            "pswpout": 1461941,
+            "syscr": 3352155,
+            "read_bytes": 105831297024,
+            "roce_adp_retrans": 19501,
+            "packet_seq_err": 153254,
+            "local_ack_timeout_err": 0,
+            "gtt": 113579835392,
+            "binary": "/home/cylon_halo4_ai/loom/deepseek-v4.1-flash-1214/build/prefill-20261216T025203Z/E/tensorfold-native",
+            "power": [
+              "powersave",
+              "balance_performance"
+            ]
+          }
+        }
+      },
+      "parity": {
+        "pf2": {
+          "matched": 5,
+          "total": 5,
+          "tokens": 5,
+          "differences": []
+        },
+        "pf8": {
+          "matched": 3,
+          "total": 3,
+          "tokens": 3,
+          "differences": []
+        },
+        "short": {
+          "matched": 12,
+          "total": 12,
+          "tokens": 480,
+          "differences": []
+        },
+        "ctx": {
+          "matched": 2,
+          "total": 2,
+          "tokens": 64,
+          "differences": []
+        },
+        "long": {
+          "matched": 1,
+          "total": 1,
+          "tokens": 24,
+          "differences": []
+        },
+        "sample": {
+          "matched": 4,
+          "total": 4,
+          "tokens": 128,
+          "differences": []
+        }
+      }
+    },
+    "B": {
+      "timings": {
+        "pf2D": {
+          "prompt": [
+            2048,
+            2048,
+            2048,
+            2048,
+            2048
+          ],
+          "prefill": 1802.2637936307847,
+          "prefill_ms": 1136.348634,
+          "decode": 0.0,
+          "wall_ms": 1139.8361648898572,
+          "values": [
+            1797.1415741948772,
+            1802.3139923428266,
+            1797.7934976384738,
+            1804.95739339024,
+            1802.2637936307847
+          ],
+          "first_ms": 1252.282728
+        },
+        "pf8D": {
+          "prompt": [
+            8192,
+            8192,
+            8192
+          ],
+          "prefill": 1979.2956445949683,
+          "prefill_ms": 4138.84607,
+          "decode": 0.0,
+          "wall_ms": 4142.75712496601,
+          "values": [
+            1982.188653801449,
+            1979.2956445949683,
+            1978.5444442618248
+          ],
+          "first_ms": 4144.4249119999995
+        },
+        "shortN": {
+          "prompt": [
+            48,
+            37,
+            48,
+            37,
+            48,
+            37
+          ],
+          "prefill": 200.6685144168233,
+          "prefill_ms": 208.944825,
+          "decode": 39.562990900331656,
+          "wall_ms": 1205.2064829040319,
+          "values": [
+            39.613935470008585,
+            38.943718417875566,
+            39.77390955793449,
+            38.741097659141396,
+            39.729963427031315,
+            39.51204633065472
+          ],
+          "coding": 39.729963427031315,
+          "prose": 38.943718417875566
+        },
+        "shortD": {
+          "prompt": [
+            48,
+            37,
+            48,
+            37,
+            48,
+            37
+          ],
+          "prefill": 198.2153567917107,
+          "prefill_ms": 213.65545799999998,
+          "decode": 74.58781250041551,
+          "wall_ms": 772.8909509023651,
+          "values": [
+            97.49919834390974,
+            49.45216329742182,
+            93.12113465384968,
+            56.054490346981346,
+            98.1050143702201,
+            56.03432286422431
+          ],
+          "coding": 97.49919834390974,
+          "prose": 56.03432286422431
+        },
+        "ctxN": {
+          "prompt": [
+            2092,
+            2081
+          ],
+          "prefill": 1589.7102548376342,
+          "prefill_ms": 1312.5395565,
+          "decode": 38.314274995216344,
+          "wall_ms": 2126.0796760907397,
+          "values": [
+            38.647959003247266,
+            37.98059098718542
+          ]
+        },
+        "longD": {
+          "prompt": [
+            8236
+          ],
+          "prefill": 1897.775578348974,
+          "prefill_ms": 4339.817676,
+          "decode": 92.42018724490288,
+          "wall_ms": 4598.179941996932,
+          "values": [
+            92.42018724490288
+          ]
+        },
+        "sampleN": {
+          "prompt": [
+            48,
+            37
+          ],
+          "prefill": 202.4851516573113,
+          "prefill_ms": 209.0096815,
+          "decode": 39.38094618255134,
+          "wall_ms": 998.4566109487787,
+          "values": [
+            39.39582862227029,
+            39.3660637428324
+          ]
+        },
+        "sampleD": {
+          "prompt": [
+            48,
+            37
+          ],
+          "prefill": 197.78868736502653,
+          "prefill_ms": 213.972361,
+          "decode": 73.3656021985432,
+          "wall_ms": 722.1944285556674,
+          "values": [
+            103.23743602583755,
+            43.49376837124885
+          ]
+        }
+      },
+      "thermal": {
+        "3": {
+          "from": 1797390172.822657,
+          "through": 1797390309.7603984,
+          "peak": {
+            "cpu": 81.375,
+            "gpu": 82.0,
+            "nic": 96.0,
+            "ssd": 66.85
+          }
+        },
+        "4": {
+          "from": 1797390172.8491423,
+          "through": 1797390311.2414024,
+          "peak": {
+            "cpu": 81.0,
+            "gpu": 83.0,
+            "nic": 96.0,
+            "ssd": 57.85
+          }
+        }
+      },
+      "counters": {
+        "start": {
+          "strix3": {
+            "MemAvailable": 11654188,
+            "SwapFree": 7917676,
+            "pswpin": 77247,
+            "pswpout": 318563,
+            "syscr": 10148,
+            "read_bytes": 104985305088,
+            "roce_adp_retrans": 3254,
+            "packet_seq_err": 21667,
+            "local_ack_timeout_err": 0,
+            "gtt": 112857833472,
+            "binary": "/home/cylon_halo3_ai/loom/deepseek-v4.1-flash-1214/host/zig-out/native-hip/bin/tf-dsv41-lanes",
+            "power": [
+              "powersave",
+              "balance_performance"
+            ],
+            "delta": {
+              "MemAvailable": -505996,
+              "SwapFree": 68,
+              "pswpin": 17,
+              "pswpout": 0,
+              "syscr": 3341342,
+              "read_bytes": 356937728,
+              "roce_adp_retrans": 4,
+              "packet_seq_err": 77,
+              "local_ack_timeout_err": 0,
+              "gtt": -12025856
+            },
+            "pf2_read_mb": 54.890496
+          },
+          "strix4": {
+            "MemAvailable": 11053288,
+            "SwapFree": 7444104,
+            "pswpin": 369161,
+            "pswpout": 1462343,
+            "syscr": 10596,
+            "read_bytes": 106715787264,
+            "roce_adp_retrans": 19501,
+            "packet_seq_err": 153254,
+            "local_ack_timeout_err": 0,
+            "gtt": 113554505728,
+            "binary": "/home/cylon_halo4_ai/loom/deepseek-v4.1-flash-1214/host/zig-out/native-hip/bin/tensorfold-native",
+            "power": [
+              "powersave",
+              "balance_performance"
+            ],
+            "delta": {
+              "MemAvailable": -489636,
+              "SwapFree": 16,
+              "pswpin": 4,
+              "pswpout": 0,
+              "syscr": 3341456,
+              "read_bytes": 10264576,
+              "roce_adp_retrans": 3,
+              "packet_seq_err": 75,
+              "local_ack_timeout_err": 0,
+              "gtt": 25329664
+            },
+            "pf2_read_mb": 0.0
+          }
+        },
+        "pf2": {
+          "strix3": {
+            "MemAvailable": 11556184,
+            "SwapFree": 7917676,
+            "pswpin": 77247,
+            "pswpout": 318563,
+            "syscr": 600130,
+            "read_bytes": 105040195584,
+            "roce_adp_retrans": 3254,
+            "packet_seq_err": 21683,
+            "local_ack_timeout_err": 0,
+            "gtt": 112824500224,
+            "binary": "/home/cylon_halo3_ai/loom/deepseek-v4.1-flash-1214/host/zig-out/native-hip/bin/tf-dsv41-lanes",
+            "power": [
+              "powersave",
+              "balance_performance"
+            ]
+          },
+          "strix4": {
+            "MemAvailable": 10967672,
+            "SwapFree": 7444108,
+            "pswpin": 369162,
+            "pswpout": 1462343,
+            "syscr": 600597,
+            "read_bytes": 106715787264,
+            "roce_adp_retrans": 19501,
+            "packet_seq_err": 153270,
+            "local_ack_timeout_err": 0,
+            "gtt": 113559838720,
+            "binary": "/home/cylon_halo4_ai/loom/deepseek-v4.1-flash-1214/host/zig-out/native-hip/bin/tensorfold-native",
+            "power": [
+              "powersave",
+              "balance_performance"
+            ]
+          }
+        },
+        "end": {
+          "strix3": {
+            "MemAvailable": 11148192,
+            "SwapFree": 7917744,
+            "pswpin": 77264,
+            "pswpout": 318563,
+            "syscr": 3351490,
+            "read_bytes": 105342242816,
+            "roce_adp_retrans": 3258,
+            "packet_seq_err": 21744,
+            "local_ack_timeout_err": 0,
+            "gtt": 112845807616,
+            "binary": "/home/cylon_halo3_ai/loom/deepseek-v4.1-flash-1214/host/zig-out/native-hip/bin/tf-dsv41-lanes",
+            "power": [
+              "powersave",
+              "balance_performance"
+            ]
+          },
+          "strix4": {
+            "MemAvailable": 10563652,
+            "SwapFree": 7444120,
+            "pswpin": 369165,
+            "pswpout": 1462343,
+            "syscr": 3352052,
+            "read_bytes": 106726051840,
+            "roce_adp_retrans": 19504,
+            "packet_seq_err": 153329,
+            "local_ack_timeout_err": 0,
+            "gtt": 113579835392,
+            "binary": "/home/cylon_halo4_ai/loom/deepseek-v4.1-flash-1214/host/zig-out/native-hip/bin/tensorfold-native",
+            "power": [
+              "powersave",
+              "balance_performance"
+            ]
+          }
+        }
+      },
+      "parity": {
+        "pf2": {
+          "matched": 5,
+          "total": 5,
+          "tokens": 5,
+          "differences": []
+        },
+        "pf8": {
+          "matched": 3,
+          "total": 3,
+          "tokens": 3,
+          "differences": []
+        },
+        "short": {
+          "matched": 12,
+          "total": 12,
+          "tokens": 480,
+          "differences": []
+        },
+        "ctx": {
+          "matched": 2,
+          "total": 2,
+          "tokens": 64,
+          "differences": []
+        },
+        "long": {
+          "matched": 1,
+          "total": 1,
+          "tokens": 24,
+          "differences": []
+        },
+        "sample": {
+          "matched": 4,
+          "total": 4,
+          "tokens": 128,
+          "differences": []
+        }
+      }
+    },
+    "M": {
+      "timings": {
+        "pf2D": {
+          "prompt": [
+            2048,
+            2048,
+            2048,
+            2048,
+            2048
+          ],
+          "prefill": 1802.0496724151747,
+          "prefill_ms": 1136.483656,
+          "decode": 0.0,
+          "wall_ms": 1138.7106201145798,
+          "values": [
+            1434.2852253201124,
+            1796.7228382526075,
+            1802.0496724151747,
+            1807.856924832952,
+            1803.2142228366863
+          ],
+          "first_ms": 1614.7929139999999
+        },
+        "pf8D": {
+          "prompt": [
+            8192,
+            8192,
+            8192
+          ],
+          "prefill": 1992.3816908259469,
+          "prefill_ms": 4111.661956,
+          "decode": 0.0,
+          "wall_ms": 4114.657769212499,
+          "values": [
+            1998.5204391105392,
+            1992.3816908259469,
+            1989.1200011611488
+          ],
+          "first_ms": 4433.740277
+        },
+        "shortN": {
+          "prompt": [
+            48,
+            37,
+            48,
+            37,
+            48,
+            37
+          ],
+          "prefill": 202.40169173180556,
+          "prefill_ms": 208.7728505,
+          "decode": 39.4112790895573,
+          "wall_ms": 1207.2200570255518,
+          "values": [
+            39.526956664329724,
+            39.030455855638095,
+            39.64098682710925,
+            39.29560151478487,
+            39.76048718820791,
+            27.44093125653103
+          ],
+          "coding": 39.64098682710925,
+          "prose": 39.030455855638095
+        },
+        "shortD": {
+          "prompt": [
+            48,
+            37,
+            48,
+            37,
+            48,
+            37
+          ],
+          "prefill": 196.08306114679652,
+          "prefill_ms": 214.17024099999998,
+          "decode": 73.96106787882422,
+          "wall_ms": 776.5225553885102,
+          "values": [
+            93.57397723390618,
+            48.7659737285642,
+            91.98227863026358,
+            54.94829177899932,
+            98.97555075221442,
+            55.93985712738488
+          ],
+          "coding": 93.57397723390618,
+          "prose": 54.94829177899932
+        },
+        "ctxN": {
+          "prompt": [
+            2092,
+            2081
+          ],
+          "prefill": 1513.8413147048664,
+          "prefill_ms": 1383.3975205,
+          "decode": 38.39232381516048,
+          "wall_ms": 2195.0936089269817,
+          "values": [
+            38.67233802460854,
+            38.11230960571242
+          ]
+        },
+        "longD": {
+          "prompt": [
+            8236
+          ],
+          "prefill": 1906.4558069939956,
+          "prefill_ms": 4320.058178,
+          "decode": 92.14495320328561,
+          "wall_ms": 4585.138203110546,
+          "values": [
+            92.14495320328561
+          ]
+        },
+        "sampleN": {
+          "prompt": [
+            48,
+            37
+          ],
+          "prefill": 201.81995679321673,
+          "prefill_ms": 209.699254,
+          "decode": 39.07202320047106,
+          "wall_ms": 1005.3409085376188,
+          "values": [
+            39.341485856822864,
+            38.80256054411925
+          ]
+        },
+        "sampleD": {
+          "prompt": [
+            48,
+            37
+          ],
+          "prefill": 197.34736048867256,
+          "prefill_ms": 214.450851,
+          "decode": 73.39964695364337,
+          "wall_ms": 723.9901734283194,
+          "values": [
+            103.44284484006663,
+            43.35644906722011
+          ]
+        }
+      },
+      "thermal": {
+        "3": {
+          "from": 1797390317.2541676,
+          "through": 1797390455.8528457,
+          "peak": {
+            "cpu": 81.5,
+            "gpu": 81.0,
+            "nic": 97.0,
+            "ssd": 57.85
+          }
+        },
+        "4": {
+          "from": 1797390317.2540205,
+          "through": 1797390455.9936354,
+          "peak": {
+            "cpu": 81.375,
+            "gpu": 82.0,
+            "nic": 97.0,
+            "ssd": 57.85
+          }
+        }
+      },
+      "counters": {
+        "start": {
+          "strix3": {
+            "MemAvailable": 11594560,
+            "SwapFree": 7917752,
+            "pswpin": 77266,
+            "pswpout": 318563,
+            "syscr": 10148,
+            "read_bytes": 105151700992,
+            "roce_adp_retrans": 3258,
+            "packet_seq_err": 21750,
+            "local_ack_timeout_err": 0,
+            "gtt": 112824082432,
+            "binary": "/home/cylon_halo3_ai/loom/deepseek-v4.1-flash-1214/build/prefill-20261216T025203Z/M/tf-dsv41-lanes",
+            "power": [
+              "powersave",
+              "balance_performance"
+            ],
+            "delta": {
+              "MemAvailable": -485792,
+              "SwapFree": 0,
+              "pswpin": 0,
+              "pswpout": 0,
+              "syscr": 3341391,
+              "read_bytes": 705511424,
+              "roce_adp_retrans": 2,
+              "packet_seq_err": 85,
+              "local_ack_timeout_err": 0,
+              "gtt": 21725184
+            },
+            "pf2_read_mb": 101.195776
+          },
+          "strix4": {
+            "MemAvailable": 11081364,
+            "SwapFree": 7439676,
+            "pswpin": 369188,
+            "pswpout": 1463381,
+            "syscr": 10609,
+            "read_bytes": 105291407360,
+            "roce_adp_retrans": 19504,
+            "packet_seq_err": 153329,
+            "local_ack_timeout_err": 0,
+            "gtt": 113554505728,
+            "binary": "/home/cylon_halo4_ai/loom/deepseek-v4.1-flash-1214/build/prefill-20261216T025203Z/M/tensorfold-native",
+            "power": [
+              "powersave",
+              "balance_performance"
+            ],
+            "delta": {
+              "MemAvailable": -490612,
+              "SwapFree": 16,
+              "pswpin": 4,
+              "pswpout": 0,
+              "syscr": 3341502,
+              "read_bytes": 1942556672,
+              "roce_adp_retrans": 0,
+              "packet_seq_err": 90,
+              "local_ack_timeout_err": 0,
+              "gtt": 25329664
+            },
+            "pf2_read_mb": 666.976256
+          }
+        },
+        "pf2": {
+          "strix3": {
+            "MemAvailable": 11509280,
+            "SwapFree": 7917752,
+            "pswpin": 77266,
+            "pswpout": 318563,
+            "syscr": 600130,
+            "read_bytes": 105252896768,
+            "roce_adp_retrans": 3259,
+            "packet_seq_err": 21770,
+            "local_ack_timeout_err": 0,
+            "gtt": 112824500224,
+            "binary": "/home/cylon_halo3_ai/loom/deepseek-v4.1-flash-1214/build/prefill-20261216T025203Z/M/tf-dsv41-lanes",
+            "power": [
+              "powersave",
+              "balance_performance"
+            ]
+          },
+          "strix4": {
+            "MemAvailable": 10884392,
+            "SwapFree": 7439688,
+            "pswpin": 369191,
+            "pswpout": 1463381,
+            "syscr": 600610,
+            "read_bytes": 105958383616,
+            "roce_adp_retrans": 19504,
+            "packet_seq_err": 153351,
+            "local_ack_timeout_err": 0,
+            "gtt": 113559838720,
+            "binary": "/home/cylon_halo4_ai/loom/deepseek-v4.1-flash-1214/build/prefill-20261216T025203Z/M/tensorfold-native",
+            "power": [
+              "powersave",
+              "balance_performance"
+            ]
+          }
+        },
+        "end": {
+          "strix3": {
+            "MemAvailable": 11108768,
+            "SwapFree": 7917752,
+            "pswpin": 77266,
+            "pswpout": 318563,
+            "syscr": 3351539,
+            "read_bytes": 105857212416,
+            "roce_adp_retrans": 3260,
+            "packet_seq_err": 21835,
+            "local_ack_timeout_err": 0,
+            "gtt": 112845807616,
+            "binary": "/home/cylon_halo3_ai/loom/deepseek-v4.1-flash-1214/build/prefill-20261216T025203Z/M/tf-dsv41-lanes",
+            "power": [
+              "powersave",
+              "balance_performance"
+            ]
+          },
+          "strix4": {
+            "MemAvailable": 10590752,
+            "SwapFree": 7439692,
+            "pswpin": 369192,
+            "pswpout": 1463381,
+            "syscr": 3352111,
+            "read_bytes": 107233964032,
+            "roce_adp_retrans": 19504,
+            "packet_seq_err": 153419,
+            "local_ack_timeout_err": 0,
+            "gtt": 113579835392,
+            "binary": "/home/cylon_halo4_ai/loom/deepseek-v4.1-flash-1214/build/prefill-20261216T025203Z/M/tensorfold-native",
+            "power": [
+              "powersave",
+              "balance_performance"
+            ]
+          }
+        }
+      },
+      "parity": {
+        "pf2": {
+          "matched": 5,
+          "total": 5,
+          "tokens": 5,
+          "differences": []
+        },
+        "pf8": {
+          "matched": 3,
+          "total": 3,
+          "tokens": 3,
+          "differences": []
+        },
+        "short": {
+          "matched": 12,
+          "total": 12,
+          "tokens": 480,
+          "differences": []
+        },
+        "ctx": {
+          "matched": 2,
+          "total": 2,
+          "tokens": 64,
+          "differences": []
+        },
+        "long": {
+          "matched": 1,
+          "total": 1,
+          "tokens": 24,
+          "differences": []
+        },
+        "sample": {
+          "matched": 4,
+          "total": 4,
+          "tokens": 128,
+          "differences": []
+        }
+      }
+    },
+    "C": {
+      "timings": {
+        "pf2D": {
+          "prompt": [
+            2048,
+            2048,
+            2048,
+            2048,
+            2048
+          ],
+          "prefill": 1801.051941849925,
+          "prefill_ms": 1137.113235,
+          "decode": 0.0,
+          "wall_ms": 1139.9584650062025,
+          "values": [
+            1801.051941849925,
+            1800.4151555153555,
+            1804.9569129816277,
+            1786.9404701548572,
+            1801.9293401740365
+          ],
+          "first_ms": 1402.2953650000002
+        },
+        "pf8D": {
+          "prompt": [
+            8192,
+            8192,
+            8192
+          ],
+          "prefill": 1985.5788397778272,
+          "prefill_ms": 4125.749044,
+          "decode": 0.0,
+          "wall_ms": 4128.183437976986,
+          "values": [
+            1985.5788397778272,
+            1985.3890623809466,
+            1987.2700285189212
+          ],
+          "first_ms": 4164.671212
+        },
+        "shortN": {
+          "prompt": [
+            48,
+            37,
+            48,
+            37,
+            48,
+            37
+          ],
+          "prefill": 202.2102835946378,
+          "prefill_ms": 209.11561700000001,
+          "decode": 39.31952712685065,
+          "wall_ms": 1202.4820179212838,
+          "values": [
+            39.55337485266527,
+            39.08567940103603,
+            39.60247852248947,
+            39.05692555234566,
+            26.72130835400676,
+            39.59081483634257
+          ],
+          "coding": 39.55337485266527,
+          "prose": 39.08567940103603
+        },
+        "shortD": {
+          "prompt": [
+            48,
+            37,
+            48,
+            37,
+            48,
+            37
+          ],
+          "prefill": 197.22123423703664,
+          "prefill_ms": 214.4499035,
+          "decode": 74.23793435696913,
+          "wall_ms": 775.863922550343,
+          "values": [
+            98.24303490904337,
+            49.791178477135105,
+            92.45737263250547,
+            55.02638243133836,
+            99.5283189531737,
+            56.0184960814328
+          ],
+          "coding": 98.24303490904337,
+          "prose": 55.02638243133836
+        },
+        "ctxN": {
+          "prompt": [
+            2092,
+            2081
+          ],
+          "prefill": 1591.0414521775588,
+          "prefill_ms": 1311.4348965,
+          "decode": 38.24310905115524,
+          "wall_ms": 2126.5037619741634,
+          "values": [
+            38.538983313669206,
+            37.94723478864127
+          ]
+        },
+        "longD": {
+          "prompt": [
+            8236
+          ],
+          "prefill": 1894.0293573372944,
+          "prefill_ms": 4348.401448,
+          "decode": 92.19030843246567,
+          "wall_ms": 4607.371926074848,
+          "values": [
+            92.19030843246567
+          ]
+        },
+        "sampleN": {
+          "prompt": [
+            48,
+            37
+          ],
+          "prefill": 202.43790856802573,
+          "prefill_ms": 209.05821450000002,
+          "decode": 39.29277846861584,
+          "wall_ms": 1000.5279585020617,
+          "values": [
+            39.47325518806959,
+            39.1123017491621
+          ]
+        },
+        "sampleD": {
+          "prompt": [
+            48,
+            37
+          ],
+          "prefill": 198.18421334090954,
+          "prefill_ms": 213.5472155,
+          "decode": 73.17540146627971,
+          "wall_ms": 725.5339350085706,
+          "values": [
+            103.27044846887777,
+            43.08035446368165
+          ]
+        }
+      },
+      "thermal": {
+        "3": {
+          "from": 1797390457.185838,
+          "through": 1797390593.8814898,
+          "peak": {
+            "cpu": 81.5,
+            "gpu": 82.0,
+            "nic": 97.0,
+            "ssd": 60.85
+          }
+        },
+        "4": {
+          "from": 1797390457.2444112,
+          "through": 1797390594.0478292,
+          "peak": {
+            "cpu": 81.25,
+            "gpu": 83.0,
+            "nic": 97.0,
+            "ssd": 58.85
+          }
+        }
+      },
+      "counters": {
+        "start": {
+          "strix3": {
+            "MemAvailable": 11647488,
+            "SwapFree": 7917752,
+            "pswpin": 77266,
+            "pswpout": 318563,
+            "syscr": 10148,
+            "read_bytes": 105185497088,
+            "roce_adp_retrans": 3260,
+            "packet_seq_err": 21835,
+            "local_ack_timeout_err": 0,
+            "gtt": 112824082432,
+            "binary": "/home/cylon_halo3_ai/loom/deepseek-v4.1-flash-1214/host/zig-out/native-hip/bin/tf-dsv41-lanes",
+            "power": [
+              "powersave",
+              "balance_performance"
+            ],
+            "delta": {
+              "MemAvailable": -521420,
+              "SwapFree": 0,
+              "pswpin": 0,
+              "pswpout": 0,
+              "syscr": 3341342,
+              "read_bytes": 0,
+              "roce_adp_retrans": 3,
+              "packet_seq_err": 89,
+              "local_ack_timeout_err": 0,
+              "gtt": 21725184
+            },
+            "pf2_read_mb": 0.0
+          },
+          "strix4": {
+            "MemAvailable": 11056256,
+            "SwapFree": 7439748,
+            "pswpin": 369208,
+            "pswpout": 1463383,
+            "syscr": 10609,
+            "read_bytes": 107540844544,
+            "roce_adp_retrans": 19504,
+            "packet_seq_err": 153419,
+            "local_ack_timeout_err": 0,
+            "gtt": 113554505728,
+            "binary": "/home/cylon_halo4_ai/loom/deepseek-v4.1-flash-1214/host/zig-out/native-hip/bin/tensorfold-native",
+            "power": [
+              "powersave",
+              "balance_performance"
+            ],
+            "delta": {
+              "MemAvailable": -478512,
+              "SwapFree": 0,
+              "pswpin": 2,
+              "pswpout": 0,
+              "syscr": 3341454,
+              "read_bytes": 427700224,
+              "roce_adp_retrans": 3,
+              "packet_seq_err": 86,
+              "local_ack_timeout_err": 0,
+              "gtt": 25329664
+            },
+            "pf2_read_mb": 193.662976
+          }
+        },
+        "pf2": {
+          "strix3": {
+            "MemAvailable": 11527048,
+            "SwapFree": 7917752,
+            "pswpin": 77266,
+            "pswpout": 318563,
+            "syscr": 600130,
+            "read_bytes": 105185497088,
+            "roce_adp_retrans": 3260,
+            "packet_seq_err": 21855,
+            "local_ack_timeout_err": 0,
+            "gtt": 112824500224,
+            "binary": "/home/cylon_halo3_ai/loom/deepseek-v4.1-flash-1214/host/zig-out/native-hip/bin/tf-dsv41-lanes",
+            "power": [
+              "powersave",
+              "balance_performance"
+            ]
+          },
+          "strix4": {
+            "MemAvailable": 10975692,
+            "SwapFree": 7439748,
+            "pswpin": 369210,
+            "pswpout": 1463383,
+            "syscr": 600610,
+            "read_bytes": 107734507520,
+            "roce_adp_retrans": 19505,
+            "packet_seq_err": 153437,
+            "local_ack_timeout_err": 0,
+            "gtt": 113559838720,
+            "binary": "/home/cylon_halo4_ai/loom/deepseek-v4.1-flash-1214/host/zig-out/native-hip/bin/tensorfold-native",
+            "power": [
+              "powersave",
+              "balance_performance"
+            ]
+          }
+        },
+        "end": {
+          "strix3": {
+            "MemAvailable": 11126068,
+            "SwapFree": 7917752,
+            "pswpin": 77266,
+            "pswpout": 318563,
+            "syscr": 3351490,
+            "read_bytes": 105185497088,
+            "roce_adp_retrans": 3263,
+            "packet_seq_err": 21924,
+            "local_ack_timeout_err": 0,
+            "gtt": 112845807616,
+            "binary": "/home/cylon_halo3_ai/loom/deepseek-v4.1-flash-1214/host/zig-out/native-hip/bin/tf-dsv41-lanes",
+            "power": [
+              "powersave",
+              "balance_performance"
+            ]
+          },
+          "strix4": {
+            "MemAvailable": 10577744,
+            "SwapFree": 7439748,
+            "pswpin": 369210,
+            "pswpout": 1463383,
+            "syscr": 3352063,
+            "read_bytes": 107968544768,
+            "roce_adp_retrans": 19507,
+            "packet_seq_err": 153505,
+            "local_ack_timeout_err": 0,
+            "gtt": 113579835392,
+            "binary": "/home/cylon_halo4_ai/loom/deepseek-v4.1-flash-1214/host/zig-out/native-hip/bin/tensorfold-native",
+            "power": [
+              "powersave",
+              "balance_performance"
+            ]
+          }
+        }
+      },
+      "parity": {
+        "pf2": {
+          "matched": 5,
+          "total": 5,
+          "tokens": 5,
+          "differences": []
+        },
+        "pf8": {
+          "matched": 3,
+          "total": 3,
+          "tokens": 3,
+          "differences": []
+        },
+        "short": {
+          "matched": 12,
+          "total": 12,
+          "tokens": 480,
+          "differences": []
+        },
+        "ctx": {
+          "matched": 2,
+          "total": 2,
+          "tokens": 64,
+          "differences": []
+        },
+        "long": {
+          "matched": 1,
+          "total": 1,
+          "tokens": 24,
+          "differences": []
+        },
+        "sample": {
+          "matched": 4,
+          "total": 4,
+          "tokens": 128,
+          "differences": []
+        }
+      }
+    },
+    "G": {
+      "timings": {
+        "pf2D": {
+          "prompt": [
+            2048,
+            2048,
+            2048,
+            2048,
+            2048
+          ],
+          "prefill": 1805.3223980747962,
+          "prefill_ms": 1134.4234150000002,
+          "decode": 0.0,
+          "wall_ms": 1136.6815478540957,
+          "values": [
+            1469.954460983059,
+            1797.114107819946,
+            1807.9120543299819,
+            1806.2636547369568,
+            1805.3223980747962
+          ],
+          "first_ms": 1532.122676
+        },
+        "pf8D": {
+          "prompt": [
+            8192,
+            8192,
+            8192
+          ],
+          "prefill": 1986.9833868025542,
+          "prefill_ms": 4122.832659000001,
+          "decode": 0.0,
+          "wall_ms": 4126.66150694713,
+          "values": [
+            1994.23806975703,
+            1986.7225180542268,
+            1986.9833868025542
+          ],
+          "first_ms": 4220.792848
+        },
+        "shortN": {
+          "prompt": [
+            48,
+            37,
+            48,
+            37,
+            48,
+            37
+          ],
+          "prefill": 200.296452604249,
+          "prefill_ms": 210.69982000000002,
+          "decode": 39.32814366399086,
+          "wall_ms": 1209.0151965385303,
+          "values": [
+            39.36802811740903,
+            38.662524871173275,
+            39.73431326879808,
+            39.28825921057268,
+            39.700743611291124,
+            33.120097175360115
+          ],
+          "coding": 39.700743611291124,
+          "prose": 38.662524871173275
+        },
+        "shortD": {
+          "prompt": [
+            48,
+            37,
+            48,
+            37,
+            48,
+            37
+          ],
+          "prefill": 197.68793690282376,
+          "prefill_ms": 213.906793,
+          "decode": 73.98452124109699,
+          "wall_ms": 777.6387785561383,
+          "values": [
+            97.81866531312158,
+            48.16337687000968,
+            92.02916523452554,
+            54.97918416176867,
+            99.28867278721825,
+            55.939877247668434
+          ],
+          "coding": 97.81866531312158,
+          "prose": 54.97918416176867
+        },
+        "ctxN": {
+          "prompt": [
+            2092,
+            2081
+          ],
+          "prefill": 1547.9961130445727,
+          "prefill_ms": 1349.896357,
+          "decode": 37.95219611642453,
+          "wall_ms": 2170.6397854723036,
+          "values": [
+            38.64906935551542,
+            37.25532287733365
+          ]
+        },
+        "longD": {
+          "prompt": [
+            8236
+          ],
+          "prefill": 1901.798146822676,
+          "prefill_ms": 4330.6383559999995,
+          "decode": 92.0985040778761,
+          "wall_ms": 4589.199848007411,
+          "values": [
+            92.0985040778761
+          ]
+        },
+        "sampleN": {
+          "prompt": [
+            48,
+            37
+          ],
+          "prefill": 202.46675942462156,
+          "prefill_ms": 209.0284235,
+          "decode": 39.170363815642304,
+          "wall_ms": 1002.789243357256,
+          "values": [
+            39.51153349910787,
+            38.82919413217674
+          ]
+        },
+        "sampleD": {
+          "prompt": [
+            48,
+            37
+          ],
+          "prefill": 198.01184818518902,
+          "prefill_ms": 213.7327075,
+          "decode": 73.05687363390985,
+          "wall_ms": 728.9701270638034,
+          "values": [
+            103.4332180554627,
+            42.68052921235697
+          ]
+        }
+      },
+      "thermal": {
+        "3": {
+          "from": 1797390679.0029864,
+          "through": 1797390817.5527432,
+          "peak": {
+            "cpu": 81.25,
+            "gpu": 80.0,
+            "nic": 97.0,
+            "ssd": 57.85
+          }
+        },
+        "4": {
+          "from": 1797390679.0098522,
+          "through": 1797390815.747932,
+          "peak": {
+            "cpu": 81.5,
+            "gpu": 83.0,
+            "nic": 97.0,
+            "ssd": 57.85
+          }
+        }
+      },
+      "counters": {
+        "start": {
+          "strix3": {
+            "MemAvailable": 11659264,
+            "SwapFree": 7910636,
+            "pswpin": 77329,
+            "pswpout": 320329,
+            "syscr": 10148,
+            "read_bytes": 105241300992,
+            "roce_adp_retrans": 3263,
+            "packet_seq_err": 21924,
+            "local_ack_timeout_err": 0,
+            "gtt": 112824082432,
+            "binary": "/home/cylon_halo3_ai/loom/deepseek-v4.1-flash-1214/build/prefill-20261216T025203Z/G/tf-dsv41-lanes",
+            "power": [
+              "powersave",
+              "balance_performance"
+            ],
+            "delta": {
+              "MemAvailable": -513116,
+              "SwapFree": 4,
+              "pswpin": 1,
+              "pswpout": 0,
+              "syscr": 3341390,
+              "read_bytes": 21749760,
+              "roce_adp_retrans": 1,
+              "packet_seq_err": 75,
+              "local_ack_timeout_err": 0,
+              "gtt": 21725184
+            },
+            "pf2_read_mb": 0.610304
+          },
+          "strix4": {
+            "MemAvailable": 11038124,
+            "SwapFree": 7426064,
+            "pswpin": 369277,
+            "pswpout": 1466786,
+            "syscr": 10636,
+            "read_bytes": 108079087616,
+            "roce_adp_retrans": 19507,
+            "packet_seq_err": 153506,
+            "local_ack_timeout_err": 0,
+            "gtt": 113554505728,
+            "binary": "/home/cylon_halo4_ai/loom/deepseek-v4.1-flash-1214/build/prefill-20261216T025203Z/G/tensorfold-native",
+            "power": [
+              "powersave",
+              "balance_performance"
+            ],
+            "delta": {
+              "MemAvailable": -448524,
+              "SwapFree": 140,
+              "pswpin": 35,
+              "pswpout": 0,
+              "syscr": 3341502,
+              "read_bytes": 1017622528,
+              "roce_adp_retrans": 1,
+              "packet_seq_err": 67,
+              "local_ack_timeout_err": 0,
+              "gtt": 25329664
+            },
+            "pf2_read_mb": 535.666688
+          }
+        },
+        "pf2": {
+          "strix3": {
+            "MemAvailable": 11591564,
+            "SwapFree": 7910640,
+            "pswpin": 77330,
+            "pswpout": 320329,
+            "syscr": 600130,
+            "read_bytes": 105241911296,
+            "roce_adp_retrans": 3263,
+            "packet_seq_err": 21939,
+            "local_ack_timeout_err": 0,
+            "gtt": 112824500224,
+            "binary": "/home/cylon_halo3_ai/loom/deepseek-v4.1-flash-1214/build/prefill-20261216T025203Z/G/tf-dsv41-lanes",
+            "power": [
+              "powersave",
+              "balance_performance"
+            ]
+          },
+          "strix4": {
+            "MemAvailable": 10980496,
+            "SwapFree": 7426096,
+            "pswpin": 369285,
+            "pswpout": 1466786,
+            "syscr": 600638,
+            "read_bytes": 108614754304,
+            "roce_adp_retrans": 19507,
+            "packet_seq_err": 153519,
+            "local_ack_timeout_err": 0,
+            "gtt": 113559838720,
+            "binary": "/home/cylon_halo4_ai/loom/deepseek-v4.1-flash-1214/build/prefill-20261216T025203Z/G/tensorfold-native",
+            "power": [
+              "powersave",
+              "balance_performance"
+            ]
+          }
+        },
+        "end": {
+          "strix3": {
+            "MemAvailable": 11146148,
+            "SwapFree": 7910640,
+            "pswpin": 77330,
+            "pswpout": 320329,
+            "syscr": 3351538,
+            "read_bytes": 105263050752,
+            "roce_adp_retrans": 3264,
+            "packet_seq_err": 21999,
+            "local_ack_timeout_err": 0,
+            "gtt": 112845807616,
+            "binary": "/home/cylon_halo3_ai/loom/deepseek-v4.1-flash-1214/build/prefill-20261216T025203Z/G/tf-dsv41-lanes",
+            "power": [
+              "powersave",
+              "balance_performance"
+            ]
+          },
+          "strix4": {
+            "MemAvailable": 10589600,
+            "SwapFree": 7426204,
+            "pswpin": 369312,
+            "pswpout": 1466786,
+            "syscr": 3352138,
+            "read_bytes": 109096710144,
+            "roce_adp_retrans": 19508,
+            "packet_seq_err": 153573,
+            "local_ack_timeout_err": 0,
+            "gtt": 113579835392,
+            "binary": "/home/cylon_halo4_ai/loom/deepseek-v4.1-flash-1214/build/prefill-20261216T025203Z/G/tensorfold-native",
+            "power": [
+              "powersave",
+              "balance_performance"
+            ]
+          }
+        }
+      },
+      "parity": {
+        "pf2": {
+          "matched": 5,
+          "total": 5,
+          "tokens": 5,
+          "differences": []
+        },
+        "pf8": {
+          "matched": 3,
+          "total": 3,
+          "tokens": 3,
+          "differences": []
+        },
+        "short": {
+          "matched": 12,
+          "total": 12,
+          "tokens": 480,
+          "differences": []
+        },
+        "ctx": {
+          "matched": 2,
+          "total": 2,
+          "tokens": 64,
+          "differences": []
+        },
+        "long": {
+          "matched": 1,
+          "total": 1,
+          "tokens": 24,
+          "differences": []
+        },
+        "sample": {
+          "matched": 4,
+          "total": 4,
+          "tokens": 128,
+          "differences": []
+        }
+      }
+    },
+    "F": {
+      "timings": {
+        "pf2D": {
+          "prompt": [
+            2048,
+            2048,
+            2048,
+            2048,
+            2048
+          ],
+          "prefill": 1798.2703405218504,
+          "prefill_ms": 1138.8721449999998,
+          "decode": 0.0,
+          "wall_ms": 1141.7281108442694,
+          "values": [
+            1559.9546253987232,
+            1800.002170197929,
+            1802.496718648457,
+            1798.2703405218504,
+            1792.5811745351773
+          ],
+          "first_ms": 1209.7728940000002
+        },
+        "pf8D": {
+          "prompt": [
+            8192,
+            8192,
+            8192
+          ],
+          "prefill": 1982.350406916901,
+          "prefill_ms": 4132.468191,
+          "decode": 0.0,
+          "wall_ms": 4135.632433928549,
+          "values": [
+            1981.6569180431004,
+            1982.350406916901,
+            1983.110926813486
+          ],
+          "first_ms": 4133.166155999999
+        },
+        "shortN": {
+          "prompt": [
+            48,
+            37,
+            48,
+            37,
+            48,
+            37
+          ],
+          "prefill": 202.20966074960853,
+          "prefill_ms": 209.4347435,
+          "decode": 39.6525046034654,
+          "wall_ms": 1196.426517679356,
+          "values": [
+            39.71407831507873,
+            39.498046263388474,
+            39.615116352366414,
+            39.689892854564384,
+            39.74534302312741,
+            39.61157414130299
+          ],
+          "coding": 39.71407831507873,
+          "prose": 39.61157414130299
+        },
+        "shortD": {
+          "prompt": [
+            48,
+            37,
+            48,
+            37,
+            48,
+            37
+          ],
+          "prefill": 197.0620083262917,
+          "prefill_ms": 214.43856,
+          "decode": 76.22132690187703,
+          "wall_ms": 765.5903761042282,
+          "values": [
+            96.28438482738852,
+            50.07250003295295,
+            99.53769231090943,
+            55.55439026211101,
+            99.69310985481593,
+            56.15826897636555
+          ],
+          "coding": 99.53769231090943,
+          "prose": 55.55439026211101
+        },
+        "ctxN": {
+          "prompt": [
+            2092,
+            2081
+          ],
+          "prefill": 1534.0181689998053,
+          "prefill_ms": 1362.8180264999999,
+          "decode": 38.17631393755737,
+          "wall_ms": 2179.5602660859004,
+          "values": [
+            38.524681792161495,
+            37.82794608295324
+          ]
+        },
+        "longD": {
+          "prompt": [
+            8236
+          ],
+          "prefill": 1894.3689260344365,
+          "prefill_ms": 4347.621990000001,
+          "decode": 92.39866107095827,
+          "wall_ms": 4604.734437074512,
+          "values": [
+            92.39866107095827
+          ]
+        },
+        "sampleN": {
+          "prompt": [
+            48,
+            37
+          ],
+          "prefill": 200.91467141396743,
+          "prefill_ms": 210.651521,
+          "decode": 39.33580595618806,
+          "wall_ms": 1001.1069070314988,
+          "values": [
+            39.51384198230909,
+            39.15776993006703
+          ]
+        },
+        "sampleD": {
+          "prompt": [
+            48,
+            37
+          ],
+          "prefill": 197.9655606249989,
+          "prefill_ms": 213.7824075,
+          "decode": 73.57571921885172,
+          "wall_ms": 722.4313139449805,
+          "values": [
+            103.69017024396791,
+            43.46126819373553
+          ]
+        }
+      },
+      "thermal": {
+        "3": {
+          "from": 1797390817.9434183,
+          "through": 1797390944.6097515,
+          "peak": {
+            "cpu": 81.75,
+            "gpu": 83.0,
+            "nic": 97.0,
+            "ssd": 59.85
+          }
+        },
+        "4": {
+          "from": 1797390817.9680858,
+          "through": 1797390944.539737,
+          "peak": {
+            "cpu": 82.0,
+            "gpu": 80.0,
+            "nic": 98.0,
+            "ssd": 56.85
+          }
+        }
+      },
+      "counters": {
+        "start": {
+          "strix3": {
+            "MemAvailable": 11686520,
+            "SwapFree": 7910636,
+            "pswpin": 77332,
+            "pswpout": 320331,
+            "syscr": 10148,
+            "read_bytes": 104744062976,
+            "roce_adp_retrans": 3264,
+            "packet_seq_err": 22001,
+            "local_ack_timeout_err": 0,
+            "gtt": 112824082432,
+            "binary": "/home/cylon_halo3_ai/loom/deepseek-v4.1-flash-1214/host/zig-out/native-hip/bin/tf-dsv41-lanes",
+            "power": [
+              "powersave",
+              "balance_performance"
+            ],
+            "delta": {
+              "MemAvailable": -549956,
+              "SwapFree": 0,
+              "pswpin": 1,
+              "pswpout": 0,
+              "syscr": 3341342,
+              "read_bytes": 123695104,
+              "roce_adp_retrans": 1,
+              "packet_seq_err": 76,
+              "local_ack_timeout_err": 0,
+              "gtt": 21725184
+            },
+            "pf2_read_mb": 17.047552
+          },
+          "strix4": {
+            "MemAvailable": 11067788,
+            "SwapFree": 7426528,
+            "pswpin": 369393,
+            "pswpout": 1466786,
+            "syscr": 10613,
+            "read_bytes": 106133704704,
+            "roce_adp_retrans": 19508,
+            "packet_seq_err": 153573,
+            "local_ack_timeout_err": 0,
+            "gtt": 113554505728,
+            "binary": "/home/cylon_halo4_ai/loom/deepseek-v4.1-flash-1214/host/zig-out/native-hip/bin/tensorfold-native",
+            "power": [
+              "powersave",
+              "balance_performance"
+            ],
+            "delta": {
+              "MemAvailable": -486464,
+              "SwapFree": 1804,
+              "pswpin": 454,
+              "pswpout": 0,
+              "syscr": 3341454,
+              "read_bytes": 0,
+              "roce_adp_retrans": 2,
+              "packet_seq_err": 73,
+              "local_ack_timeout_err": 0,
+              "gtt": 25329664
+            },
+            "pf2_read_mb": 0.0
+          }
+        },
+        "pf2": {
+          "strix3": {
+            "MemAvailable": 11564828,
+            "SwapFree": 7910636,
+            "pswpin": 77333,
+            "pswpout": 320331,
+            "syscr": 600130,
+            "read_bytes": 104761110528,
+            "roce_adp_retrans": 3264,
+            "packet_seq_err": 22015,
+            "local_ack_timeout_err": 0,
+            "gtt": 112824500224,
+            "binary": "/home/cylon_halo3_ai/loom/deepseek-v4.1-flash-1214/host/zig-out/native-hip/bin/tf-dsv41-lanes",
+            "power": [
+              "powersave",
+              "balance_performance"
+            ]
+          },
+          "strix4": {
+            "MemAvailable": 11001252,
+            "SwapFree": 7426536,
+            "pswpin": 369395,
+            "pswpout": 1466786,
+            "syscr": 600615,
+            "read_bytes": 106133704704,
+            "roce_adp_retrans": 19508,
+            "packet_seq_err": 153587,
+            "local_ack_timeout_err": 0,
+            "gtt": 113559838720,
+            "binary": "/home/cylon_halo4_ai/loom/deepseek-v4.1-flash-1214/host/zig-out/native-hip/bin/tensorfold-native",
+            "power": [
+              "powersave",
+              "balance_performance"
+            ]
+          }
+        },
+        "end": {
+          "strix3": {
+            "MemAvailable": 11136564,
+            "SwapFree": 7910636,
+            "pswpin": 77333,
+            "pswpout": 320331,
+            "syscr": 3351490,
+            "read_bytes": 104867758080,
+            "roce_adp_retrans": 3265,
+            "packet_seq_err": 22077,
+            "local_ack_timeout_err": 0,
+            "gtt": 112845807616,
+            "binary": "/home/cylon_halo3_ai/loom/deepseek-v4.1-flash-1214/host/zig-out/native-hip/bin/tf-dsv41-lanes",
+            "power": [
+              "powersave",
+              "balance_performance"
+            ]
+          },
+          "strix4": {
+            "MemAvailable": 10581324,
+            "SwapFree": 7428332,
+            "pswpin": 369847,
+            "pswpout": 1466786,
+            "syscr": 3352067,
+            "read_bytes": 106133704704,
+            "roce_adp_retrans": 19510,
+            "packet_seq_err": 153646,
+            "local_ack_timeout_err": 0,
+            "gtt": 113579835392,
+            "binary": "/home/cylon_halo4_ai/loom/deepseek-v4.1-flash-1214/host/zig-out/native-hip/bin/tensorfold-native",
+            "power": [
+              "powersave",
+              "balance_performance"
+            ]
+          }
+        }
+      },
+      "parity": {
+        "pf2": {
+          "matched": 5,
+          "total": 5,
+          "tokens": 5,
+          "differences": []
+        },
+        "pf8": {
+          "matched": 3,
+          "total": 3,
+          "tokens": 3,
+          "differences": []
+        },
+        "short": {
+          "matched": 12,
+          "total": 12,
+          "tokens": 480,
+          "differences": []
+        },
+        "ctx": {
+          "matched": 2,
+          "total": 2,
+          "tokens": 64,
+          "differences": []
+        },
+        "long": {
+          "matched": 1,
+          "total": 1,
+          "tokens": 24,
+          "differences": []
+        },
+        "sample": {
+          "matched": 4,
+          "total": 4,
+          "tokens": 128,
+          "differences": []
+        }
+      }
+    }
+  },
+  "comparison": {
+    "E": {
+      "controls": [
+        "A",
+        "B"
+      ],
+      "changes_pct": {
+        "pf2D_prefill": [
+          6.66,
+          -2.029
+        ],
+        "pf8D_prefill": [
+          1.431,
+          -1.319
+        ],
+        "ctxN_prefill": [
+          1.369,
+          -1.103
+        ],
+        "longD_prefill": [
+          0.551,
+          -1.365
+        ],
+        "shortN_decode": [
+          -2.857,
+          -2.772
+        ],
+        "shortN_coding": [
+          -0.192,
+          -0.452
+        ],
+        "shortN_prose": [
+          -18.551,
+          -17.243
+        ],
+        "ctxN_decode": [
+          -0.096,
+          0.008
+        ],
+        "shortD_coding": [
+          1.301,
+          0.729
+        ],
+        "shortD_prose": [
+          -0.806,
+          -1.754
+        ]
+      },
+      "ids": {
+        "A": {
+          "pf2": {
+            "matched": 5,
+            "total": 5,
+            "tokens": 5,
+            "differences": []
+          },
+          "pf8": {
+            "matched": 3,
+            "total": 3,
+            "tokens": 3,
+            "differences": []
+          },
+          "short": {
+            "matched": 12,
+            "total": 12,
+            "tokens": 480,
+            "differences": []
+          },
+          "ctx": {
+            "matched": 2,
+            "total": 2,
+            "tokens": 64,
+            "differences": []
+          },
+          "long": {
+            "matched": 1,
+            "total": 1,
+            "tokens": 24,
+            "differences": []
+          },
+          "sample": {
+            "matched": 4,
+            "total": 4,
+            "tokens": 128,
+            "differences": []
+          }
+        },
+        "B": {
+          "pf2": {
+            "matched": 5,
+            "total": 5,
+            "tokens": 5,
+            "differences": []
+          },
+          "pf8": {
+            "matched": 3,
+            "total": 3,
+            "tokens": 3,
+            "differences": []
+          },
+          "short": {
+            "matched": 12,
+            "total": 12,
+            "tokens": 480,
+            "differences": []
+          },
+          "ctx": {
+            "matched": 2,
+            "total": 2,
+            "tokens": 64,
+            "differences": []
+          },
+          "long": {
+            "matched": 1,
+            "total": 1,
+            "tokens": 24,
+            "differences": []
+          },
+          "sample": {
+            "matched": 4,
+            "total": 4,
+            "tokens": 128,
+            "differences": []
+          }
+        }
+      },
+      "warmup_parity": {
+        "A": {
+          "pf2": true,
+          "pf8": true,
+          "short": true,
+          "ctx": true,
+          "long": true,
+          "sample": true
+        },
+        "B": {
+          "pf2": true,
+          "pf8": true,
+          "short": true,
+          "ctx": true,
+          "long": true,
+          "sample": true
+        }
+      }
+    },
+    "M": {
+      "controls": [
+        "B",
+        "C"
+      ],
+      "changes_pct": {
+        "pf2D_prefill": [
+          -0.012,
+          0.055
+        ],
+        "pf8D_prefill": [
+          0.661,
+          0.343
+        ],
+        "ctxN_prefill": [
+          -4.773,
+          -4.852
+        ],
+        "longD_prefill": [
+          0.457,
+          0.656
+        ],
+        "shortN_decode": [
+          -0.383,
+          0.233
+        ],
+        "shortN_coding": [
+          -0.224,
+          0.222
+        ],
+        "shortN_prose": [
+          0.223,
+          -0.141
+        ],
+        "ctxN_decode": [
+          0.204,
+          0.39
+        ],
+        "shortD_coding": [
+          -4.026,
+          -4.753
+        ],
+        "shortD_prose": [
+          -1.938,
+          -0.142
+        ]
+      },
+      "ids": {
+        "B": {
+          "pf2": {
+            "matched": 5,
+            "total": 5,
+            "tokens": 5,
+            "differences": []
+          },
+          "pf8": {
+            "matched": 3,
+            "total": 3,
+            "tokens": 3,
+            "differences": []
+          },
+          "short": {
+            "matched": 12,
+            "total": 12,
+            "tokens": 480,
+            "differences": []
+          },
+          "ctx": {
+            "matched": 2,
+            "total": 2,
+            "tokens": 64,
+            "differences": []
+          },
+          "long": {
+            "matched": 1,
+            "total": 1,
+            "tokens": 24,
+            "differences": []
+          },
+          "sample": {
+            "matched": 4,
+            "total": 4,
+            "tokens": 128,
+            "differences": []
+          }
+        },
+        "C": {
+          "pf2": {
+            "matched": 5,
+            "total": 5,
+            "tokens": 5,
+            "differences": []
+          },
+          "pf8": {
+            "matched": 3,
+            "total": 3,
+            "tokens": 3,
+            "differences": []
+          },
+          "short": {
+            "matched": 12,
+            "total": 12,
+            "tokens": 480,
+            "differences": []
+          },
+          "ctx": {
+            "matched": 2,
+            "total": 2,
+            "tokens": 64,
+            "differences": []
+          },
+          "long": {
+            "matched": 1,
+            "total": 1,
+            "tokens": 24,
+            "differences": []
+          },
+          "sample": {
+            "matched": 4,
+            "total": 4,
+            "tokens": 128,
+            "differences": []
+          }
+        }
+      },
+      "warmup_parity": {
+        "B": {
+          "pf2": true,
+          "pf8": true,
+          "short": true,
+          "ctx": true,
+          "long": true,
+          "sample": true
+        },
+        "C": {
+          "pf2": true,
+          "pf8": true,
+          "short": true,
+          "ctx": true,
+          "long": true,
+          "sample": true
+        }
+      }
+    },
+    "G": {
+      "controls": [
+        "C",
+        "F"
+      ],
+      "changes_pct": {
+        "pf2D_prefill": [
+          0.237,
+          0.392
+        ],
+        "pf8D_prefill": [
+          0.071,
+          0.234
+        ],
+        "ctxN_prefill": [
+          -2.705,
+          0.911
+        ],
+        "longD_prefill": [
+          0.41,
+          0.392
+        ],
+        "shortN_decode": [
+          0.022,
+          -0.818
+        ],
+        "shortN_coding": [
+          0.373,
+          -0.034
+        ],
+        "shortN_prose": [
+          -1.083,
+          -2.396
+        ],
+        "ctxN_decode": [
+          -0.761,
+          -0.587
+        ],
+        "shortD_coding": [
+          -0.432,
+          -1.727
+        ],
+        "shortD_prose": [
+          -0.086,
+          -1.035
+        ]
+      },
+      "ids": {
+        "C": {
+          "pf2": {
+            "matched": 5,
+            "total": 5,
+            "tokens": 5,
+            "differences": []
+          },
+          "pf8": {
+            "matched": 3,
+            "total": 3,
+            "tokens": 3,
+            "differences": []
+          },
+          "short": {
+            "matched": 12,
+            "total": 12,
+            "tokens": 480,
+            "differences": []
+          },
+          "ctx": {
+            "matched": 2,
+            "total": 2,
+            "tokens": 64,
+            "differences": []
+          },
+          "long": {
+            "matched": 1,
+            "total": 1,
+            "tokens": 24,
+            "differences": []
+          },
+          "sample": {
+            "matched": 4,
+            "total": 4,
+            "tokens": 128,
+            "differences": []
+          }
+        },
+        "F": {
+          "pf2": {
+            "matched": 5,
+            "total": 5,
+            "tokens": 5,
+            "differences": []
+          },
+          "pf8": {
+            "matched": 3,
+            "total": 3,
+            "tokens": 3,
+            "differences": []
+          },
+          "short": {
+            "matched": 12,
+            "total": 12,
+            "tokens": 480,
+            "differences": []
+          },
+          "ctx": {
+            "matched": 2,
+            "total": 2,
+            "tokens": 64,
+            "differences": []
+          },
+          "long": {
+            "matched": 1,
+            "total": 1,
+            "tokens": 24,
+            "differences": []
+          },
+          "sample": {
+            "matched": 4,
+            "total": 4,
+            "tokens": 128,
+            "differences": []
+          }
+        }
+      },
+      "warmup_parity": {
+        "C": {
+          "pf2": true,
+          "pf8": true,
+          "short": true,
+          "ctx": true,
+          "long": true,
+          "sample": true
+        },
+        "F": {
+          "pf2": true,
+          "pf8": true,
+          "short": true,
+          "ctx": true,
+          "long": true,
+          "sample": true
+        }
+      }
+    }
+  },
+  "decisions": {
+    "E": "Reject: 1.536 GB more reclaimable hints/rank, missed second control at both sizes; native prose loss during trial.",
+    "M": "Reject: warm 8K gain <1%, 2K tied, nonaligned 2081/2092 prefill fell >4% against both.",
+    "G": "Reject: <0.4% warm 2K/8K changes, no convincing gain, native prose lower than both."
+  },
+  "retained": "unchanged production",
+  "public": {
+    "timings": {
+      "pf2D": {
+        "prompt": [
+          2048,
+          2048,
+          2048,
+          2048,
+          2048
+        ],
+        "prefill": 1802.4063557621664,
+        "prefill_ms": 1136.258754,
+        "decode": 0.0,
+        "wall_ms": 1138.9484370592982,
+        "values": [
+          1802.4063557621664,
+          1801.7320572839349,
+          1798.3340361690475,
+          1804.9273874318983,
+          1803.8406857982443
+        ],
+        "first_ms": 1482.560079
+      },
+      "pf8D": {
+        "prompt": [
+          8192,
+          8192,
+          8192
+        ],
+        "prefill": 1983.2547444471543,
+        "prefill_ms": 4130.583841,
+        "decode": 0.0,
+        "wall_ms": 4132.6711708679795,
+        "values": [
+          1947.6809599158926,
+          1984.9931296690886,
+          1983.2547444471543
+        ],
+        "first_ms": 5226.733148
+      },
+      "shortN": {
+        "prompt": [
+          48,
+          37,
+          48,
+          37,
+          48,
+          37
+        ],
+        "prefill": 201.62500144256342,
+        "prefill_ms": 209.74276149999997,
+        "decode": 39.44131400650189,
+        "wall_ms": 1198.893584543839,
+        "values": [
+          39.43726577215946,
+          39.44536224084432,
+          39.68582050630783,
+          39.28654462759097,
+          39.66472029684229,
+          39.40818680354838
+        ],
+        "coding": 39.66472029684229,
+        "prose": 39.40818680354838
+      },
+      "shortD": {
+        "prompt": [
+          48,
+          37,
+          48,
+          37,
+          48,
+          37
+        ],
+        "prefill": 197.45052369347957,
+        "prefill_ms": 214.472944,
+        "decode": 74.94619589541654,
+        "wall_ms": 771.0436246125028,
+        "values": [
+          97.22467140853756,
+          49.86377179425557,
+          93.73157471284821,
+          55.931147562258595,
+          98.47467973187986,
+          56.160817077984845
+        ],
+        "coding": 97.22467140853756,
+        "prose": 55.931147562258595
+      },
+      "ctxN": {
+        "prompt": [
+          2092,
+          2081
+        ],
+        "prefill": 1589.3464116051505,
+        "prefill_ms": 1312.884853,
+        "decode": 38.52863441448363,
+        "wall_ms": 2121.213931008242,
+        "values": [
+          38.657704969426916,
+          38.39956385954036
+        ]
+      },
+      "longD": {
+        "prompt": [
+          8236
+        ],
+        "prefill": 1882.2220086878885,
+        "prefill_ms": 4375.679362999999,
+        "decode": 92.21278277750329,
+        "wall_ms": 4633.835137123242,
+        "values": [
+          92.21278277750329
+        ]
+      },
+      "sampleN": {
+        "prompt": [
+          48,
+          37
+        ],
+        "prefill": 201.64429910988835,
+        "prefill_ms": 209.88101,
+        "decode": 38.974970720469855,
+        "wall_ms": 1006.6775004379451,
+        "values": [
+          39.37830862857054,
+          38.571632812369174
+        ]
+      },
+      "sampleD": {
+        "prompt": [
+          48,
+          37
+        ],
+        "prefill": 188.27455067908497,
+        "prefill_ms": 225.3036885,
+        "decode": 73.44106538617302,
+        "wall_ms": 732.8218605834991,
+        "values": [
+          103.37217194600173,
+          43.50995882634431
+        ]
+      }
+    },
+    "parity": {
+      "pf2": {
+        "matched": 5,
+        "total": 5,
+        "tokens": 5,
+        "differences": []
+      },
+      "pf8": {
+        "matched": 3,
+        "total": 3,
+        "tokens": 3,
+        "differences": []
+      },
+      "short": {
+        "matched": 12,
+        "total": 12,
+        "tokens": 480,
+        "differences": []
+      },
+      "ctx": {
+        "matched": 2,
+        "total": 2,
+        "tokens": 64,
+        "differences": []
+      },
+      "long": {
+        "matched": 1,
+        "total": 1,
+        "tokens": 24,
+        "differences": []
+      },
+      "sample": {
+        "matched": 4,
+        "total": 4,
+        "tokens": 128,
+        "differences": []
+      }
+    },
+    "thermal": {
+      "3": {
+        "from": 1797391030.512611,
+        "through": 1797391092.6506555,
+        "peak": {
+          "cpu": 82.0,
+          "gpu": 82.0,
+          "nic": 97.0,
+          "ssd": 51.85
+        }
+      },
+      "4": {
+        "from": 1797391030.5302737,
+        "through": 1797391092.7250972,
+        "peak": {
+          "cpu": 81.625,
+          "gpu": 81.0,
+          "nic": 98.0,
+          "ssd": 50.85
+        }
+      }
+    },
+    "live": {
+      "connections": 0,
+      "waiting": 0,
+      "prefilling": 0,
+      "decoding": 0,
+      "decode_tokens_per_second": 0.0,
+      "prefill_tokens_per_second": 0.0
+    }
+  }
+}

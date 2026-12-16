@@ -1,0 +1,46 @@
+strix3
+Tue Dec 15 03:16:41 AM UTC 2026
+/sys/class/hwmon/hwmon1/temp1_highest 99000
+/sys/class/hwmon/hwmon0/temp1_alarm 0
+/sys/class/hwmon/hwmon1/temp1_crit 105000
+/sys/class/hwmon/hwmon1/temp1_highest 99000
+/sys/class/hwmon/hwmon1/temp1_input 94000
+/sys/class/hwmon/hwmon1/temp1_label sensor0
+driver: mlx5_core
+version: 7.3.4-300.fc45.x86_64
+firmware-version: 16.35.1012 (MT_0000000010)
+expansion-rom-version: 
+bus-info: 0000:65:00.0
+supports-statistics: yes
+     rx_crc_errors_phy: 0
+     rx_symbol_err_phy: 0
+     link_down_events_phy: 0
+     rx_pcs_symbol_err_phy: 0
+     rx_corrected_bits_phy: 0
+     tx_pause_storm_warning_events: 0
+     module_high_temp: 0
+  lldpad.service                               loaded active running Link Layer Discovery Protocol Agent Daemon.
+  smartd.service                               loaded active running Self Monitoring and Reporting Technology (SMART) Daemon
+strix4
+Tue Dec 15 03:16:41 AM UTC 2026
+/sys/class/hwmon/hwmon1/temp1_highest 100000
+/sys/class/hwmon/hwmon0/temp1_alarm 0
+/sys/class/hwmon/hwmon1/temp1_crit 105000
+/sys/class/hwmon/hwmon1/temp1_highest 100000
+/sys/class/hwmon/hwmon1/temp1_input 96000
+/sys/class/hwmon/hwmon1/temp1_label sensor0
+driver: mlx5_core
+version: 7.3.8-300.fc45.x86_64
+firmware-version: 16.35.1012 (MT_0000000010)
+expansion-rom-version: 
+bus-info: 0000:65:00.0
+supports-statistics: yes
+     rx_crc_errors_phy: 0
+     rx_symbol_err_phy: 0
+     link_down_events_phy: 0
+     rx_pcs_symbol_err_phy: 0
+     rx_corrected_bits_phy: 0
+     tx_pause_storm_warning_events: 0
+     module_high_temp: 0
+  lldpad.service                               loaded active running Link Layer Discovery Protocol Agent Daemon.
+  smartd.service                               loaded active running Self Monitoring and Reporting Technology (SMART) Daemon

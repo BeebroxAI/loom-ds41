@@ -1,0 +1,1264 @@
+{
+  "method": "Read-only original files, private Btrfs anonymous reflink for random buffered reads, no global cache flush. Deterministic permutation starting at offset 2 GiB. D=4096 bytes O_DIRECT, B=256 bytes buffered; both 4KiB physical. kIOPS excludes DONTNEED, incDrop includes it. Block timing includes queue residence. Endpoint IRQ counts are not a hardware latency trace.",
+  "files": {
+    "1": "$HOME/models/tf-port/ds1017-1bae0e10/model-00047-of-00048.safetensors",
+    "2": "$HOME/models/ds1214-engram/model-00047-of-00048.safetensors",
+    "3": "$HOME/models/tf-port/1214/ds1214-engram-plain-040119/model-00047-of-00048.safetensors",
+    "4": "$HOME/models/tf-port/1214/ds1214-engram/model-00047-of-00048.safetensors",
+    "5": "$HOME/models/Inkling-2-Mini-CIRU-Halo-Agent-gfx1151/model-00001-of-00001.safetensors"
+  },
+  "plans": {
+    "narrow": "D1:21:1:99,D16:21:2:551,D64:21:4:991,B64:21:4:991,B64:21:4:11971,D64:21:4:11971,D16:21:2:151,D1:21:1:171",
+    "wide": "D64:24:8:982113,B64:24:8:982113,B64:24:8:524884,D64:24:8:524884",
+    "reverse": "B64:24:8:982113,D64:24:8:982113,D64:24:8:524884,B64:24:8:524884",
+    "direct": "D64:24:52:4307721",
+    "other": "D64:24:32:1744729,B64:24:8:1744729"
+  },
+  "narrow": {
+    "1": {
+      "summary": {
+        "D1": {
+          "kIOPS": 12.428,
+          "incDrop": 12.428,
+          "app_us": 80.277,
+          "block_us": 60.33,
+          "other_us": 19.947,
+          "max_batch_us": 104.187,
+          "worst_batch_p99_us": 222.928,
+          "peak_us": 411.141,
+          "extra_ops": 512.0,
+          "extra_MB": 8.389,
+          "write_MB": 0.012,
+          "temp": 39.85,
+          "s1": 39.85,
+          "drop_ms": 0,
+          "ms": 329.584,
+          "n": 4096.0
+        },
+        "D16": {
+          "kIOPS": 157.581,
+          "incDrop": 157.581,
+          "app_us": 99.318,
+          "block_us": 88.665,
+          "other_us": 10.653,
+          "max_batch_us": 110.198,
+          "worst_batch_p99_us": 251.823,
+          "peak_us": 1456.342,
+          "extra_ops": 14.0,
+          "extra_MB": 0.229,
+          "write_MB": 0.0,
+          "temp": 39.85,
+          "s1": 39.85,
+          "drop_ms": 0,
+          "ms": 415.889,
+          "n": 65536.0
+        },
+        "D64": {
+          "kIOPS": 306.965,
+          "incDrop": 306.965,
+          "app_us": 202.386,
+          "block_us": 189.888,
+          "other_us": 12.498,
+          "max_batch_us": 206.781,
+          "worst_batch_p99_us": 697.549,
+          "peak_us": 1279.871,
+          "extra_ops": 0.0,
+          "extra_MB": 0.0,
+          "write_MB": 0.07,
+          "temp": 39.85,
+          "s1": 39.85,
+          "drop_ms": 0,
+          "ms": 426.994,
+          "n": 131072.0
+        },
+        "B64": {
+          "kIOPS": 308.692,
+          "incDrop": 255.657,
+          "app_us": 201.539,
+          "block_us": 189.507,
+          "other_us": 12.033,
+          "max_batch_us": 203.107,
+          "worst_batch_p99_us": 451.197,
+          "peak_us": 840.647,
+          "extra_ops": 0.0,
+          "extra_MB": 0.0,
+          "write_MB": 0.0,
+          "temp": 39.85,
+          "s1": 39.85,
+          "drop_ms": 88.083,
+          "ms": 424.604,
+          "n": 131072.0
+        }
+      },
+      "rows": 22,
+      "pairs": 8,
+      "matches": 8,
+      "queue": null,
+      "flags": []
+    },
+    "2": {
+      "summary": {
+        "D1": {
+          "kIOPS": 6.23,
+          "incDrop": 6.23,
+          "app_us": 160.344,
+          "block_us": 132.133,
+          "other_us": 28.211,
+          "max_batch_us": 266.692,
+          "worst_batch_p99_us": 3157.457,
+          "peak_us": 4841.022,
+          "extra_ops": 513.0,
+          "extra_MB": 8.405,
+          "write_MB": 0.0,
+          "temp": 35.85,
+          "s1": 35.85,
+          "drop_ms": 0,
+          "ms": 657.432,
+          "n": 4096.0
+        },
+        "D16": {
+          "kIOPS": 160.35,
+          "incDrop": 160.35,
+          "app_us": 98.122,
+          "block_us": 87.804,
+          "other_us": 10.318,
+          "max_batch_us": 108.554,
+          "worst_batch_p99_us": 247.672,
+          "peak_us": 699.998,
+          "extra_ops": 19.0,
+          "extra_MB": 0.311,
+          "write_MB": 0.0,
+          "temp": 35.85,
+          "s1": 35.85,
+          "drop_ms": 0,
+          "ms": 408.707,
+          "n": 65536.0
+        },
+        "D64": {
+          "kIOPS": 309.595,
+          "incDrop": 309.595,
+          "app_us": 201.007,
+          "block_us": 188.187,
+          "other_us": 12.821,
+          "max_batch_us": 204.105,
+          "worst_batch_p99_us": 457.945,
+          "peak_us": 917.253,
+          "extra_ops": 0.0,
+          "extra_MB": 0.0,
+          "write_MB": 0.0,
+          "temp": 35.85,
+          "s1": 35.85,
+          "drop_ms": 0,
+          "ms": 423.366,
+          "n": 131072.0
+        },
+        "B64": {
+          "kIOPS": 308.68,
+          "incDrop": 261.48,
+          "app_us": 201.796,
+          "block_us": 189.857,
+          "other_us": 11.938,
+          "max_batch_us": 206.121,
+          "worst_batch_p99_us": 653.651,
+          "peak_us": 920.94,
+          "extra_ops": 0.0,
+          "extra_MB": 0.0,
+          "write_MB": 0.0,
+          "temp": 35.85,
+          "s1": 35.85,
+          "drop_ms": 76.648,
+          "ms": 424.621,
+          "n": 131072.0
+        }
+      },
+      "rows": 22,
+      "pairs": 8,
+      "matches": 8,
+      "queue": null,
+      "flags": []
+    },
+    "3": {
+      "summary": {
+        "D1": {
+          "kIOPS": 6.433,
+          "incDrop": 6.433,
+          "app_us": 155.332,
+          "block_us": 142.09,
+          "other_us": 13.243,
+          "max_batch_us": 172.129,
+          "worst_batch_p99_us": 210.315,
+          "peak_us": 7751.427,
+          "extra_ops": 0.0,
+          "extra_MB": 0.0,
+          "write_MB": 0.0,
+          "temp": 44.85,
+          "s1": 63.85,
+          "drop_ms": 0,
+          "ms": 636.752,
+          "n": 4096.0
+        },
+        "D16": {
+          "kIOPS": 88.868,
+          "incDrop": 88.868,
+          "app_us": 176.079,
+          "block_us": 166.656,
+          "other_us": 9.422,
+          "max_batch_us": 179.598,
+          "worst_batch_p99_us": 407.254,
+          "peak_us": 7332.661,
+          "extra_ops": 0.0,
+          "extra_MB": 0.0,
+          "write_MB": 0.0,
+          "temp": 44.85,
+          "s1": 63.85,
+          "drop_ms": 0,
+          "ms": 737.456,
+          "n": 65536.0
+        },
+        "D64": {
+          "kIOPS": 145.397,
+          "incDrop": 145.397,
+          "app_us": 410.786,
+          "block_us": 401.512,
+          "other_us": 9.273,
+          "max_batch_us": 414.706,
+          "worst_batch_p99_us": 2731.202,
+          "peak_us": 14690.991,
+          "extra_ops": 0.0,
+          "extra_MB": 0.0,
+          "write_MB": 0.0,
+          "temp": 44.85,
+          "s1": 63.85,
+          "drop_ms": 0,
+          "ms": 901.478,
+          "n": 131072.0
+        },
+        "B64": {
+          "kIOPS": 144.868,
+          "incDrop": 134.06,
+          "app_us": 412.635,
+          "block_us": 402.649,
+          "other_us": 9.986,
+          "max_batch_us": 424.06,
+          "worst_batch_p99_us": 2966.594,
+          "peak_us": 20548.887,
+          "extra_ops": 0.0,
+          "extra_MB": 0.0,
+          "write_MB": 0.0,
+          "temp": 43.85,
+          "s1": 61.85,
+          "drop_ms": 72.943,
+          "ms": 904.768,
+          "n": 131072.0
+        }
+      },
+      "rows": 22,
+      "pairs": 8,
+      "matches": 8,
+      "queue": null,
+      "flags": []
+    },
+    "4": {
+      "summary": {
+        "D1": {
+          "kIOPS": 4.642,
+          "incDrop": 4.642,
+          "app_us": 215.291,
+          "block_us": 200.684,
+          "other_us": 14.608,
+          "max_batch_us": 282.89,
+          "worst_batch_p99_us": 1043.663,
+          "peak_us": 7228.606,
+          "extra_ops": 0.0,
+          "extra_MB": 0.0,
+          "write_MB": 0.0,
+          "temp": 39.85,
+          "s1": 60.85,
+          "drop_ms": 0,
+          "ms": 882.347,
+          "n": 4096.0
+        },
+        "D16": {
+          "kIOPS": 54.44,
+          "incDrop": 54.44,
+          "app_us": 290.925,
+          "block_us": 280.67,
+          "other_us": 10.255,
+          "max_batch_us": 391.541,
+          "worst_batch_p99_us": 4574.74,
+          "peak_us": 37574.159,
+          "extra_ops": 0.0,
+          "extra_MB": 0.0,
+          "write_MB": 0.0,
+          "temp": 39.85,
+          "s1": 60.85,
+          "drop_ms": 0,
+          "ms": 1203.829,
+          "n": 65536.0
+        },
+        "D64": {
+          "kIOPS": 116.129,
+          "incDrop": 116.129,
+          "app_us": 517.133,
+          "block_us": 506.866,
+          "other_us": 10.267,
+          "max_batch_us": 888.673,
+          "worst_batch_p99_us": 7141.062,
+          "peak_us": 18550.031,
+          "extra_ops": 0.0,
+          "extra_MB": 0.0,
+          "write_MB": 0.0,
+          "temp": 39.85,
+          "s1": 58.85,
+          "drop_ms": 0,
+          "ms": 1128.678,
+          "n": 131072.0
+        },
+        "B64": {
+          "kIOPS": 129.629,
+          "incDrop": 121.813,
+          "app_us": 467.33,
+          "block_us": 457.318,
+          "other_us": 10.013,
+          "max_batch_us": 501.038,
+          "worst_batch_p99_us": 2123.874,
+          "peak_us": 45149.143,
+          "extra_ops": 1.0,
+          "extra_MB": 0.016,
+          "write_MB": 0.082,
+          "temp": 39.85,
+          "s1": 56.85,
+          "drop_ms": 64.879,
+          "ms": 1011.131,
+          "n": 131072.0
+        }
+      },
+      "rows": 22,
+      "pairs": 8,
+      "matches": 8,
+      "queue": null,
+      "flags": []
+    },
+    "5": {
+      "summary": {
+        "D1": {
+          "kIOPS": 10.482,
+          "incDrop": 10.482,
+          "app_us": 95.197,
+          "block_us": 78.043,
+          "other_us": 17.153,
+          "max_batch_us": 123.431,
+          "worst_batch_p99_us": 267.354,
+          "peak_us": 612.873,
+          "extra_ops": 504.0,
+          "extra_MB": 8.258,
+          "write_MB": 2.556,
+          "temp": 35.85,
+          "s1": 35.85,
+          "drop_ms": 0,
+          "ms": 390.773,
+          "n": 4096.0
+        },
+        "D16": {
+          "kIOPS": 174.71,
+          "incDrop": 174.71,
+          "app_us": 90.094,
+          "block_us": 82.435,
+          "other_us": 7.66,
+          "max_batch_us": 94.121,
+          "worst_batch_p99_us": 216.012,
+          "peak_us": 401.942,
+          "extra_ops": 19.0,
+          "extra_MB": 0.311,
+          "write_MB": 0.0,
+          "temp": 35.85,
+          "s1": 35.85,
+          "drop_ms": 0,
+          "ms": 375.114,
+          "n": 65536.0
+        },
+        "D64": {
+          "kIOPS": 358.687,
+          "incDrop": 358.687,
+          "app_us": 173.22,
+          "block_us": 165.718,
+          "other_us": 7.502,
+          "max_batch_us": 173.985,
+          "worst_batch_p99_us": 343.148,
+          "peak_us": 579.251,
+          "extra_ops": 0.0,
+          "extra_MB": 0.0,
+          "write_MB": 0.0,
+          "temp": 35.85,
+          "s1": 35.85,
+          "drop_ms": 0,
+          "ms": 365.422,
+          "n": 131072.0
+        },
+        "B64": {
+          "kIOPS": 356.015,
+          "incDrop": 272.208,
+          "app_us": 174.262,
+          "block_us": 166.183,
+          "other_us": 8.079,
+          "max_batch_us": 179.539,
+          "worst_batch_p99_us": 452.114,
+          "peak_us": 758.82,
+          "extra_ops": 6.0,
+          "extra_MB": 0.098,
+          "write_MB": 4.895,
+          "temp": 35.85,
+          "s1": 35.85,
+          "drop_ms": 113.351,
+          "ms": 368.164,
+          "n": 131072.0
+        }
+      },
+      "rows": 22,
+      "pairs": 8,
+      "matches": 8,
+      "queue": null,
+      "flags": []
+    }
+  },
+  "wide": {
+    "1": {
+      "summary": {
+        "D64": {
+          "kIOPS": 192.599,
+          "incDrop": 192.599,
+          "app_us": 325.167,
+          "block_us": 301.366,
+          "other_us": 23.801,
+          "max_batch_us": 496.746,
+          "worst_batch_p99_us": 1201.715,
+          "peak_us": 4986.967,
+          "extra_ops": 3689.0,
+          "extra_MB": 60.441,
+          "write_MB": 1.024,
+          "temp": 38.85,
+          "s1": 38.85,
+          "drop_ms": 0,
+          "ms": 1361.085,
+          "n": 262144.0
+        },
+        "B64": {
+          "kIOPS": 202.744,
+          "incDrop": 172.712,
+          "app_us": 310.167,
+          "block_us": 296.962,
+          "other_us": 13.206,
+          "max_batch_us": 332.53,
+          "worst_batch_p99_us": 1132.535,
+          "peak_us": 3356.378,
+          "extra_ops": 1.0,
+          "extra_MB": 0.016,
+          "write_MB": 9.708,
+          "temp": 38.85,
+          "s1": 38.85,
+          "drop_ms": 224.829,
+          "ms": 1292.978,
+          "n": 262144.0
+        }
+      },
+      "rows": 32,
+      "pairs": 16,
+      "matches": 16,
+      "queue": null,
+      "flags": []
+    },
+    "2": {
+      "summary": {
+        "D64": {
+          "kIOPS": 195.331,
+          "incDrop": 195.331,
+          "app_us": 322.452,
+          "block_us": 302.994,
+          "other_us": 19.458,
+          "max_batch_us": 501.738,
+          "worst_batch_p99_us": 1196.715,
+          "peak_us": 4313.196,
+          "extra_ops": 3660.0,
+          "extra_MB": 60.178,
+          "write_MB": 0.0,
+          "temp": 34.85,
+          "s1": 34.85,
+          "drop_ms": 0,
+          "ms": 1342.047,
+          "n": 262144.0
+        },
+        "B64": {
+          "kIOPS": 203.951,
+          "incDrop": 173.054,
+          "app_us": 308.476,
+          "block_us": 296.077,
+          "other_us": 12.399,
+          "max_batch_us": 341.314,
+          "worst_batch_p99_us": 980.311,
+          "peak_us": 2912.891,
+          "extra_ops": 4.0,
+          "extra_MB": 0.279,
+          "write_MB": 0.078,
+          "temp": 35.85,
+          "s1": 35.85,
+          "drop_ms": 229.483,
+          "ms": 1285.327,
+          "n": 262144.0
+        }
+      },
+      "rows": 32,
+      "pairs": 16,
+      "matches": 16,
+      "queue": null,
+      "flags": []
+    },
+    "3": {
+      "summary": {
+        "D64": {
+          "kIOPS": 69.079,
+          "incDrop": 69.079,
+          "app_us": 917.189,
+          "block_us": 898.654,
+          "other_us": 18.535,
+          "max_batch_us": 1103.801,
+          "worst_batch_p99_us": 2534.624,
+          "peak_us": 9230.27,
+          "extra_ops": 2355.0,
+          "extra_MB": 38.584,
+          "write_MB": 0.0,
+          "temp": 47.85,
+          "s1": 72.85,
+          "drop_ms": 0,
+          "ms": 3794.855,
+          "n": 262144.0
+        },
+        "B64": {
+          "kIOPS": 13.498,
+          "incDrop": 13.346,
+          "app_us": 4644.431,
+          "block_us": 4629.322,
+          "other_us": 15.109,
+          "max_batch_us": 8044.216,
+          "worst_batch_p99_us": 17050.827,
+          "peak_us": 187138.86,
+          "extra_ops": 16.0,
+          "extra_MB": 0.135,
+          "write_MB": 10.752,
+          "temp": 47.85,
+          "s1": 70.85,
+          "drop_ms": 221.117,
+          "ms": 19421.395,
+          "n": 262144.0
+        }
+      },
+      "rows": 32,
+      "pairs": 16,
+      "matches": 16,
+      "queue": null,
+      "flags": []
+    },
+    "4": {
+      "summary": {
+        "D64": {
+          "kIOPS": 63.252,
+          "incDrop": 63.252,
+          "app_us": 1001.71,
+          "block_us": 985.98,
+          "other_us": 15.73,
+          "max_batch_us": 1169.41,
+          "worst_batch_p99_us": 2761.518,
+          "peak_us": 10040.932,
+          "extra_ops": 1405.0,
+          "extra_MB": 24.17,
+          "write_MB": 0.221,
+          "temp": 37.85,
+          "s1": 60.85,
+          "drop_ms": 0,
+          "ms": 4144.421,
+          "n": 262144.0
+        },
+        "B64": {
+          "kIOPS": 63.237,
+          "incDrop": 60.003,
+          "app_us": 1002.133,
+          "block_us": 990.986,
+          "other_us": 11.147,
+          "max_batch_us": 1149.243,
+          "worst_batch_p99_us": 1748.112,
+          "peak_us": 37546.943,
+          "extra_ops": 0.0,
+          "extra_MB": 0.0,
+          "write_MB": 28.148,
+          "temp": 36.85,
+          "s1": 59.85,
+          "drop_ms": 223.447,
+          "ms": 4145.391,
+          "n": 262144.0
+        }
+      },
+      "rows": 32,
+      "pairs": 16,
+      "matches": 16,
+      "queue": null,
+      "flags": []
+    }
+  },
+  "reversed_order": {
+    "3": {
+      "summary": {
+        "B64": {
+          "kIOPS": 70.515,
+          "incDrop": 66.495,
+          "app_us": 898.157,
+          "block_us": 886.585,
+          "other_us": 11.572,
+          "max_batch_us": 907.859,
+          "worst_batch_p99_us": 1346.936,
+          "peak_us": 9079.668,
+          "extra_ops": 0.0,
+          "extra_MB": 0.0,
+          "write_MB": 0.918,
+          "temp": 41.85,
+          "s1": 65.85,
+          "drop_ms": 224.737,
+          "ms": 3717.574,
+          "n": 262144.0
+        },
+        "D64": {
+          "kIOPS": 70.804,
+          "incDrop": 70.804,
+          "app_us": 894.604,
+          "block_us": 884.228,
+          "other_us": 10.376,
+          "max_batch_us": 903.717,
+          "worst_batch_p99_us": 1374.498,
+          "peak_us": 8776.049,
+          "extra_ops": 0.0,
+          "extra_MB": 0.0,
+          "write_MB": 0.307,
+          "temp": 41.85,
+          "s1": 62.85,
+          "drop_ms": 0,
+          "ms": 3702.409,
+          "n": 262144.0
+        }
+      },
+      "rows": 32,
+      "pairs": 16,
+      "matches": 16,
+      "queue": {
+        "normal": [
+          233,
+          73.018,
+          64,
+          0.864,
+          72.821,
+          1.075
+        ],
+        "slow": [
+          0
+        ]
+      },
+      "flags": []
+    },
+    "4": {
+      "summary": {
+        "B64": {
+          "kIOPS": 63.292,
+          "incDrop": 60.265,
+          "app_us": 1001.719,
+          "block_us": 990.52,
+          "other_us": 11.198,
+          "max_batch_us": 1023.872,
+          "worst_batch_p99_us": 1933.828,
+          "peak_us": 10126.058,
+          "extra_ops": 0.0,
+          "extra_MB": 0.0,
+          "write_MB": 27.898,
+          "temp": 42.85,
+          "s1": 66.85,
+          "drop_ms": 208.029,
+          "ms": 4141.817,
+          "n": 262144.0
+        },
+        "D64": {
+          "kIOPS": 63.308,
+          "incDrop": 63.308,
+          "app_us": 1001.319,
+          "block_us": 990.99,
+          "other_us": 10.33,
+          "max_batch_us": 1131.361,
+          "worst_batch_p99_us": 1438.642,
+          "peak_us": 37968.127,
+          "extra_ops": 0.0,
+          "extra_MB": 0.0,
+          "write_MB": 0.008,
+          "temp": 42.85,
+          "s1": 64.85,
+          "drop_ms": 0,
+          "ms": 4140.771,
+          "n": 262144.0
+        }
+      },
+      "rows": 32,
+      "pairs": 16,
+      "matches": 16,
+      "queue": {
+        "normal": [
+          263,
+          65.39,
+          64,
+          0.966,
+          65.235,
+          1.064
+        ],
+        "slow": [
+          0
+        ]
+      },
+      "flags": []
+    }
+  },
+  "sustained_direct": {
+    "3": {
+      "summary": {
+        "D64": {
+          "kIOPS": 69.797,
+          "incDrop": 69.797,
+          "app_us": 907.486,
+          "block_us": 895.125,
+          "other_us": 12.361,
+          "max_batch_us": 1205.886,
+          "worst_batch_p99_us": 3838.208,
+          "peak_us": 18662.289,
+          "extra_ops": 2.0,
+          "extra_MB": 0.033,
+          "write_MB": 2.343,
+          "temp": 40.85,
+          "s1": 64.85,
+          "drop_ms": 0,
+          "ms": 12206.403,
+          "n": 851968.0
+        }
+      },
+      "rows": 52,
+      "pairs": 0,
+      "matches": 0,
+      "queue": {
+        "normal": [
+          389,
+          72.628,
+          63,
+          0.868,
+          72.482,
+          1.087
+        ],
+        "slow": [
+          0
+        ]
+      },
+      "flags": []
+    },
+    "4": {
+      "summary": {
+        "D64": {
+          "kIOPS": 61.212,
+          "incDrop": 61.212,
+          "app_us": 1034.114,
+          "block_us": 1023.452,
+          "other_us": 10.662,
+          "max_batch_us": 2069.849,
+          "worst_batch_p99_us": 18365.556,
+          "peak_us": 46054.217,
+          "extra_ops": 0.0,
+          "extra_MB": 0.0,
+          "write_MB": 25.948,
+          "temp": 42.85,
+          "s1": 68.85,
+          "drop_ms": 0,
+          "ms": 13918.302,
+          "n": 851968.0
+        }
+      },
+      "rows": 52,
+      "pairs": 0,
+      "matches": 0,
+      "queue": {
+        "normal": [
+          444,
+          65.497,
+          64.0,
+          0.965,
+          65.408,
+          1.064
+        ],
+        "slow": [
+          14,
+          5.541,
+          64.0,
+          11.606,
+          5.379,
+          0.0
+        ]
+      },
+      "flags": []
+    }
+  },
+  "shard48": {
+    "2": {
+      "summary": {
+        "D64": {
+          "kIOPS": 198.592,
+          "incDrop": 198.592,
+          "app_us": 317.028,
+          "block_us": 302.33,
+          "other_us": 14.698,
+          "max_batch_us": 506.274,
+          "worst_batch_p99_us": 1200.933,
+          "peak_us": 4120.867,
+          "extra_ops": 4165.0,
+          "extra_MB": 68.276,
+          "write_MB": 7.451,
+          "temp": 33.85,
+          "s1": 33.85,
+          "drop_ms": 0,
+          "ms": 2640.023,
+          "n": 524288.0
+        },
+        "B64": {
+          "kIOPS": 204.835,
+          "incDrop": 173.965,
+          "app_us": 307.185,
+          "block_us": 295.212,
+          "other_us": 11.973,
+          "max_batch_us": 311.374,
+          "worst_batch_p99_us": 545.879,
+          "peak_us": 1241.639,
+          "extra_ops": 0.0,
+          "extra_MB": 0.037,
+          "write_MB": 0.0,
+          "temp": 33.85,
+          "s1": 33.85,
+          "drop_ms": 113.547,
+          "ms": 639.891,
+          "n": 131072.0
+        }
+      },
+      "rows": 40,
+      "pairs": 0,
+      "matches": 0,
+      "queue": {
+        "normal": [
+          96,
+          204.417,
+          62.0,
+          0.298,
+          203.533,
+          5.236
+        ],
+        "slow": [
+          0
+        ]
+      },
+      "flags": []
+    },
+    "3": {
+      "summary": {
+        "D64": {
+          "kIOPS": 69.618,
+          "incDrop": 69.618,
+          "app_us": 909.49,
+          "block_us": 894.388,
+          "other_us": 15.102,
+          "max_batch_us": 1156.365,
+          "worst_batch_p99_us": 2635.513,
+          "peak_us": 11991.329,
+          "extra_ops": 2802.0,
+          "extra_MB": 45.908,
+          "write_MB": 0.295,
+          "temp": 37.85,
+          "s1": 60.85,
+          "drop_ms": 0,
+          "ms": 7530.968,
+          "n": 524288.0
+        },
+        "B64": {
+          "kIOPS": 70.764,
+          "incDrop": 66.904,
+          "app_us": 894.903,
+          "block_us": 883.85,
+          "other_us": 11.053,
+          "max_batch_us": 898.382,
+          "worst_batch_p99_us": 1352.957,
+          "peak_us": 8499.841,
+          "extra_ops": 0.0,
+          "extra_MB": 0.0,
+          "write_MB": 1.86,
+          "temp": 38.85,
+          "s1": 62.85,
+          "drop_ms": 106.883,
+          "ms": 1852.235,
+          "n": 131072.0
+        }
+      },
+      "rows": 40,
+      "pairs": 0,
+      "matches": 0,
+      "queue": {
+        "normal": [
+          300,
+          72.527,
+          64.0,
+          0.87,
+          72.349,
+          1.064
+        ],
+        "slow": [
+          0
+        ]
+      },
+      "flags": []
+    },
+    "4": {
+      "summary": {
+        "D64": {
+          "kIOPS": 62.85,
+          "incDrop": 62.85,
+          "app_us": 1008.081,
+          "block_us": 993.151,
+          "other_us": 14.93,
+          "max_batch_us": 1263.489,
+          "worst_batch_p99_us": 3099.369,
+          "peak_us": 10798.657,
+          "extra_ops": 2350.0,
+          "extra_MB": 38.502,
+          "write_MB": 16.142,
+          "temp": 39.85,
+          "s1": 62.85,
+          "drop_ms": 0,
+          "ms": 8341.861,
+          "n": 524288.0
+        },
+        "B64": {
+          "kIOPS": 63.089,
+          "incDrop": 60.062,
+          "app_us": 1004.254,
+          "block_us": 994.489,
+          "other_us": 9.764,
+          "max_batch_us": 1034.407,
+          "worst_batch_p99_us": 1833.13,
+          "peak_us": 8767.516,
+          "extra_ops": 484.0,
+          "extra_MB": 24.138,
+          "write_MB": 2.617,
+          "temp": 40.85,
+          "s1": 63.85,
+          "drop_ms": 104.702,
+          "ms": 2077.571,
+          "n": 131072.0
+        }
+      },
+      "rows": 40,
+      "pairs": 0,
+      "matches": 0,
+      "queue": {
+        "normal": [
+          338,
+          65.21,
+          64.0,
+          0.97,
+          65.055,
+          1.064
+        ],
+        "slow": [
+          0
+        ]
+      },
+      "flags": []
+    }
+  },
+  "excluded": "First narrow Strix3 and Strix4 overlap with journal reading. Strix4 clean aborted due to 4.83s single batch; preserved as outlier not part of completed runs. Narrow results from fleet1,2,5 + clean3 + narrow4.",
+  "aborted_run": {
+    "D1": {
+      "kIOPS": 0.424,
+      "incDrop": 0.424,
+      "app_us": 2357.864,
+      "block_us": 2224.121,
+      "other_us": 133.743,
+      "max_batch_us": 2357.864,
+      "worst_batch_p99_us": 8903.624,
+      "peak_us": 13364.232,
+      "extra_ops": 0.0,
+      "extra_MB": 0.0,
+      "write_MB": 0.004,
+      "temp": 34.85,
+      "s1": 39.85,
+      "drop_ms": 0,
+      "ms": 4830.099,
+      "n": 2048.0
+    }
+  },
+  "str3_slow": {
+    "count": 10,
+    "duration_s": 18.007,
+    "delta_s": 15.677,
+    "nreq": 163840.0,
+    "extra_reads": 15.0
+  },
+  "str4_direct_slow": [
+    [
+      8.46,
+      30,
+      194,
+      1552,
+      0,
+      0,
+      0,
+      64,
+      64,
+      189,
+      11.21
+    ],
+    [
+      8.49,
+      30,
+      121,
+      968,
+      0,
+      0,
+      0,
+      64,
+      64,
+      121,
+      12.0
+    ],
+    [
+      8.52,
+      30,
+      161,
+      1288,
+      0,
+      0,
+      0,
+      64,
+      64,
+      159,
+      13.14
+    ],
+    [
+      8.55,
+      30,
+      163,
+      1304,
+      0,
+      0,
+      0,
+      64,
+      64,
+      162,
+      12.74
+    ],
+    [
+      8.58,
+      31,
+      159,
+      1272,
+      0,
+      0,
+      0,
+      64,
+      64,
+      153,
+      13.26
+    ],
+    [
+      8.61,
+      30,
+      116,
+      928,
+      0,
+      0,
+      0,
+      64,
+      64,
+      116,
+      12.59
+    ],
+    [
+      8.64,
+      31,
+      176,
+      1408,
+      0,
+      0,
+      0,
+      64,
+      64,
+      167,
+      12.12
+    ],
+    [
+      8.67,
+      31,
+      78,
+      624,
+      0,
+      0,
+      0,
+      64,
+      64,
+      79,
+      21.64
+    ],
+    [
+      8.7,
+      31,
+      668,
+      5344,
+      0,
+      0,
+      0,
+      64,
+      64,
+      666,
+      4.07
+    ],
+    [
+      13.23,
+      30,
+      318,
+      2544,
+      0,
+      0,
+      0,
+      64,
+      64,
+      313,
+      6.02
+    ],
+    [
+      13.26,
+      31,
+      392,
+      3136,
+      0,
+      0,
+      0,
+      64,
+      63,
+      387,
+      5.09
+    ],
+    [
+      13.29,
+      30,
+      288,
+      2304,
+      0,
+      0,
+      0,
+      63,
+      20,
+      286,
+      5.07
+    ],
+    [
+      13.32,
+      30,
+      161,
+      1288,
+      0,
+      0,
+      0,
+      20,
+      64,
+      160,
+      6.7
+    ],
+    [
+      13.35,
+      30,
+      387,
+      3096,
+      0,
+      0,
+      0,
+      64,
+      63,
+      387,
+      5.47
+    ]
+  ],
+  "queue_columns": [
+    "windows",
+    "kIOPS",
+    "read_inflight",
+    "read_ms",
+    "kIRQ/s",
+    "cpu_busy_percent"
+  ],
+  "user_dashboard": {
+    "benchId": "a2cf8b71-3786-48d2-887a-01c5264a2dcb",
+    "hostId": "strix4",
+    "status": "completed",
+    "startedAt": 1797429711744,
+    "completedAt": 1797429918113,
+    "config": {
+      "port": 18089,
+      "modelId": "dsv41-1214-loom",
+      "contextSizes": [
+        65536,
+        131072
+      ],
+      "contextLength": null
+    },
+    "progress": {
+      "currentContext": null,
+      "completedLevels": 2,
+      "totalLevels": 2,
+      "message": "Done"
+    },
+    "results": [
+      {
+        "targetTokens": 65536,
+        "promptTokens": 65550,
+        "promptChars": 279696,
+        "prefillTps": 1993.08,
+        "method": "ttft",
+        "cachedTokens": 0,
+        "samples": 2,
+        "samplesRequested": 2,
+        "lowConfidence": false,
+        "overheadMs": 241.05,
+        "ttftMs": 33129.87,
+        "ttftContentMs": 33129.87,
+        "completionTokens": 2,
+        "durationMs": 65884.68,
+        "model": "dsv41-1214-loom",
+        "error": null
+      },
+      {
+        "targetTokens": 131072,
+        "promptTokens": 131092,
+        "promptChars": 559570,
+        "prefillTps": 1922.32,
+        "method": "ttft",
+        "cachedTokens": 0,
+        "samples": 2,
+        "samplesRequested": 2,
+        "lowConfidence": false,
+        "overheadMs": 241.05,
+        "ttftMs": 68435.61,
+        "ttftContentMs": 68435.61,
+        "completionTokens": 2,
+        "durationMs": 136868.34,
+        "model": "dsv41-1214-loom",
+        "error": null
+      }
+    ],
+    "error": null,
+    "durationMs": 206369,
+    "owner": null
+  },
+  "root_diagnostics": "for h in strix3-client cylon_halo4_ai@192.168.88.240; do\n  ssh -t \"$h\" '\n    hostname\n    sudo -v || exit 1\n    sudo nvme smart-log /dev/nvme0\n    sudo nvme get-feature /dev/nvme0 -f 0x0c -l 256 -H\n    sudo nvme id-ctrl /dev/nvme0 | grep -Ei \"^(apsta|hctma|mntmt|mxtmt|wctemp|cctemp|ps )\"\n    sudo grubby --default-kernel\n    sudo cat /sys/kernel/tracing/events/nvme/{nvme_setup_cmd,nvme_complete_rq}/format\n  ' | tee \"nvme-$h.txt\"\ndone"
+}

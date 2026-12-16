@@ -1,0 +1,1011 @@
+{
+  "run": "engram-ready-20261216T110222Z",
+  "service": "http://192.168.88.240:18089",
+  "model": "dsv41-1214-loom",
+  "context_length": 524270,
+  "slots": 4,
+  "dspark": true,
+  "versions": {
+    "before": {
+      "kernels/experts.hip": "65cc54ed916a882aec21be2e99148c4adf2c0f600384642658f961e4d573619d",
+      "kernels/decode.hip": "4b0ccee067b16bc9ab23c763831aadf162a34cf4b77b877cfea2ffee79921946",
+      "host/zig/src/families/dsv41/hip_load.zig": "f3fe9277269a5cab907c921fc30947ff88edfa70b29c4481e80834d9f8fb5173",
+      "host/zig/src/families/dsv41/exl3_experts.zig": "164c4a8c27d8751732c89096a9a8bf3736db25e32f73e5d1ffc06c88c549d798",
+      "host/zig/src/families/dsv41/tri_aux.zig": "dd27a70ff96533c46828eed7514459253394c11dd7c6c6a7df7c6075f44af299",
+      "host/zig/src/families/dsv41/tri_hc.zig": "2a6fd76ad8fa063262b9de0ee076fa461c745d0d45ede890dd11009c7df27b3a",
+      "pair.sh": "bdeb7bab1bab4f02931d220f39f63fba972ee990214c3c91ddeec33e707100c7",
+      "serve-1214.conf": "b40e8c67d060b488a2effee8a7a96efbfa0c50289ed985696d9a010910b0202c",
+      "build/decode.hsaco": "362e3649414c4361947157801e7c55d941a146a94ed086104b984ed708d3da41",
+      "host/zig-out/native-hip/bin/tensorfold-native": "537a01db3202893afeb2eaf43a75d9cd3e9bfd68e2a9415be8c384733786e3aa",
+      "host/zig-out/native-hip/bin/tf-dsv41-lanes": "c03ec2afd725668f480f5e0cdae86bb2c76d9797e9647a1bd78912b0368e9f51",
+      "kernels/dense_f16.hip": "ccbe33d980907c7d16836eee1ee84e46d4cd34e000605e243973536061429242",
+      "host/zig/src/core/lane_host.zig": "1b45ce3d278218c92b39b4667a76d7aa1b3781a85bec60e4fe89ba32ece36cb3",
+      "host/zig/src/core/lanes/windows.zig": "946ffb07f7d4c88814a350bf6fd7d53fe98efb26504a5ac9b77c7a4f69106e82",
+      "host/zig/src/core/lanes/config.zig": "8b0d3336d32bffaba593ff95297241648636c7902bdc7f64a7eca08b53cf5bd7",
+      "host/zig/src/families/dsv41/lanes.zig": "1d113491da8b7ff454e91411fa3c87c66c43c50253fc4920f53d241b45aa92e9",
+      "host/zig/src/families/dsv41/model.zig": "4ac6b250228b91ae5fb28557f48669ee2e4c057e523d556d22e04bcaa02d0de2",
+      "host/zig/src/families/dsv41/weights.zig": "2dc0baf5c659b5ab7aa18e2ba84bad8a806b19e2b962e2aac6269ffc3212178b",
+      "host/zig/src/families/dsv41/prompt.zig": "814a2ca7c4623f5738ff8215f5ce554036ebb603c0daea547fe1b59d477fbad3",
+      "host/zig/src/families/dsv41/engram_io.zig": "2474064115dc33bd79de1551d6997e215bc448e15809705a71af087d820800f4",
+      "host/zig/src/families/dsv41/round.zig": "383150be32547b5278f6b6ba35e2f1ab14641c4a302bbc5356331e6526f797c0"
+    },
+    "deployed": {
+      "kernels/experts.hip": "65cc54ed916a882aec21be2e99148c4adf2c0f600384642658f961e4d573619d",
+      "kernels/decode.hip": "4b0ccee067b16bc9ab23c763831aadf162a34cf4b77b877cfea2ffee79921946",
+      "host/zig/src/families/dsv41/hip_load.zig": "f3fe9277269a5cab907c921fc30947ff88edfa70b29c4481e80834d9f8fb5173",
+      "host/zig/src/families/dsv41/exl3_experts.zig": "164c4a8c27d8751732c89096a9a8bf3736db25e32f73e5d1ffc06c88c549d798",
+      "host/zig/src/families/dsv41/tri_aux.zig": "dd27a70ff96533c46828eed7514459253394c11dd7c6c6a7df7c6075f44af299",
+      "host/zig/src/families/dsv41/tri_hc.zig": "2a6fd76ad8fa063262b9de0ee076fa461c745d0d45ede890dd11009c7df27b3a",
+      "pair.sh": "bdeb7bab1bab4f02931d220f39f63fba972ee990214c3c91ddeec33e707100c7",
+      "serve-1214.conf": "b40e8c67d060b488a2effee8a7a96efbfa0c50289ed985696d9a010910b0202c",
+      "build/decode.hsaco": "362e3649414c4361947157801e7c55d941a146a94ed086104b984ed708d3da41",
+      "host/zig-out/native-hip/bin/tensorfold-native": "98d2e46f5a53554935dbcab1d92503b89dae321559f72a0f986fc86e6aee2f1f",
+      "host/zig-out/native-hip/bin/tf-dsv41-lanes": "72722714500820771928ae657435737ef87e49761492b63509164a8a1299f318",
+      "kernels/dense_f16.hip": "ccbe33d980907c7d16836eee1ee84e46d4cd34e000605e243973536061429242",
+      "host/zig/src/core/lane_host.zig": "1b45ce3d278218c92b39b4667a76d7aa1b3781a85bec60e4fe89ba32ece36cb3",
+      "host/zig/src/core/lanes/windows.zig": "946ffb07f7d4c88814a350bf6fd7d53fe98efb26504a5ac9b77c7a4f69106e82",
+      "host/zig/src/core/lanes/config.zig": "8b0d3336d32bffaba593ff95297241648636c7902bdc7f64a7eca08b53cf5bd7",
+      "host/zig/src/families/dsv41/lanes.zig": "1d113491da8b7ff454e91411fa3c87c66c43c50253fc4920f53d241b45aa92e9",
+      "host/zig/src/families/dsv41/model.zig": "96cd9d9333c92964ed4ee366f134aeee52c5f2857152a04795a6b29c9243d13e",
+      "host/zig/src/families/dsv41/weights.zig": "2dc0baf5c659b5ab7aa18e2ba84bad8a806b19e2b962e2aac6269ffc3212178b",
+      "host/zig/src/families/dsv41/prompt.zig": "814a2ca7c4623f5738ff8215f5ce554036ebb603c0daea547fe1b59d477fbad3",
+      "host/zig/src/families/dsv41/engram_io.zig": "2474064115dc33bd79de1551d6997e215bc448e15809705a71af087d820800f4",
+      "host/zig/src/families/dsv41/round.zig": "383150be32547b5278f6b6ba35e2f1ab14641c4a302bbc5356331e6526f797c0"
+    }
+  },
+  "tests": 95,
+  "arms": {
+    "H": "private 192 readers rejected",
+    "J": "private previous build, 64 readers",
+    "P": "public previous build + one-off manual sendfile warm",
+    "K": "private new startup both scale layers, 64 readers",
+    "U": "deployed, after 32K pair"
+  },
+  "method": "8K shuffled inputs differ between arms. Each pair uses same words with different salts, 8233/8229 prompt tokens. Pooled rate = sum(tokens) / sum(engine prefill seconds). 32K fixtures identical to previous public run, cached=0. One 32K pair per build. No 64K retest. Startup not included.",
+  "short_prefill": {
+    "H": {
+      "pooled_tps": [
+        1055.4,
+        1886.87
+      ],
+      "read_MB_rank_1_0": [
+        2296.2,
+        1139.6
+      ]
+    },
+    "J": {
+      "pooled_tps": [
+        1408.9,
+        1894.21
+      ],
+      "read_MB_rank_1_0": [
+        2680.8,
+        1354.5
+      ]
+    },
+    "P": {
+      "pooled_tps": [
+        1587.54,
+        1981.6
+      ],
+      "read_MB_rank_1_0": [
+        1623.7,
+        797.8
+      ]
+    },
+    "K": {
+      "pooled_tps": [
+        1509.29,
+        1965.91
+      ],
+      "read_MB_rank_1_0": [
+        1634.4,
+        848.3
+      ]
+    },
+    "U": {
+      "pooled_tps": [
+        1513.35,
+        1975.99
+      ],
+      "read_MB_rank_1_0": [
+        1892.5,
+        450.2
+      ]
+    }
+  },
+  "previous_public_32k": [
+    {
+      "tokens": 32791,
+      "tps": 1185.850807223855,
+      "seconds": 27.651876442,
+      "ttft_ms": 27673.518280964345,
+      "matched": true
+    },
+    {
+      "tokens": 32787,
+      "tps": 2036.0358583336676,
+      "seconds": 16.103350963,
+      "ttft_ms": 16125.192934880033,
+      "matched": true
+    }
+  ],
+  "public": {
+    "dashboard32": [
+      [
+        32791,
+        19.8057,
+        1655.63,
+        [
+          11932
+        ]
+      ],
+      [
+        32787,
+        17.6387,
+        1858.81,
+        [
+          11932
+        ]
+      ]
+    ],
+    "warm": {
+      "Ncoding": [
+        40.59614763936461,
+        40.47095271164547,
+        40.58211193573472,
+        40.50393500665379
+      ],
+      "Nprose": [
+        40.5479508736502,
+        40.59436580001126,
+        40.643458050406004,
+        40.546123011582765
+      ],
+      "Dcoding": [
+        99.4736380369061,
+        92.90698881320951,
+        99.08617874792128,
+        99.08747519032714
+      ],
+      "Dprose": [
+        50.54516728059916,
+        56.36990108378555,
+        56.27897513422837,
+        53.83279706727217
+      ]
+    },
+    "warm_gate": {
+      "": {
+        "matched": 16,
+        "total": 16,
+        "tokens": 640,
+        "differences": []
+      }
+    }
+  },
+  "raw": {
+    "H": {
+      "pairs": [
+        {
+          "prompts": [
+            [
+              8233,
+              10.5259,
+              782.17,
+              [
+                11932
+              ]
+            ],
+            [
+              8229,
+              4.5747,
+              1798.81,
+              [
+                11932
+              ]
+            ]
+          ],
+          "counters": [
+            "strix3\n51850\n64850\nMemAvailable:   12113384 kB\nMlocked:              32 kB\nSwapFree:        7790676 kB\nsome avg10=2.84 avg60=7.05 avg300=2.60 total=8995981\nfull avg10=2.84 avg60=7.05 avg300=2.60 total=8995263\nworkingset_refault_file 1793067\npgsteal 1520284\nread_bytes: 108171632640\n{\"host\": \"strix3\", \"layer\": 1, \"weight\": [1470.0, 2.99, 902948, 587477], \"scale\": [1440.6, 93.79, 23300, 23300]}\n{\"host\": \"strix3\", \"layer\": 14, \"weight\": [1086.5, 2.21, 610244, 610244], \"scale\": [732.0, 47.65, 196313, 4455]}\nstrix4\n52850\n64850\nMemAvailable:   10875688 kB\nMlocked:              32 kB\nSwapFree:        7382168 kB\nsome avg10=13.14 avg60=15.78 avg300=5.03 total=16849149\nfull avg10=13.14 avg60=15.78 avg300=5.03 total=16846983\nworkingset_refault_file 1280051\npgsteal 1259686\nread_bytes: 109062221824\n{\"host\": \"strix4\", \"layer\": 1, \"weight\": [528.9, 1.08, 466557, 56108], \"scale\": [1398.4, 91.04, 33588, 33588]}\n{\"host\": \"strix4\", \"layer\": 14, \"weight\": [389.0, 0.79, 223873, 55722], \"scale\": [280.1, 18.23, 306638, 7138]}\n",
+            "strix3\n47850\n56850\nMemAvailable:   12027936 kB\nMlocked:              32 kB\nSwapFree:        7790676 kB\nsome avg10=25.27 avg60=14.84 avg300=4.69 total=15806194\nfull avg10=24.74 avg60=14.66 avg300=4.65 total=15698587\nworkingset_refault_file 1827203\npgsteal 1520284\nread_bytes: 109300219904\n{\"host\": \"strix3\", \"layer\": 1, \"weight\": [1873.1, 3.81, 889760, 576961], \"scale\": [1480.6, 96.39, 13523, 13523]}\n{\"host\": \"strix3\", \"layer\": 14, \"weight\": [1492.0, 3.04, 599514, 599514], \"scale\": [1010.4, 65.78, 128346, 2890]}\nstrix4\n47850\n53850\nMemAvailable:   10819892 kB\nMlocked:              32 kB\nSwapFree:        7382640 kB\nsome avg10=4.89 avg60=13.09 avg300=5.00 total=17622529\nfull avg10=4.62 avg60=13.01 avg300=4.98 total=17562375\nworkingset_refault_file 1284099\npgsteal 1270576\nread_bytes: 109827801088\n{\"host\": \"strix4\", \"layer\": 1, \"weight\": [681.1, 1.39, 452006, 49275], \"scale\": [1350.6, 87.93, 45273, 45273]}\n{\"host\": \"strix4\", \"layer\": 14, \"weight\": [540.7, 1.1, 211078, 48923], \"scale\": [621.0, 40.43, 223406, 3243]}\n"
+          ]
+        },
+        {
+          "prompts": [
+            [
+              8233,
+              5.0757,
+              1622.04,
+              [
+                11932
+              ]
+            ],
+            [
+              8229,
+              4.1477,
+              1983.98,
+              [
+                11932
+              ]
+            ]
+          ],
+          "counters": [
+            "strix3\n47850\n56850\nMemAvailable:   12022988 kB\nMlocked:              32 kB\nSwapFree:        7790676 kB\nsome avg10=25.27 avg60=14.84 avg300=4.69 total=15806194\nfull avg10=24.74 avg60=14.66 avg300=4.65 total=15698587\nworkingset_refault_file 1827203\npgsteal 1520284\nread_bytes: 109300219904\n{\"host\": \"strix3\", \"layer\": 1, \"weight\": [1873.1, 3.81, 889760, 576961], \"scale\": [1480.6, 96.39, 13523, 13523]}\n{\"host\": \"strix3\", \"layer\": 14, \"weight\": [1492.0, 3.04, 599514, 599514], \"scale\": [1010.4, 65.78, 128346, 2890]}\nstrix4\n47850\n53850\nMemAvailable:   10813336 kB\nMlocked:              32 kB\nSwapFree:        7382652 kB\nsome avg10=4.89 avg60=13.09 avg300=5.00 total=17622529\nfull avg10=4.62 avg60=13.01 avg300=4.98 total=17562375\nworkingset_refault_file 1284099\npgsteal 1270576\nread_bytes: 109827801088\n{\"host\": \"strix4\", \"layer\": 1, \"weight\": [681.1, 1.39, 452006, 49275], \"scale\": [1350.6, 87.93, 45273, 45273]}\n{\"host\": \"strix4\", \"layer\": 14, \"weight\": [540.7, 1.1, 211078, 48923], \"scale\": [621.0, 40.43, 223406, 3243]}\n",
+            "strix3\n47850\n67850\nMemAvailable:   12017884 kB\nMlocked:              32 kB\nSwapFree:        7790676 kB\nsome avg10=17.43 avg60=15.22 avg300=5.20 total=17938608\nfull avg10=17.01 avg60=14.99 avg300=5.14 total=17761672\nworkingset_refault_file 1856452\npgsteal 1520284\nread_bytes: 110467837952\n{\"host\": \"strix3\", \"layer\": 1, \"weight\": [2269.4, 4.62, 877712, 567379], \"scale\": [1512.7, 98.48, 5706, 5706]}\n{\"host\": \"strix3\", \"layer\": 14, \"weight\": [1891.6, 3.85, 589511, 589511], \"scale\": [1350.0, 87.89, 45421, 1031]}\nstrix4\n44850\n50850\nMemAvailable:   10818000 kB\nMlocked:              32 kB\nSwapFree:        7382764 kB\nsome avg10=3.87 avg60=11.75 avg300=4.98 total=18124516\nfull avg10=3.77 avg60=11.68 avg300=4.97 total=18031088\nworkingset_refault_file 1286494\npgsteal 1270576\nread_bytes: 110201786368\n{\"host\": \"strix4\", \"layer\": 1, \"weight\": [811.8, 1.65, 443055, 46737], \"scale\": [1354.3, 88.17, 44369, 44369]}\n{\"host\": \"strix4\", \"layer\": 14, \"weight\": [670.8, 1.36, 202853, 46337], \"scale\": [668.2, 43.5, 211877, 2509]}\n"
+          ]
+        }
+      ],
+      "benchmark": {
+        "values": {
+          "shortNcoding": [
+            36.604,
+            40.519,
+            40.555,
+            40.519
+          ],
+          "shortNprose": [
+            39.689,
+            39.906,
+            40.425,
+            39.838
+          ],
+          "shortDcoding": [
+            98.765,
+            92.0,
+            99.55,
+            99.503
+          ],
+          "shortDprose": [
+            49.214,
+            55.996,
+            46.831,
+            53.615
+          ],
+          "sampleNcoding": [
+            40.338
+          ],
+          "sampleNprose": [
+            40.169
+          ],
+          "sampleDcoding": [
+            103.447
+          ],
+          "sampleDprose": [
+            43.152
+          ],
+          "crossNcoding": [
+            39.22
+          ],
+          "crossNprose": [
+            39.249
+          ],
+          "concN3": [
+            57.911,
+            60.429
+          ],
+          "concN4": [
+            66.244,
+            64.478
+          ],
+          "concD3": [
+            64.78,
+            66.541
+          ],
+          "concD4": [
+            68.553,
+            59.927
+          ]
+        },
+        "parity": {
+          "short": {
+            "matched": 16,
+            "total": 16,
+            "tokens": 640,
+            "differences": []
+          },
+          "sample": {
+            "matched": 4,
+            "total": 4,
+            "tokens": 128,
+            "differences": []
+          },
+          "cross": {
+            "matched": 2,
+            "total": 2,
+            "tokens": 192,
+            "differences": []
+          },
+          "conc": {
+            "matched": 28,
+            "total": 28,
+            "tokens": 896,
+            "differences": []
+          }
+        },
+        "temps": {
+          "3": {
+            "from": 1797419408.6072447,
+            "through": 1797419565.1280396,
+            "peak": {
+              "cpu": 76.0,
+              "gpu": 77.0,
+              "nic": 95.0,
+              "ssd": 57.85
+            }
+          },
+          "4": {
+            "from": 1797419408.613462,
+            "through": 1797419565.1861746,
+            "peak": {
+              "cpu": 76.0,
+              "gpu": 75.0,
+              "nic": 93.0,
+              "ssd": 56.85
+            }
+          }
+        }
+      }
+    },
+    "J": {
+      "pairs": [
+        {
+          "prompts": [
+            [
+              8233,
+              6.1563,
+              1337.34,
+              [
+                11932
+              ]
+            ],
+            [
+              8229,
+              4.5355,
+              1814.35,
+              [
+                11932
+              ]
+            ]
+          ],
+          "counters": [
+            "strix3\n45850\n58850\nMemAvailable:   12278044 kB\nMlocked:              32 kB\nSwapFree:        7744872 kB\nsome avg10=1.35 avg60=6.79 avg300=2.56 total=9006070\nfull avg10=1.35 avg60=6.79 avg300=2.56 total=9004978\nworkingset_refault_file 1484319\npgsteal 1510466\nread_bytes: 107308253184\n{\"host\": \"strix3\", \"layer\": 1, \"weight\": [844.2, 1.72, 1233464, 28812], \"scale\": [1385.2, 90.18, 36826, 36826]}\n{\"host\": \"strix3\", \"layer\": 14, \"weight\": [850.0, 1.73, 852103, 29357], \"scale\": [605.3, 39.4, 227248, 11]}\nstrix4\n55850\n70850\nMemAvailable:   10936476 kB\nMlocked:              32 kB\nSwapFree:        7383660 kB\nsome avg10=9.46 avg60=10.34 avg300=3.29 total=11187916\nfull avg10=9.46 avg60=10.34 avg300=3.29 total=11187560\nworkingset_refault_file 1920\npgsteal 1153677\nread_bytes: 108889706496\n{\"host\": \"strix4\", \"layer\": 1, \"weight\": [339.5, 0.69, 462954, 32076], \"scale\": [1460.1, 95.05, 18547, 18547]}\n{\"host\": \"strix4\", \"layer\": 14, \"weight\": [343.1, 0.7, 264833, 35590], \"scale\": [253.4, 16.5, 313156, 10576]}\n",
+            "strix3\n44850\n60850\nMemAvailable:   12171908 kB\nMlocked:              32 kB\nSwapFree:        7744916 kB\nsome avg10=12.84 avg60=9.62 avg300=3.39 total=11856303\nfull avg10=12.33 avg60=9.45 avg300=3.35 total=11729778\nworkingset_refault_file 1514414\npgsteal 1510466\nread_bytes: 108634001408\n{\"host\": \"strix3\", \"layer\": 1, \"weight\": [1257.5, 2.56, 1215445, 28326], \"scale\": [1426.0, 92.84, 26857, 26857]}\n{\"host\": \"strix3\", \"layer\": 14, \"weight\": [1263.5, 2.57, 837019, 28841], \"scale\": [1018.4, 66.3, 126381, 9]}\nstrix4\n50850\n56850\nMemAvailable:   10835256 kB\nMlocked:              32 kB\nSwapFree:        7383968 kB\nsome avg10=6.20 avg60=9.78 avg300=3.47 total=12183384\nfull avg10=6.01 avg60=9.73 avg300=3.46 total=12125612\nworkingset_refault_file 2675\npgsteal 1164995\nread_bytes: 109823328256\n{\"host\": \"strix4\", \"layer\": 1, \"weight\": [507.2, 1.03, 444955, 27503], \"scale\": [1433.1, 93.3, 25118, 25118]}\n{\"host\": \"strix4\", \"layer\": 14, \"weight\": [508.0, 1.03, 248296, 32017], \"scale\": [822.3, 53.53, 174265, 1982]}\n"
+          ]
+        },
+        {
+          "prompts": [
+            [
+              8233,
+              5.5308,
+              1488.58,
+              [
+                11932
+              ]
+            ],
+            [
+              8229,
+              4.1531,
+              1981.41,
+              [
+                11932
+              ]
+            ]
+          ],
+          "counters": [
+            "strix3\n44850\n60850\nMemAvailable:   12159788 kB\nMlocked:              32 kB\nSwapFree:        7744916 kB\nsome avg10=12.84 avg60=9.62 avg300=3.39 total=11856303\nfull avg10=12.33 avg60=9.45 avg300=3.35 total=11729778\nworkingset_refault_file 1514414\npgsteal 1510466\nread_bytes: 108634001408\n{\"host\": \"strix3\", \"layer\": 1, \"weight\": [1257.5, 2.56, 1215445, 28326], \"scale\": [1426.0, 92.84, 26857, 26857]}\n{\"host\": \"strix3\", \"layer\": 14, \"weight\": [1263.5, 2.57, 837019, 28841], \"scale\": [1018.4, 66.3, 126381, 9]}\nstrix4\n50850\n56850\nMemAvailable:   10828064 kB\nMlocked:              32 kB\nSwapFree:        7384016 kB\nsome avg10=6.20 avg60=9.78 avg300=3.47 total=12183384\nfull avg10=6.01 avg60=9.73 avg300=3.46 total=12125612\nworkingset_refault_file 2675\npgsteal 1164995\nread_bytes: 109823328256\n{\"host\": \"strix4\", \"layer\": 1, \"weight\": [507.2, 1.03, 444955, 27503], \"scale\": [1433.1, 93.3, 25118, 25118]}\n{\"host\": \"strix4\", \"layer\": 14, \"weight\": [508.0, 1.03, 248296, 32017], \"scale\": [822.3, 53.53, 174265, 1982]}\n",
+            "strix3\n43850\n62850\nMemAvailable:   12156024 kB\nMlocked:              32 kB\nSwapFree:        7744964 kB\nsome avg10=13.67 avg60=10.97 avg300=3.96 total=14011816\nfull avg10=13.15 avg60=10.72 avg300=3.90 total=13801734\nworkingset_refault_file 1543779\npgsteal 1510466\nread_bytes: 109989076992\n{\"host\": \"strix3\", \"layer\": 1, \"weight\": [1661.4, 3.38, 1198662, 27884], \"scale\": [1469.8, 95.69, 16177, 16177]}\n{\"host\": \"strix3\", \"layer\": 14, \"weight\": [1667.5, 3.39, 823180, 28393], \"scale\": [1518.0, 98.82, 4416, 0]}\nstrix4\n48850\n56850\nMemAvailable:   10840360 kB\nMlocked:              32 kB\nSwapFree:        7384116 kB\nsome avg10=4.69 avg60=9.07 avg300=3.53 total=12722237\nfull avg10=4.44 avg60=8.96 avg300=3.51 total=12634075\nworkingset_refault_file 2815\npgsteal 1164995\nread_bytes: 110244212736\n{\"host\": \"strix4\", \"layer\": 1, \"weight\": [641.1, 1.3, 434538, 26118], \"scale\": [1441.2, 93.83, 23139, 23139]}\n{\"host\": \"strix4\", \"layer\": 14, \"weight\": [641.5, 1.31, 238762, 30473], \"scale\": [887.3, 57.77, 158379, 707]}\n"
+          ]
+        }
+      ],
+      "benchmark": {
+        "values": {
+          "shortNcoding": [
+            40.185,
+            40.605,
+            40.53,
+            40.587
+          ],
+          "shortNprose": [
+            39.574,
+            40.151,
+            40.277,
+            39.924
+          ],
+          "shortDcoding": [
+            97.369,
+            93.468,
+            63.604,
+            99.711
+          ],
+          "shortDprose": [
+            49.547,
+            55.424,
+            54.706,
+            53.856
+          ],
+          "sampleNcoding": [
+            40.256
+          ],
+          "sampleNprose": [
+            39.705
+          ],
+          "sampleDcoding": [
+            104.053
+          ],
+          "sampleDprose": [
+            43.791
+          ],
+          "crossNcoding": [
+            39.349
+          ],
+          "crossNprose": [
+            39.694
+          ],
+          "concN3": [
+            57.412,
+            61.061
+          ],
+          "concN4": [
+            66.374,
+            64.69
+          ],
+          "concD3": [
+            57.939,
+            67.649
+          ],
+          "concD4": [
+            68.568,
+            69.595
+          ]
+        },
+        "parity": {
+          "short": {
+            "matched": 16,
+            "total": 16,
+            "tokens": 640,
+            "differences": []
+          },
+          "sample": {
+            "matched": 4,
+            "total": 4,
+            "tokens": 128,
+            "differences": []
+          },
+          "cross": {
+            "matched": 2,
+            "total": 2,
+            "tokens": 192,
+            "differences": []
+          },
+          "conc": {
+            "matched": 28,
+            "total": 28,
+            "tokens": 896,
+            "differences": []
+          }
+        },
+        "temps": {
+          "3": {
+            "from": 1797419565.8132224,
+            "through": 1797419716.2816198,
+            "peak": {
+              "cpu": 76.875,
+              "gpu": 80.0,
+              "nic": 95.0,
+              "ssd": 57.85
+            }
+          },
+          "4": {
+            "from": 1797419565.8191323,
+            "through": 1797419716.214592,
+            "peak": {
+              "cpu": 77.375,
+              "gpu": 79.0,
+              "nic": 94.0,
+              "ssd": 57.85
+            }
+          }
+        }
+      }
+    },
+    "P": {
+      "pairs": [
+        {
+          "prompts": [
+            [
+              8233,
+              5.2146,
+              1578.84,
+              [
+                11932
+              ]
+            ],
+            [
+              8229,
+              4.1622,
+              1977.07,
+              [
+                11932
+              ]
+            ]
+          ],
+          "counters": [
+            "strix3\n46850\n54850\nMemAvailable:   12206788 kB\nMlocked:              32 kB\nSwapFree:        7743812 kB\nsome avg10=0.34 avg60=5.58 avg300=2.68 total=10065663\nfull avg10=0.34 avg60=5.58 avg300=2.68 total=10064927\nworkingset_refault_file 1487765\npgsteal 1441181\nread_bytes: 106811789312\n{\"host\": \"strix3\", \"layer\": 1, \"weight\": [1014.7, 2.06, 1356602, 605615], \"scale\": [1536.0, 100.0, 0, 0]}\n{\"host\": \"strix3\", \"layer\": 14, \"weight\": [1030.7, 2.1, 978704, 601990], \"scale\": [1536.1, 100.0, 0, 0]}\nstrix4\n57850\n80850\nMemAvailable:   10931108 kB\nMlocked:              32 kB\nSwapFree:        7385004 kB\nsome avg10=6.52 avg60=21.03 avg300=8.38 total=29755349\nfull avg10=6.52 avg60=21.03 avg300=8.38 total=29747897\nworkingset_refault_file 3104\npgsteal 531587\nread_bytes: 107931774976\n{\"host\": \"strix4\", \"layer\": 1, \"weight\": [580.8, 1.18, 449482, 35297], \"scale\": [1502.1, 97.79, 8278, 8278]}\n{\"host\": \"strix4\", \"layer\": 14, \"weight\": [588.8, 1.2, 251691, 40232], \"scale\": [1527.9, 99.47, 2003, 2003]}\n",
+            "strix3\n45850\n55850\nMemAvailable:   12095024 kB\nMlocked:              32 kB\nSwapFree:        7743840 kB\nsome avg10=9.41 avg60=7.40 avg300=3.19 total=11907933\nfull avg10=9.09 avg60=7.31 avg300=3.17 total=11833496\nworkingset_refault_file 1505907\npgsteal 1441181\nread_bytes: 107633426432\n{\"host\": \"strix3\", \"layer\": 1, \"weight\": [1424.3, 2.9, 1336909, 595310], \"scale\": [1536.0, 100.0, 0, 0]}\n{\"host\": \"strix3\", \"layer\": 14, \"weight\": [1439.6, 2.93, 962248, 591975], \"scale\": [1536.1, 100.0, 0, 0]}\nstrix4\n54850\n63850\nMemAvailable:   10851868 kB\nMlocked:              32 kB\nSwapFree:        7385040 kB\nsome avg10=5.50 avg60=18.82 avg300=8.33 total=30469746\nfull avg10=5.05 avg60=18.70 avg300=8.30 total=30418396\nworkingset_refault_file 4470\npgsteal 547264\nread_bytes: 108447670272\n{\"host\": \"strix4\", \"layer\": 1, \"weight\": [733.0, 1.49, 433774, 28236], \"scale\": [1521.5, 99.06, 3545, 3545]}\n{\"host\": \"strix4\", \"layer\": 14, \"weight\": [743.4, 1.51, 236100, 32224], \"scale\": [1533.7, 99.85, 580, 580]}\n"
+          ]
+        },
+        {
+          "prompts": [
+            [
+              8233,
+              5.1574,
+              1596.36,
+              [
+                11932
+              ]
+            ],
+            [
+              8229,
+              4.1432,
+              1986.14,
+              [
+                11932
+              ]
+            ]
+          ],
+          "counters": [
+            "strix3\n45850\n55850\nMemAvailable:   12089876 kB\nMlocked:              32 kB\nSwapFree:        7743844 kB\nsome avg10=7.71 avg60=7.16 avg300=3.17 total=11907933\nfull avg10=7.44 avg60=7.07 avg300=3.15 total=11833496\nworkingset_refault_file 1505907\npgsteal 1441181\nread_bytes: 107633426432\n{\"host\": \"strix3\", \"layer\": 1, \"weight\": [1424.3, 2.9, 1336909, 595310], \"scale\": [1536.0, 100.0, 0, 0]}\n{\"host\": \"strix3\", \"layer\": 14, \"weight\": [1439.6, 2.93, 962248, 591975], \"scale\": [1536.1, 100.0, 0, 0]}\nstrix4\n54850\n63850\nMemAvailable:   10854636 kB\nMlocked:              32 kB\nSwapFree:        7385040 kB\nsome avg10=5.50 avg60=18.82 avg300=8.33 total=30469746\nfull avg10=5.05 avg60=18.70 avg300=8.30 total=30418396\nworkingset_refault_file 4470\npgsteal 547264\nread_bytes: 108447670272\n{\"host\": \"strix4\", \"layer\": 1, \"weight\": [733.0, 1.49, 433774, 28236], \"scale\": [1521.5, 99.06, 3545, 3545]}\n{\"host\": \"strix4\", \"layer\": 14, \"weight\": [743.4, 1.51, 236100, 32224], \"scale\": [1533.7, 99.85, 580, 580]}\n",
+            "strix3\n42850\n49850\nMemAvailable:   12121584 kB\nMlocked:              32 kB\nSwapFree:        7743924 kB\nsome avg10=11.36 avg60=8.65 avg300=3.65 total=13719309\nfull avg10=10.88 avg60=8.46 avg300=3.60 total=13558863\nworkingset_refault_file 1523505\npgsteal 1441181\nread_bytes: 108435456000\n{\"host\": \"strix3\", \"layer\": 1, \"weight\": [1825.5, 3.71, 1318150, 585503], \"scale\": [1536.0, 100.0, 0, 0]}\n{\"host\": \"strix3\", \"layer\": 14, \"weight\": [1840.4, 3.74, 946342, 582201], \"scale\": [1536.1, 100.0, 0, 0]}\nstrix4\n55850\n64850\nMemAvailable:   10903316 kB\nMlocked:              32 kB\nSwapFree:        7385072 kB\nsome avg10=13.01 avg60=19.03 avg300=8.82 total=33000430\nfull avg10=12.69 avg60=18.88 avg300=8.78 total=32905668\nworkingset_refault_file 5815\npgsteal 547264\nread_bytes: 108729622528\n{\"host\": \"strix4\", \"layer\": 1, \"weight\": [859.0, 1.75, 423859, 26062], \"scale\": [1526.7, 99.39, 2285, 2285]}\n{\"host\": \"strix4\", \"layer\": 14, \"weight\": [869.1, 1.77, 226941, 30030], \"scale\": [1534.8, 99.92, 298, 298]}\n"
+          ]
+        }
+      ],
+      "benchmark": {
+        "values": {
+          "shortNcoding": [
+            39.369,
+            40.476,
+            40.526,
+            40.47
+          ],
+          "shortNprose": [
+            34.449,
+            36.852,
+            40.475,
+            40.047
+          ],
+          "shortDcoding": [
+            98.066,
+            92.277,
+            99.464,
+            99.592
+          ],
+          "shortDprose": [
+            49.269,
+            55.745,
+            56.118,
+            52.85
+          ],
+          "sampleNcoding": [
+            40.327
+          ],
+          "sampleNprose": [
+            40.032
+          ],
+          "sampleDcoding": [
+            103.684
+          ],
+          "sampleDprose": [
+            42.73
+          ],
+          "crossNcoding": [
+            39.524
+          ],
+          "crossNprose": [
+            39.408
+          ],
+          "concN3": [
+            58.27,
+            60.371
+          ],
+          "concN4": [
+            65.043,
+            64.321
+          ],
+          "concD3": [
+            64.165,
+            66.847
+          ],
+          "concD4": [
+            69.13,
+            71.162
+          ]
+        },
+        "parity": {
+          "short": {
+            "matched": 16,
+            "total": 16,
+            "tokens": 640,
+            "differences": []
+          },
+          "sample": {
+            "matched": 4,
+            "total": 4,
+            "tokens": 128,
+            "differences": []
+          },
+          "cross": {
+            "matched": 2,
+            "total": 2,
+            "tokens": 192,
+            "differences": []
+          },
+          "conc": {
+            "matched": 28,
+            "total": 28,
+            "tokens": 896,
+            "differences": []
+          }
+        },
+        "temps": {
+          "3": {
+            "from": 1797419827.3507717,
+            "through": 1797419911.589519,
+            "peak": {
+              "cpu": 77.375,
+              "gpu": 79.0,
+              "nic": 96.0,
+              "ssd": 47.85
+            }
+          },
+          "4": {
+            "from": 1797419827.3724365,
+            "through": 1797419911.654575,
+            "peak": {
+              "cpu": 78.0,
+              "gpu": 80.0,
+              "nic": 96.0,
+              "ssd": 57.85
+            }
+          }
+        }
+      }
+    },
+    "K": {
+      "pairs": [
+        {
+          "prompts": [
+            [
+              8233,
+              5.2406,
+              1571.01,
+              [
+                11932
+              ]
+            ],
+            [
+              8229,
+              4.2174,
+              1951.22,
+              [
+                11932
+              ]
+            ]
+          ],
+          "counters": [
+            "strix3\n37850\n42850\nMemAvailable:   12204688 kB\nMlocked:              32 kB\nSwapFree:        7712964 kB\nsome avg10=0.19 avg60=3.58 avg300=2.37 total=9714456\nfull avg10=0.19 avg60=3.58 avg300=2.37 total=9714387\nworkingset_refault_file 1518912\npgsteal 1255242\nread_bytes: 109273313280\n{\"host\": \"strix3\", \"layer\": 1, \"weight\": [843.8, 1.72, 1516019, 510944], \"scale\": [1536.0, 100.0, 0, 0]}\n{\"host\": \"strix3\", \"layer\": 14, \"weight\": [795.7, 1.62, 1174790, 531622], \"scale\": [1536.1, 100.0, 0, 0]}\nstrix4\n56850\n61850\nMemAvailable:   10800448 kB\nMlocked:              32 kB\nSwapFree:        7376464 kB\nsome avg10=1.42 avg60=16.31 avg300=8.26 total=31331483\nfull avg10=1.42 avg60=16.31 avg300=8.26 total=31329452\nworkingset_refault_file 712\npgsteal 579334\nread_bytes: 107009318912\n{\"host\": \"strix4\", \"layer\": 1, \"weight\": [296.1, 0.6, 561303, 16316], \"scale\": [1535.9, 99.99, 21, 0]}\n{\"host\": \"strix4\", \"layer\": 14, \"weight\": [297.1, 0.6, 366597, 22923], \"scale\": [1525.6, 99.32, 2552, 0]}\n",
+            "strix3\n36850\n47850\nMemAvailable:   12131984 kB\nMlocked:              32 kB\nSwapFree:        7713008 kB\nsome avg10=8.71 avg60=5.51 avg300=2.85 total=11467003\nfull avg10=8.49 avg60=5.45 avg300=2.83 total=11392973\nworkingset_refault_file 1535367\npgsteal 1255242\nread_bytes: 110098771968\n{\"host\": \"strix3\", \"layer\": 1, \"weight\": [1256.2, 2.56, 1493652, 502846], \"scale\": [1536.0, 100.0, 0, 0]}\n{\"host\": \"strix3\", \"layer\": 14, \"weight\": [1206.8, 2.46, 1155108, 523272], \"scale\": [1536.1, 100.0, 0, 0]}\nstrix4\n50850\n55850\nMemAvailable:   10813372 kB\nMlocked:              32 kB\nSwapFree:        7376168 kB\nsome avg10=4.80 avg60=15.25 avg300=8.32 total=32365567\nfull avg10=4.54 avg60=15.16 avg300=8.30 total=32310534\nworkingset_refault_file 9933\npgsteal 588009\nread_bytes: 107562663936\n{\"host\": \"strix4\", \"layer\": 1, \"weight\": [522.6, 1.06, 526071, 2906], \"scale\": [1530.8, 99.66, 1266, 1266]}\n{\"host\": \"strix4\", \"layer\": 14, \"weight\": [523.6, 1.07, 331965, 4506], \"scale\": [1532.2, 99.75, 937, 123]}\n"
+          ]
+        },
+        {
+          "prompts": [
+            [
+              8233,
+              5.6692,
+              1452.24,
+              [
+                11932
+              ]
+            ],
+            [
+              8229,
+              4.1543,
+              1980.86,
+              [
+                11932
+              ]
+            ]
+          ],
+          "counters": [
+            "strix3\n36850\n47850\nMemAvailable:   12137420 kB\nMlocked:              32 kB\nSwapFree:        7713008 kB\nsome avg10=7.13 avg60=5.33 avg300=2.83 total=11467003\nfull avg10=6.95 avg60=5.27 avg300=2.81 total=11392973\nworkingset_refault_file 1535367\npgsteal 1255242\nread_bytes: 110098771968\n{\"host\": \"strix3\", \"layer\": 1, \"weight\": [1256.2, 2.56, 1493652, 502846], \"scale\": [1536.0, 100.0, 0, 0]}\n{\"host\": \"strix3\", \"layer\": 14, \"weight\": [1206.8, 2.46, 1155108, 523272], \"scale\": [1536.1, 100.0, 0, 0]}\nstrix4\n50850\n55850\nMemAvailable:   10791512 kB\nMlocked:              32 kB\nSwapFree:        7376168 kB\nsome avg10=4.80 avg60=15.25 avg300=8.32 total=32365567\nfull avg10=4.54 avg60=15.16 avg300=8.30 total=32310534\nworkingset_refault_file 9933\npgsteal 588009\nread_bytes: 107562663936\n{\"host\": \"strix4\", \"layer\": 1, \"weight\": [522.6, 1.06, 526071, 2906], \"scale\": [1530.8, 99.66, 1266, 1255]}\n{\"host\": \"strix4\", \"layer\": 14, \"weight\": [523.6, 1.07, 331965, 4506], \"scale\": [1532.2, 99.75, 937, 0]}\n",
+            "strix3\n36850\n43850\nMemAvailable:   12136152 kB\nMlocked:              32 kB\nSwapFree:        7713976 kB\nsome avg10=13.05 avg60=7.59 avg300=3.43 total=13579169\nfull avg10=12.71 avg60=7.45 avg300=3.39 total=13435855\nworkingset_refault_file 1551549\npgsteal 1255242\nread_bytes: 110907670528\n{\"host\": \"strix3\", \"layer\": 1, \"weight\": [1660.5, 3.38, 1472400, 494889], \"scale\": [1536.0, 100.0, 0, 0]}\n{\"host\": \"strix3\", \"layer\": 14, \"weight\": [1611.4, 3.28, 1136245, 515051], \"scale\": [1536.1, 100.0, 0, 0]}\nstrix4\n49850\n55850\nMemAvailable:   10820132 kB\nMlocked:              32 kB\nSwapFree:        7376228 kB\nsome avg10=3.73 avg60=13.27 avg300=8.16 total=32914711\nfull avg10=3.49 avg60=13.14 avg300=8.13 total=32828762\nworkingset_refault_file 10512\npgsteal 588009\nread_bytes: 107857666048\n{\"host\": \"strix4\", \"layer\": 1, \"weight\": [664.2, 1.35, 510932, 2857], \"scale\": [1533.2, 99.82, 679, 676]}\n{\"host\": \"strix4\", \"layer\": 14, \"weight\": [665.0, 1.35, 317734, 4392], \"scale\": [1534.1, 99.87, 477, 0]}\n"
+          ]
+        }
+      ],
+      "benchmark": {
+        "values": {
+          "shortNcoding": [
+            40.114,
+            40.6,
+            40.575,
+            40.584
+          ],
+          "shortNprose": [
+            40.03,
+            40.051,
+            40.215,
+            40.043
+          ],
+          "shortDcoding": [
+            97.6,
+            92.38,
+            99.445,
+            98.746
+          ],
+          "shortDprose": [
+            49.375,
+            55.457,
+            56.142,
+            53.697
+          ],
+          "sampleNcoding": [
+            40.364
+          ],
+          "sampleNprose": [
+            39.755
+          ],
+          "sampleDcoding": [
+            103.328
+          ],
+          "sampleDprose": [
+            43.021
+          ],
+          "crossNcoding": [
+            39.177
+          ],
+          "crossNprose": [
+            39.02
+          ],
+          "concN3": [
+            57.229,
+            59.863
+          ],
+          "concN4": [
+            66.344,
+            66.34
+          ],
+          "concD3": [
+            63.133,
+            67.396
+          ],
+          "concD4": [
+            70.318,
+            69.2
+          ]
+        },
+        "parity": {
+          "short": {
+            "matched": 16,
+            "total": 16,
+            "tokens": 640,
+            "differences": []
+          },
+          "sample": {
+            "matched": 4,
+            "total": 4,
+            "tokens": 128,
+            "differences": []
+          },
+          "cross": {
+            "matched": 2,
+            "total": 2,
+            "tokens": 192,
+            "differences": []
+          },
+          "conc": {
+            "matched": 28,
+            "total": 28,
+            "tokens": 896,
+            "differences": []
+          }
+        },
+        "temps": {
+          "3": {
+            "from": 1797420045.6168935,
+            "through": 1797420246.400643,
+            "peak": {
+              "cpu": 77.875,
+              "gpu": 76.0,
+              "nic": 97.0,
+              "ssd": 56.85
+            }
+          },
+          "4": {
+            "from": 1797420045.6232576,
+            "through": 1797420246.5044546,
+            "peak": {
+              "cpu": 77.75,
+              "gpu": 78.0,
+              "nic": 96.0,
+              "ssd": 65.85
+            }
+          }
+        }
+      }
+    },
+    "U": {
+      "pairs": [
+        {
+          "prompts": [
+            [
+              8233,
+              5.2293,
+              1574.41,
+              [
+                11932
+              ]
+            ],
+            [
+              8229,
+              4.1622,
+              1977.09,
+              [
+                11932
+              ]
+            ]
+          ],
+          "counters": [
+            "strix3\n42850\n50850\nMemAvailable:   12160036 kB\nMlocked:              32 kB\nSwapFree:        7684592 kB\nsome avg10=13.27 avg60=17.47 avg300=7.16 total=26304019\nfull avg10=12.59 avg60=16.94 avg300=7.02 total=25795046\nworkingset_refault_file 2103272\npgsteal 1466568\nread_bytes: 110456340480\n{\"host\": \"strix3\", \"layer\": 1, \"weight\": [2877.9, 5.85, 1191794, 247602], \"scale\": [1500.9, 97.71, 8583, 8572]}\n{\"host\": \"strix3\", \"layer\": 14, \"weight\": [2894.2, 5.89, 839271, 236976], \"scale\": [1515.3, 98.65, 5068, 5065]}\nstrix4\n42850\n47850\nMemAvailable:   10696088 kB\nMlocked:              32 kB\nSwapFree:        7374264 kB\nsome avg10=1.14 avg60=11.80 avg300=6.10 total=23319486\nfull avg10=1.07 avg60=11.67 avg300=6.06 total=23187282\nworkingset_refault_file 578819\npgsteal 532455\nread_bytes: 107992199168\n{\"host\": \"strix4\", \"layer\": 1, \"weight\": [962.7, 1.96, 448753, 5389], \"scale\": [1535.7, 99.98, 79, 0]}\n{\"host\": \"strix4\", \"layer\": 14, \"weight\": [962.2, 1.96, 257370, 8510], \"scale\": [1533.8, 99.85, 553, 0]}\n",
+            "strix3\n40850\n47850\nMemAvailable:   12149492 kB\nMlocked:              32 kB\nSwapFree:        7678048 kB\nsome avg10=12.77 avg60=17.13 avg300=7.52 total=28283894\nfull avg10=12.12 avg60=16.55 avg300=7.35 total=27672693\nworkingset_refault_file 2121125\npgsteal 1504973\nread_bytes: 111356698624\n{\"host\": \"strix3\", \"layer\": 1, \"weight\": [2929.2, 5.96, 1255752, 323633], \"scale\": [1501.5, 97.75, 8439, 8438]}\n{\"host\": \"strix3\", \"layer\": 14, \"weight\": [2946.1, 5.99, 905595, 313041], \"scale\": [1508.7, 98.22, 6674, 6674]}\nstrix4\n40850\n46850\nMemAvailable:   10697016 kB\nMlocked:              32 kB\nSwapFree:        7374276 kB\nsome avg10=2.05 avg60=10.51 avg300=6.02 total=23687113\nfull avg10=1.84 avg60=10.34 avg300=5.96 total=23530266\nworkingset_refault_file 578819\npgsteal 532455\nread_bytes: 108221865984\n{\"host\": \"strix4\", \"layer\": 1, \"weight\": [1076.0, 2.19, 439485, 5252], \"scale\": [1535.8, 99.99, 51, 0]}\n{\"host\": \"strix4\", \"layer\": 14, \"weight\": [1075.8, 2.19, 248584, 8238], \"scale\": [1534.0, 99.87, 499, 0]}\n"
+          ]
+        },
+        {
+          "prompts": [
+            [
+              8233,
+              5.6512,
+              1456.86,
+              [
+                11932
+              ]
+            ],
+            [
+              8229,
+              4.1668,
+              1974.9,
+              [
+                11932
+              ]
+            ]
+          ],
+          "counters": [
+            "strix3\n40850\n47850\nMemAvailable:   12146556 kB\nMlocked:              32 kB\nSwapFree:        7678048 kB\nsome avg10=12.77 avg60=17.13 avg300=7.52 total=28283894\nfull avg10=12.12 avg60=16.55 avg300=7.35 total=27672693\nworkingset_refault_file 2121125\npgsteal 1504973\nread_bytes: 111356698624\n{\"host\": \"strix3\", \"layer\": 1, \"weight\": [2929.2, 5.96, 1255752, 323633], \"scale\": [1501.5, 97.75, 8439, 8391]}\n{\"host\": \"strix3\", \"layer\": 14, \"weight\": [2946.1, 5.99, 905595, 313041], \"scale\": [1508.7, 98.22, 6674, 6596]}\nstrix4\n40850\n46850\nMemAvailable:   10696764 kB\nMlocked:              32 kB\nSwapFree:        7374276 kB\nsome avg10=1.67 avg60=10.17 avg300=5.98 total=23687113\nfull avg10=1.50 avg60=10.00 avg300=5.92 total=23530266\nworkingset_refault_file 578819\npgsteal 532455\nread_bytes: 108221865984\n{\"host\": \"strix4\", \"layer\": 1, \"weight\": [1076.0, 2.19, 439485, 5252], \"scale\": [1535.8, 99.99, 51, 0]}\n{\"host\": \"strix4\", \"layer\": 14, \"weight\": [1075.8, 2.19, 248584, 8238], \"scale\": [1534.0, 99.87, 499, 0]}\n",
+            "strix3\n39850\n48850\nMemAvailable:   12143200 kB\nMlocked:              32 kB\nSwapFree:        7672680 kB\nsome avg10=16.18 avg60=17.71 avg300=7.99 total=30484106\nfull avg10=15.50 avg60=17.10 avg300=7.79 total=29771594\nworkingset_refault_file 2168904\npgsteal 1621289\nread_bytes: 112348856320\n{\"host\": \"strix3\", \"layer\": 1, \"weight\": [3113.2, 6.33, 1286539, 366207], \"scale\": [1403.6, 91.38, 32333, 32324]}\n{\"host\": \"strix3\", \"layer\": 14, \"weight\": [3121.4, 6.35, 940951, 357982], \"scale\": [1408.3, 91.68, 31205, 31169]}\nstrix4\n37850\n43850\nMemAvailable:   10680740 kB\nMlocked:              32 kB\nSwapFree:        7374316 kB\nsome avg10=2.07 avg60=9.10 avg300=5.89 total=24060097\nfull avg10=2.01 avg60=8.96 avg300=5.84 total=23877395\nworkingset_refault_file 578819\npgsteal 532455\nread_bytes: 108442370048\n{\"host\": \"strix4\", \"layer\": 1, \"weight\": [1185.9, 2.41, 430624, 5115], \"scale\": [1535.9, 99.99, 35, 0]}\n{\"host\": \"strix4\", \"layer\": 14, \"weight\": [1185.5, 2.41, 240256, 8034], \"scale\": [1534.1, 99.87, 478, 0]}\n"
+          ]
+        }
+      ],
+      "benchmark": {
+        "values": {
+          "shortNcoding": [
+            40.241,
+            40.582,
+            40.487,
+            40.597
+          ],
+          "shortNprose": [
+            40.081,
+            40.142,
+            40.397,
+            40.255
+          ],
+          "shortDcoding": [
+            97.362,
+            92.386,
+            98.675,
+            99.044
+          ],
+          "shortDprose": [
+            40.774,
+            54.986,
+            55.83,
+            53.949
+          ],
+          "sampleNcoding": [
+            40.334
+          ],
+          "sampleNprose": [
+            39.664
+          ],
+          "sampleDcoding": [
+            103.368
+          ],
+          "sampleDprose": [
+            43.37
+          ],
+          "crossNcoding": [
+            39.443
+          ],
+          "crossNprose": [
+            39.561
+          ],
+          "concN3": [
+            57.681,
+            60.543
+          ],
+          "concN4": [
+            64.329,
+            65.034
+          ],
+          "concD3": [
+            63.452,
+            67.284
+          ],
+          "concD4": [
+            68.455,
+            68.955
+          ]
+        },
+        "parity": {
+          "short": {
+            "matched": 16,
+            "total": 16,
+            "tokens": 640,
+            "differences": []
+          },
+          "sample": {
+            "matched": 4,
+            "total": 4,
+            "tokens": 128,
+            "differences": []
+          },
+          "cross": {
+            "matched": 2,
+            "total": 2,
+            "tokens": 192,
+            "differences": []
+          },
+          "conc": {
+            "matched": 28,
+            "total": 28,
+            "tokens": 896,
+            "differences": []
+          }
+        },
+        "temps": {
+          "3": {
+            "from": 1797420263.8226488,
+            "through": 1797420478.489133,
+            "peak": {
+              "cpu": 79.75,
+              "gpu": 83.0,
+              "nic": 96.0,
+              "ssd": 61.85
+            }
+          },
+          "4": {
+            "from": 1797420263.8330865,
+            "through": 1797420478.6567447,
+            "peak": {
+              "cpu": 79.75,
+              "gpu": 81.0,
+              "nic": 97.0,
+              "ssd": 60.85
+            }
+          }
+        }
+      }
+    }
+  },
+  "production_rdma": {
+    "strix3": {
+      "retry": 2,
+      "timeout": 0
+    },
+    "strix4": {
+      "retry": 4,
+      "timeout": 0
+    },
+    "startup_gather_wait_ms": 3682
+  },
+  "rollback": "build/engram-ready-20261216T110222Z/old"
+}

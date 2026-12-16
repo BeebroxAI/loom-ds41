@@ -1,0 +1,101 @@
+{
+  "production_changed": false,
+  "status": "Offline Strix1 candidate; not model-qualified or deployed. Stable public service kept running.",
+  "boot_evidence": {
+    "strix3": {
+      "smu_timeouts_CET": [
+        "12-12 00:26:32",
+        "12-15 04:05:34",
+        "12-15 13:28:53",
+        "12-15 23:30:09"
+      ],
+      "watchdog_release_confirmed_CET": [
+        "12-15 04:09:31",
+        "12-15 23:34:15"
+      ],
+      "kernel": "7.3.4-300.fc45",
+      "dmub": "0x09005700",
+      "amd_gpu_firmware": "20261019",
+      "attached_hdmi": true
+    },
+    "strix4": {
+      "kernel": "7.3.8-300.fc45",
+      "dmub": "0x09005a00",
+      "amd_gpu_firmware": "20261124",
+      "attached_hdmi": false
+    },
+    "same_bios": "1.06",
+    "same_smu": "100.6.0",
+    "cause": "Unresolved; Strix3 SMU no-response pattern predates the 1214 trial. Stale API ports 8731/8734 are insufficient to cause a watchdog reset without GPU evidence."
+  },
+  "qualification": {
+    "target": "TP2 posted inline mHC only, 5120 hidden, no change to row 1, prompt, 9-12 or aligned 16 dispatch",
+    "hardware": "Strix1 gfx1151. Not TP2 end-to-end.",
+    "timing": "Median 19 triplets of captured HIP graphs; each graph streams 40 weight matrices through posted mix and finish; output equality outside timing. Existing deployed kit.",
+    "gpu_bitwise_inputs_per_width": 40,
+    "gpu_comparisons_passed": 280,
+    "zig_hip_tests": 48,
+    "scheduler_tests": 19,
+    "formatter": "two pre-existing alignment hunks; baseline and candidate formatter diff content hashes match",
+    "measurements": {
+      "3": {
+        "control_us": 18.4719,
+        "candidate_us": 17.9652,
+        "control_after_us": 18.5217,
+        "time_saved_percent_vs_faster_control": 2.74349,
+        "old_rb": 3,
+        "new_rb": 2
+      },
+      "5": {
+        "control_us": 19.4708,
+        "candidate_us": 18.8068,
+        "control_after_us": 19.4733,
+        "time_saved_percent_vs_faster_control": 3.40998,
+        "old_rb": 3,
+        "new_rb": 2
+      },
+      "7": {
+        "control_us": 20.9681,
+        "candidate_us": 20.2807,
+        "control_after_us": 21.1032,
+        "time_saved_percent_vs_faster_control": 3.27855,
+        "old_rb": 4,
+        "new_rb": 2
+      },
+      "8": {
+        "control_us": 21.032,
+        "candidate_us": 20.3252,
+        "control_after_us": 21.1509,
+        "time_saved_percent_vs_faster_control": 3.36036,
+        "old_rb": 4,
+        "new_rb": 2
+      },
+      "13": {
+        "control_us": 31.1563,
+        "candidate_us": 23.6655,
+        "control_after_us": 31.4523,
+        "time_saved_percent_vs_faster_control": 24.0427,
+        "old_rb": 8,
+        "new_rb": 2
+      },
+      "14": {
+        "control_us": 31.0078,
+        "candidate_us": 24.8832,
+        "control_after_us": 31.2641,
+        "time_saved_percent_vs_faster_control": 19.7518,
+        "old_rb": 8,
+        "new_rb": 2
+      },
+      "15": {
+        "control_us": 30.646,
+        "candidate_us": 24.3264,
+        "control_after_us": 30.9884,
+        "time_saved_percent_vs_faster_control": 20.6213,
+        "old_rb": 8,
+        "new_rb": 2
+      }
+    },
+    "base_sha256": "2a6fd76ad8fa063262b9de0ee076fa461c745d0d45ede890dd11009c7df27b3a",
+    "candidate_sha256": "5cdf4e6f0cfbf0c94e470dbd2e9e5d733fe7f796c8de74007b7e205201ec359f"
+  }
+}

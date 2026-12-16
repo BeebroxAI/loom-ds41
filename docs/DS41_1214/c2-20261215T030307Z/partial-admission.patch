@@ -1,0 +1,52 @@
+--- a/host/zig/src/families/dsv41/lanes.zig
++++ b/host/zig/src/families/dsv41/lanes.zig
+@@ -833,8 +833,35 @@
+     away: bool = false, // a cut-in ran since its last chunk: rank 1 hears fill_resume before its next
+     gone: bool = false, // released while a cut-in read: it ends when that pass does
+     spans: []Span = &.{}, // its image spans past the resume (gpa's; closeFill frees them), set again after a cut-in
++
++    fn nextRows(f: *const Fill) usize {
++        const left = f.len - f.start;
++        if (f.start < f.len / model.chunk_rows * model.chunk_rows) return f.slice_rows;
++        // A partial final block can stall a competing decoder almost as
++        // long as a full one. Split only before replay, leaving at least
++        // one compressor-aligned 512-row tile for the final prompt pass.
++        if (left >= f.slice_rows + 512 and f.start + f.slice_rows <= f.replay) return f.slice_rows;
++        return left;
++    }
+ };
+ 
++test "mixed admission splits long partial blocks without cutting through replay or leaving a tiny tail" {
++    var f: Fill = .{ .s = undefined, .slot = 0, .base = 0, .len = 4095, .start = 2048, .replay = 3967, .last_end = 2048, .keyed = false };
++    try std.testing.expectEqual(@as(usize, 2047), f.nextRows());
++    f.slice_rows = 1024;
++    try std.testing.expectEqual(@as(usize, 1024), f.nextRows());
++    f.start += 1024;
++    try std.testing.expectEqual(@as(usize, 1023), f.nextRows());
++    f.start = 0;
++    f.len = 1536;
++    f.replay = 1023;
++    try std.testing.expectEqual(@as(usize, 1536), f.nextRows());
++    f.replay = 1408;
++    try std.testing.expectEqual(@as(usize, 1024), f.nextRows());
++    f.len = 1535;
++    try std.testing.expectEqual(@as(usize, 1535), f.nextRows());
++}
++
+ /// The picture tokens of a pass's spans at or after `at`, and whether `at` lies inside a span (the cut-in's line).
+ fn imageAhead(spans: []const Span, at: usize) struct { tokens: usize, mid: bool } {
+     var tokens: usize = 0;
+@@ -1340,12 +1367,7 @@
+     fn chunkBegin(self: *Lanes) !ChunkFrame {
+         const f = &self.fill.?;
+         if (f.away) try self.fillResume();
+-        // Subdivide complete blocks only; leave the last partial block's
+-        // replay cut, compressor alignment and decoder rows unchanged.
+-        const n = if (f.start < f.len / model.chunk_rows * model.chunk_rows)
+-            f.slice_rows
+-        else
+-            f.len - f.start;
++        const n = f.nextRows();
+         const cf: ChunkFrame = .{ .start = f.start, .n = n, .replay = f.replay, .pre_read = self.m.preRead(f.start, n) };
+         if (try self.begin(.fill_chunk)) {
+             try cf.write(&self.wire, self.gpa);

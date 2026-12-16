@@ -1,0 +1,2120 @@
+{
+  "model": "dsv41-1214-loom",
+  "revision": "8aa45ea4118eefed38765e226634c1ea4e34279a",
+  "head": "192.168.88.240:18089",
+  "worker": "192.168.88.250",
+  "benchmark": "48 generated tokens per stream. Barrier start, zero prompt cache, no thinking. Exclude one 32-token warmup per group. Superscripts: X native bypass, D DSpark. sameWarm = alternating coding/prose; mixed, queued and four = rotated Python, prose, geology and Rust. All comparisons require identical prompt hashes. Medians across batches, 6 native, 3 mixed speculative, 2 sampled. Wall = earliest request start to last completion; includes queue and prefill. After-first = (48-1)*clients/(last completion-earliest first content). Request-weighted latency is not additive across parallel streams. No full-window performance claim.",
+  "controls": "O original two-slot service binaries; A raised admission to four and extended profiling capacity (no new native GPU code); B single-wave gather, rejected. Public release A. sameA first pass exhibits cold latency variation; sameWarmA repeated after mixed traffic. Per-batch thermal and traffic logs alongside this file.",
+  "rate_columns": [
+    "aggregate_after_first_tok_s",
+    "median_batch_ms_per_stream_token",
+    "p50_content_gap_ms",
+    "p95_content_gap_ms",
+    "last_ttft_ms",
+    "all_overlap_s",
+    "content_events_per_overlap_s_not_tokens"
+  ],
+  "wall_columns": [
+    "wall_s",
+    "aggregate_including_queue_and_prefill_tok_s",
+    "last_ttft_s",
+    "slowest_after_first_tok_s",
+    "all_overlap_s_negative_if_queued"
+  ],
+  "private_wall": {
+    "native": {
+      "3": {
+        "old": [
+          3.244,
+          44.388,
+          2.055,
+          27.231,
+          -0.159
+        ],
+        "new": [
+          2.37,
+          60.772,
+          0.503,
+          21.438,
+          1.87
+        ],
+        "gain_percent": 36.91,
+        "paired_gain_percent": 37.51,
+        "faster_batches": 6,
+        "total": 6
+      },
+      "4": {
+        "old": [
+          3.776,
+          50.85,
+          2.215,
+          26.958,
+          -0.301
+        ],
+        "new": [
+          2.842,
+          67.568,
+          0.655,
+          17.482,
+          2.182
+        ],
+        "gain_percent": 32.88,
+        "paired_gain_percent": 32.72,
+        "faster_batches": 6,
+        "total": 6
+      }
+    },
+    "spec": {
+      "3": {
+        "old": [
+          2.253,
+          63.926,
+          1.401,
+          30.421,
+          -0.205
+        ],
+        "new": [
+          2.171,
+          66.334,
+          0.51,
+          23.518,
+          1.177
+        ],
+        "gain_percent": 3.77,
+        "paired_gain_percent": 5.35,
+        "faster_batches": 2,
+        "total": 3
+      },
+      "4": {
+        "old": [
+          2.978,
+          64.475,
+          2.182,
+          25.202,
+          -1.057
+        ],
+        "new": [
+          2.578,
+          74.479,
+          0.671,
+          20.498,
+          1.285
+        ],
+        "gain_percent": 15.52,
+        "paired_gain_percent": 15.52,
+        "faster_batches": 3,
+        "total": 3
+      }
+    }
+  },
+  "arm": {
+    "base": {
+      "requests": 42,
+      "measured_batches": 24,
+      "modes": "D1 D2 X1 X2",
+      "temperature": 0.0,
+      "per_request_metrics": {
+        "X1": {
+          "mean_request_forward_ms": 25.6346,
+          "draft_pass_ms": null,
+          "acceptance": null,
+          "median_prefill_ms": 209.803,
+          "mean_committed_per_target_round": 1.0,
+          "decode_overlap_s": 1.2048
+        },
+        "X2": {
+          "mean_request_forward_ms": 29.0135,
+          "draft_pass_ms": null,
+          "acceptance": null,
+          "median_prefill_ms": 209.0384,
+          "mean_committed_per_target_round": 1.0,
+          "decode_overlap_s": 1.3637
+        },
+        "D1": {
+          "mean_request_forward_ms": 41.8476,
+          "draft_pass_ms": 4.656,
+          "acceptance": 0.8142,
+          "median_prefill_ms": 214.9661,
+          "mean_committed_per_target_round": 3.469,
+          "decode_overlap_s": 0.6995
+        },
+        "D2": {
+          "mean_request_forward_ms": 49.7017,
+          "draft_pass_ms": 5.3857,
+          "acceptance": 0.7137,
+          "median_prefill_ms": 212.6836,
+          "mean_committed_per_target_round": 3.1364,
+          "decode_overlap_s": 0.8661
+        }
+      },
+      "wall_by_mode": {
+        "X": {
+          "1": [
+            1.4182,
+            33.845,
+            0.2115,
+            39.0101,
+            1.2048
+          ],
+          "2": [
+            1.784,
+            53.8398,
+            0.4198,
+            29.9316,
+            1.3637
+          ]
+        },
+        "D": {
+          "1": [
+            0.9155,
+            54.2814,
+            0.2169,
+            72.2102,
+            0.6995
+          ],
+          "2": [
+            1.3355,
+            74.6169,
+            0.427,
+            45.6453,
+            0.8661
+          ]
+        }
+      },
+      "rate_stats": {
+        "X1": [
+          39.01,
+          25.635,
+          25.399,
+          27.79,
+          211.486,
+          1.205,
+          38.608
+        ],
+        "X2": [
+          59.86,
+          33.451,
+          29.381,
+          30.926,
+          419.759,
+          1.364,
+          68.333
+        ],
+        "D1": [
+          72.21,
+          14.883,
+          46.781,
+          56.627,
+          216.905,
+          0.7,
+          21.706
+        ],
+        "D2": [
+          89.034,
+          23.84,
+          57.665,
+          160.24,
+          427.04,
+          0.866,
+          36.244
+        ]
+      }
+    },
+    "sample": {
+      "requests": 9,
+      "measured_batches": 4,
+      "modes": "X1 X2",
+      "temperature": 0.6,
+      "per_request_metrics": {
+        "X1": {
+          "mean_request_forward_ms": 25.9765,
+          "draft_pass_ms": null,
+          "acceptance": null,
+          "median_prefill_ms": 209.9724,
+          "mean_committed_per_target_round": 1.0,
+          "decode_overlap_s": 1.221
+        },
+        "X2": {
+          "mean_request_forward_ms": 30.213,
+          "draft_pass_ms": null,
+          "acceptance": null,
+          "median_prefill_ms": 207.9487,
+          "mean_committed_per_target_round": 1.0,
+          "decode_overlap_s": 1.4209
+        }
+      },
+      "wall_by_mode": {
+        "X": {
+          "1": [
+            1.4326,
+            33.505,
+            0.2116,
+            38.5003,
+            1.221
+          ],
+          "2": [
+            1.8384,
+            52.3437,
+            0.4174,
+            29.0029,
+            1.4209
+          ]
+        }
+      },
+      "rate_stats": {
+        "X1": [
+          38.5,
+          25.979,
+          25.579,
+          28.178,
+          211.619,
+          1.221,
+          38.085
+        ],
+        "X2": [
+          58.002,
+          34.622,
+          30.226,
+          32.572,
+          417.376,
+          1.421,
+          65.834
+        ]
+      }
+    },
+    "sameA": {
+      "requests": 21,
+      "measured_batches": 12,
+      "modes": "X1 X2",
+      "temperature": 0.0,
+      "per_request_metrics": {
+        "X1": {
+          "mean_request_forward_ms": 29.28,
+          "draft_pass_ms": null,
+          "acceptance": null,
+          "median_prefill_ms": 242.2839,
+          "mean_committed_per_target_round": 1.0,
+          "decode_overlap_s": 1.3759
+        },
+        "X2": {
+          "mean_request_forward_ms": 29.2194,
+          "draft_pass_ms": null,
+          "acceptance": null,
+          "median_prefill_ms": 208.3469,
+          "mean_committed_per_target_round": 1.0,
+          "decode_overlap_s": 1.3732
+        }
+      },
+      "wall_by_mode": {
+        "X": {
+          "1": [
+            1.6077,
+            29.8619,
+            0.2443,
+            34.162,
+            1.3759
+          ],
+          "2": [
+            1.7898,
+            53.7029,
+            0.4189,
+            29.8297,
+            1.3732
+          ]
+        }
+      },
+      "rate_stats": {
+        "X1": [
+          34.162,
+          29.275,
+          25.159,
+          45.632,
+          244.303,
+          1.376,
+          33.802
+        ],
+        "X2": [
+          59.653,
+          33.607,
+          29.183,
+          30.608,
+          418.932,
+          1.373,
+          67.581
+        ]
+      }
+    },
+    "mixA": {
+      "requests": 70,
+      "measured_batches": 24,
+      "modes": "X1 X2 X3 X4",
+      "temperature": 0.0,
+      "per_request_metrics": {
+        "X1": {
+          "mean_request_forward_ms": 29.5447,
+          "draft_pass_ms": null,
+          "acceptance": null,
+          "median_prefill_ms": 202.8361,
+          "mean_committed_per_target_round": 1.0,
+          "decode_overlap_s": 1.3883
+        },
+        "X2": {
+          "mean_request_forward_ms": 34.1044,
+          "draft_pass_ms": null,
+          "acceptance": null,
+          "median_prefill_ms": 171.0038,
+          "mean_committed_per_target_round": 1.0,
+          "decode_overlap_s": 1.603
+        },
+        "X3": {
+          "mean_request_forward_ms": 39.7839,
+          "draft_pass_ms": null,
+          "acceptance": null,
+          "median_prefill_ms": 154.8839,
+          "mean_committed_per_target_round": 1.0,
+          "decode_overlap_s": 1.8701
+        },
+        "X4": {
+          "mean_request_forward_ms": 46.4159,
+          "draft_pass_ms": null,
+          "acceptance": null,
+          "median_prefill_ms": 153.8093,
+          "mean_committed_per_target_round": 1.0,
+          "decode_overlap_s": 2.1821
+        }
+      },
+      "wall_by_mode": {
+        "X": {
+          "1": [
+            1.5684,
+            30.612,
+            0.2047,
+            33.869,
+            1.3883
+          ],
+          "2": [
+            1.9405,
+            49.4878,
+            0.3445,
+            26.7333,
+            1.603
+          ],
+          "3": [
+            2.3696,
+            60.7719,
+            0.5035,
+            21.4375,
+            1.8701
+          ],
+          "4": [
+            2.8416,
+            67.5683,
+            0.6547,
+            17.4819,
+            2.1821
+          ]
+        }
+      },
+      "rate_stats": {
+        "X1": [
+          33.869,
+          29.539,
+          25.424,
+          48.499,
+          204.662,
+          1.388,
+          32.811
+        ],
+        "X2": [
+          53.462,
+          37.411,
+          33.348,
+          63.026,
+          344.479,
+          1.603,
+          56.966
+        ],
+        "X3": [
+          64.305,
+          46.654,
+          39.965,
+          61.901,
+          503.363,
+          1.87,
+          72.441
+        ],
+        "X4": [
+          69.916,
+          57.214,
+          46.429,
+          90.73,
+          654.717,
+          2.182,
+          82.956
+        ]
+      }
+    },
+    "specA": {
+      "requests": 28,
+      "measured_batches": 6,
+      "modes": "D3 D4",
+      "temperature": 0.0,
+      "per_request_metrics": {
+        "D3": {
+          "mean_request_forward_ms": 74.7695,
+          "draft_pass_ms": 6.9134,
+          "acceptance": 0.6769,
+          "median_prefill_ms": 154.1639,
+          "mean_committed_per_target_round": 2.6111,
+          "decode_overlap_s": 1.1766
+        },
+        "D4": {
+          "mean_request_forward_ms": 82.4061,
+          "draft_pass_ms": 9.1832,
+          "acceptance": 0.7362,
+          "median_prefill_ms": 157.0971,
+          "mean_committed_per_target_round": 2.6857,
+          "decode_overlap_s": 1.285
+        }
+      },
+      "wall_by_mode": {
+        "D": {
+          "3": [
+            2.1708,
+            66.3338,
+            0.5104,
+            23.518,
+            1.1766
+          ],
+          "4": [
+            2.5779,
+            74.4793,
+            0.6712,
+            20.4982,
+            1.285
+          ]
+        }
+      },
+      "rate_stats": {
+        "D3": [
+          70.554,
+          42.521,
+          89.354,
+          164.637,
+          510.409,
+          1.177,
+          31.862
+        ],
+        "D4": [
+          77.486,
+          51.622,
+          101.293,
+          210.875,
+          671.006,
+          1.285,
+          37.354
+        ]
+      }
+    },
+    "sampA": {
+      "requests": 21,
+      "measured_batches": 4,
+      "modes": "X3 X4",
+      "temperature": 0.6,
+      "per_request_metrics": {
+        "X3": {
+          "mean_request_forward_ms": 45.1338,
+          "draft_pass_ms": null,
+          "acceptance": null,
+          "median_prefill_ms": 154.6576,
+          "mean_committed_per_target_round": 1.0,
+          "decode_overlap_s": 2.1235
+        },
+        "X4": {
+          "mean_request_forward_ms": 46.625,
+          "draft_pass_ms": null,
+          "acceptance": null,
+          "median_prefill_ms": 153.5749,
+          "mean_committed_per_target_round": 1.0,
+          "decode_overlap_s": 2.1944
+        }
+      },
+      "wall_by_mode": {
+        "X": {
+          "3": [
+            2.6054,
+            55.2699,
+            0.4817,
+            19.1383,
+            2.1235
+          ],
+          "4": [
+            2.8488,
+            67.3965,
+            0.6538,
+            17.6445,
+            2.1944
+          ]
+        }
+      },
+      "rate_stats": {
+        "X3": [
+          57.41,
+          52.257,
+          41.198,
+          71.716,
+          481.404,
+          2.124,
+          63.817
+        ],
+        "X4": [
+          70.573,
+          56.683,
+          47.054,
+          90.97,
+          653.436,
+          2.194,
+          81.573
+        ]
+      }
+    },
+    "sameWarmA": {
+      "requests": 21,
+      "measured_batches": 12,
+      "modes": "X1 X2",
+      "temperature": 0.0,
+      "per_request_metrics": {
+        "X1": {
+          "mean_request_forward_ms": 25.1285,
+          "draft_pass_ms": null,
+          "acceptance": null,
+          "median_prefill_ms": 208.0267,
+          "mean_committed_per_target_round": 1.0,
+          "decode_overlap_s": 1.1809
+        },
+        "X2": {
+          "mean_request_forward_ms": 28.5551,
+          "draft_pass_ms": null,
+          "acceptance": null,
+          "median_prefill_ms": 207.1696,
+          "mean_committed_per_target_round": 1.0,
+          "decode_overlap_s": 1.3419
+        }
+      },
+      "wall_by_mode": {
+        "X": {
+          "1": [
+            1.3919,
+            34.4873,
+            0.21,
+            39.799,
+            1.1809
+          ],
+          "2": [
+            1.7586,
+            54.6098,
+            0.4165,
+            30.3956,
+            1.3419
+          ]
+        }
+      },
+      "rate_stats": {
+        "X1": [
+          39.799,
+          25.126,
+          25.113,
+          25.476,
+          210.045,
+          1.181,
+          39.351
+        ],
+        "X2": [
+          60.789,
+          32.932,
+          28.99,
+          30.599,
+          416.399,
+          1.342,
+          69.415
+        ]
+      }
+    },
+    "mixedB": {
+      "requests": 70,
+      "measured_batches": 24,
+      "modes": "X1 X2 X3 X4",
+      "temperature": 0.0,
+      "per_request_metrics": {
+        "X1": {
+          "mean_request_forward_ms": 25.7054,
+          "draft_pass_ms": null,
+          "acceptance": null,
+          "median_prefill_ms": 203.735,
+          "mean_committed_per_target_round": 1.0,
+          "decode_overlap_s": 1.2084
+        },
+        "X2": {
+          "mean_request_forward_ms": 33.2739,
+          "draft_pass_ms": null,
+          "acceptance": null,
+          "median_prefill_ms": 163.6168,
+          "mean_committed_per_target_round": 1.0,
+          "decode_overlap_s": 1.5639
+        },
+        "X3": {
+          "mean_request_forward_ms": 39.6784,
+          "draft_pass_ms": null,
+          "acceptance": null,
+          "median_prefill_ms": 155.2649,
+          "mean_committed_per_target_round": 1.0,
+          "decode_overlap_s": 1.8655
+        },
+        "X4": {
+          "mean_request_forward_ms": 46.072,
+          "draft_pass_ms": null,
+          "acceptance": null,
+          "median_prefill_ms": 153.2503,
+          "mean_committed_per_target_round": 1.0,
+          "decode_overlap_s": 2.1659
+        }
+      },
+      "wall_by_mode": {
+        "X": {
+          "1": [
+            1.4039,
+            34.1925,
+            0.2062,
+            38.9069,
+            1.2084
+          ],
+          "2": [
+            1.8941,
+            50.6829,
+            0.3296,
+            27.0609,
+            1.5639
+          ],
+          "3": [
+            2.3736,
+            60.6686,
+            0.5015,
+            21.4832,
+            1.8655
+          ],
+          "4": [
+            2.8256,
+            67.9499,
+            0.6546,
+            17.7199,
+            2.1659
+          ]
+        }
+      },
+      "rate_stats": {
+        "X1": [
+          38.907,
+          25.711,
+          24.99,
+          32.223,
+          206.223,
+          1.208,
+          38.054
+        ],
+        "X2": [
+          54.12,
+          36.955,
+          33.152,
+          59.633,
+          329.581,
+          1.564,
+          57.858
+        ],
+        "X3": [
+          64.445,
+          46.556,
+          39.734,
+          62.311,
+          501.482,
+          1.866,
+          72.877
+        ],
+        "X4": [
+          70.87,
+          56.442,
+          46.111,
+          87.431,
+          654.453,
+          2.166,
+          83.339
+        ]
+      }
+    },
+    "sameWarmB": {
+      "requests": 21,
+      "measured_batches": 12,
+      "modes": "X1 X2",
+      "temperature": 0.0,
+      "per_request_metrics": {
+        "X1": {
+          "mean_request_forward_ms": 25.0269,
+          "draft_pass_ms": null,
+          "acceptance": null,
+          "median_prefill_ms": 209.9228,
+          "mean_committed_per_target_round": 1.0,
+          "decode_overlap_s": 1.1769
+        },
+        "X2": {
+          "mean_request_forward_ms": 28.5566,
+          "draft_pass_ms": null,
+          "acceptance": null,
+          "median_prefill_ms": 207.9897,
+          "mean_committed_per_target_round": 1.0,
+          "decode_overlap_s": 1.3423
+        }
+      },
+      "wall_by_mode": {
+        "X": {
+          "1": [
+            1.4009,
+            34.2641,
+            0.212,
+            39.9363,
+            1.1769
+          ],
+          "2": [
+            1.7609,
+            54.542,
+            0.4179,
+            30.3544,
+            1.3423
+          ]
+        }
+      },
+      "rate_stats": {
+        "X1": [
+          39.936,
+          25.04,
+          24.956,
+          26.301,
+          212.01,
+          1.177,
+          39.191
+        ],
+        "X2": [
+          60.708,
+          32.982,
+          28.945,
+          30.612,
+          417.843,
+          1.342,
+          69.404
+        ]
+      }
+    },
+    "specB": {
+      "requests": 28,
+      "measured_batches": 6,
+      "modes": "D3 D4",
+      "temperature": 0.0,
+      "per_request_metrics": {
+        "D3": {
+          "mean_request_forward_ms": 67.9369,
+          "draft_pass_ms": 6.8731,
+          "acceptance": 0.6929,
+          "median_prefill_ms": 154.0638,
+          "mean_committed_per_target_round": 2.6111,
+          "decode_overlap_s": 1.0949
+        },
+        "D4": {
+          "mean_request_forward_ms": 81.7373,
+          "draft_pass_ms": 9.1306,
+          "acceptance": 0.7333,
+          "median_prefill_ms": 158.3557,
+          "mean_committed_per_target_round": 2.6857,
+          "decode_overlap_s": 1.2679
+        }
+      },
+      "wall_by_mode": {
+        "D": {
+          "3": [
+            2.0072,
+            71.7428,
+            0.5092,
+            27.7969,
+            1.0949
+          ],
+          "4": [
+            2.5513,
+            75.2555,
+            0.6733,
+            20.9321,
+            1.2679
+          ]
+        }
+      },
+      "rate_stats": {
+        "D3": [
+          75.966,
+          39.491,
+          76.125,
+          151.182,
+          508.976,
+          1.095,
+          34.606
+        ],
+        "D4": [
+          78.338,
+          51.061,
+          99.018,
+          177.574,
+          673.079,
+          1.268,
+          37.857
+        ]
+      }
+    },
+    "sampB": {
+      "requests": 21,
+      "measured_batches": 4,
+      "modes": "X3 X4",
+      "temperature": 0.6,
+      "per_request_metrics": {
+        "X3": {
+          "mean_request_forward_ms": 40.3876,
+          "draft_pass_ms": null,
+          "acceptance": null,
+          "median_prefill_ms": 154.5474,
+          "mean_committed_per_target_round": 1.0,
+          "decode_overlap_s": 1.9005
+        },
+        "X4": {
+          "mean_request_forward_ms": 46.4242,
+          "draft_pass_ms": null,
+          "acceptance": null,
+          "median_prefill_ms": 153.7419,
+          "mean_committed_per_target_round": 1.0,
+          "decode_overlap_s": 2.1846
+        }
+      },
+      "wall_by_mode": {
+        "X": {
+          "3": [
+            2.383,
+            60.4457,
+            0.4822,
+            21.0302,
+            1.9005
+          ],
+          "4": [
+            2.8417,
+            67.5644,
+            0.6565,
+            17.6626,
+            2.1846
+          ]
+        }
+      },
+      "rate_stats": {
+        "X3": [
+          63.084,
+          47.571,
+          40.474,
+          63.399,
+          482.02,
+          1.901,
+          71.559
+        ],
+        "X4": [
+          70.635,
+          56.634,
+          46.824,
+          90.837,
+          656.421,
+          2.185,
+          82.395
+        ]
+      }
+    },
+    "queuedO": {
+      "requests": 49,
+      "measured_batches": 12,
+      "modes": "X3 X4",
+      "temperature": 0.0,
+      "per_request_metrics": {
+        "X3": {
+          "mean_request_forward_ms": 30.6353,
+          "draft_pass_ms": null,
+          "acceptance": null,
+          "median_prefill_ms": 153.898,
+          "mean_committed_per_target_round": 1.0,
+          "decode_overlap_s": -0.1589
+        },
+        "X4": {
+          "mean_request_forward_ms": 33.2079,
+          "draft_pass_ms": null,
+          "acceptance": null,
+          "median_prefill_ms": 153.0247,
+          "mean_committed_per_target_round": 1.0,
+          "decode_overlap_s": -0.3013
+        }
+      },
+      "wall_by_mode": {
+        "X": {
+          "3": [
+            3.2441,
+            44.3882,
+            2.0554,
+            27.2314,
+            -0.1589
+          ],
+          "4": [
+            3.7759,
+            50.85,
+            2.2146,
+            26.9581,
+            -0.3013
+          ]
+        }
+      },
+      "rate_stats": null
+    },
+    "queuedDO": {
+      "requests": 28,
+      "measured_batches": 6,
+      "modes": "D3 D4",
+      "temperature": 0.0,
+      "per_request_metrics": {
+        "D3": {
+          "mean_request_forward_ms": 52.8444,
+          "draft_pass_ms": 5.6976,
+          "acceptance": 0.6769,
+          "median_prefill_ms": 151.4185,
+          "mean_committed_per_target_round": 2.6111,
+          "decode_overlap_s": -0.2054
+        },
+        "D4": {
+          "mean_request_forward_ms": 54.9367,
+          "draft_pass_ms": 5.8961,
+          "acceptance": 0.711,
+          "median_prefill_ms": 158.657,
+          "mean_committed_per_target_round": 2.806,
+          "decode_overlap_s": -1.0568
+        }
+      },
+      "wall_by_mode": {
+        "D": {
+          "3": [
+            2.2526,
+            63.9262,
+            1.401,
+            30.4211,
+            -0.2054
+          ],
+          "4": [
+            2.9779,
+            64.4752,
+            2.1816,
+            25.2016,
+            -1.0568
+          ]
+        }
+      },
+      "rate_stats": null
+    },
+    "sameWarmO": {
+      "requests": 21,
+      "measured_batches": 12,
+      "modes": "X1 X2",
+      "temperature": 0.0,
+      "per_request_metrics": {
+        "X1": {
+          "mean_request_forward_ms": 25.2622,
+          "draft_pass_ms": null,
+          "acceptance": null,
+          "median_prefill_ms": 208.6104,
+          "mean_committed_per_target_round": 1.0,
+          "decode_overlap_s": 1.1871
+        },
+        "X2": {
+          "mean_request_forward_ms": 28.704,
+          "draft_pass_ms": null,
+          "acceptance": null,
+          "median_prefill_ms": 206.7148,
+          "mean_committed_per_target_round": 1.0,
+          "decode_overlap_s": 1.3491
+        }
+      },
+      "wall_by_mode": {
+        "X": {
+          "1": [
+            1.405,
+            34.1639,
+            0.2109,
+            39.5928,
+            1.1871
+          ],
+          "2": [
+            1.765,
+            54.4148,
+            0.4156,
+            30.2631,
+            1.3491
+          ]
+        }
+      },
+      "rate_stats": {
+        "X1": [
+          39.593,
+          25.257,
+          25.129,
+          26.89,
+          210.87,
+          1.187,
+          38.967
+        ],
+        "X2": [
+          60.525,
+          33.081,
+          29.139,
+          30.638,
+          415.54,
+          1.349,
+          69.062
+        ]
+      }
+    },
+    "fourX": {
+      "requests": 49,
+      "measured_batches": 12,
+      "modes": "X3 X4",
+      "temperature": 0.0,
+      "per_request_metrics": {
+        "X3": {
+          "mean_request_forward_ms": 39.9449,
+          "draft_pass_ms": null,
+          "acceptance": null,
+          "median_prefill_ms": 154.5032,
+          "mean_committed_per_target_round": 1.0,
+          "decode_overlap_s": 1.8782
+        },
+        "X4": {
+          "mean_request_forward_ms": 45.9621,
+          "draft_pass_ms": null,
+          "acceptance": null,
+          "median_prefill_ms": 153.9902,
+          "mean_committed_per_target_round": 1.0,
+          "decode_overlap_s": 2.1609
+        }
+      },
+      "wall_by_mode": {
+        "X": {
+          "3": [
+            2.3742,
+            60.6573,
+            0.5015,
+            21.1856,
+            1.8782
+          ],
+          "4": [
+            2.816,
+            68.1823,
+            0.6552,
+            17.7214,
+            2.1609
+          ]
+        }
+      },
+      "rate_stats": {
+        "X3": [
+          63.549,
+          47.209,
+          39.975,
+          68.969,
+          501.494,
+          1.878,
+          72.295
+        ],
+        "X4": [
+          70.875,
+          56.437,
+          46.103,
+          90.581,
+          655.032,
+          2.161,
+          83.371
+        ]
+      }
+    },
+    "fourD": {
+      "requests": 28,
+      "measured_batches": 6,
+      "modes": "D3 D4",
+      "temperature": 0.0,
+      "per_request_metrics": {
+        "D3": {
+          "mean_request_forward_ms": 67.9929,
+          "draft_pass_ms": 6.7953,
+          "acceptance": 0.688,
+          "median_prefill_ms": 154.8199,
+          "mean_committed_per_target_round": 2.6111,
+          "decode_overlap_s": 1.0762
+        },
+        "D4": {
+          "mean_request_forward_ms": 81.3127,
+          "draft_pass_ms": 9.0861,
+          "acceptance": 0.7333,
+          "median_prefill_ms": 158.7679,
+          "mean_committed_per_target_round": 2.6857,
+          "decode_overlap_s": 1.2711
+        }
+      },
+      "wall_by_mode": {
+        "D": {
+          "3": [
+            2.0479,
+            70.3143,
+            0.5096,
+            26.2156,
+            1.0762
+          ],
+          "4": [
+            2.5675,
+            74.7805,
+            0.6729,
+            22.5615,
+            1.2711
+          ]
+        }
+      },
+      "rate_stats": {
+        "D3": [
+          75.04,
+          39.979,
+          77.318,
+          147.943,
+          509.413,
+          1.076,
+          34.906
+        ],
+        "D4": [
+          78.559,
+          50.917,
+          99.268,
+          175.017,
+          672.518,
+          1.271,
+          37.304
+        ]
+      }
+    },
+    "fourSample": {
+      "requests": 21,
+      "measured_batches": 4,
+      "modes": "X3 X4",
+      "temperature": 0.6,
+      "per_request_metrics": {
+        "X3": {
+          "mean_request_forward_ms": 40.8513,
+          "draft_pass_ms": null,
+          "acceptance": null,
+          "median_prefill_ms": 154.836,
+          "mean_committed_per_target_round": 1.0,
+          "decode_overlap_s": 1.9221
+        },
+        "X4": {
+          "mean_request_forward_ms": 46.5651,
+          "draft_pass_ms": null,
+          "acceptance": null,
+          "median_prefill_ms": 154.4083,
+          "mean_committed_per_target_round": 1.0,
+          "decode_overlap_s": 2.192
+        }
+      },
+      "wall_by_mode": {
+        "X": {
+          "3": [
+            2.4031,
+            59.9392,
+            0.4807,
+            21.0025,
+            1.9221
+          ],
+          "4": [
+            2.8475,
+            67.4278,
+            0.6548,
+            17.5161,
+            2.192
+          ]
+        }
+      },
+      "rate_stats": {
+        "X3": [
+          63.004,
+          47.63,
+          40.679,
+          64.323,
+          480.294,
+          1.922,
+          70.755
+        ],
+        "X4": [
+          70.052,
+          57.1,
+          46.982,
+          90.802,
+          654.532,
+          2.192,
+          81.887
+        ]
+      }
+    },
+    "fourSD": {
+      "requests": 21,
+      "measured_batches": 4,
+      "modes": "D3 D4",
+      "temperature": 0.6,
+      "per_request_metrics": {
+        "D3": {
+          "mean_request_forward_ms": 70.8743,
+          "draft_pass_ms": 6.8165,
+          "acceptance": 0.6679,
+          "median_prefill_ms": 158.9057,
+          "mean_committed_per_target_round": 2.5424,
+          "decode_overlap_s": 1.1411
+        },
+        "D4": {
+          "mean_request_forward_ms": 80.7521,
+          "draft_pass_ms": 8.8625,
+          "acceptance": 0.7119,
+          "median_prefill_ms": 158.487,
+          "mean_committed_per_target_round": 2.6484,
+          "decode_overlap_s": 1.1849
+        }
+      },
+      "wall_by_mode": {
+        "D": {
+          "3": [
+            2.2207,
+            64.949,
+            0.4954,
+            24.7405,
+            1.1411
+          ],
+          "4": [
+            2.6784,
+            71.6851,
+            0.6755,
+            20.7485,
+            1.1849
+          ]
+        }
+      },
+      "rate_stats": {
+        "D3": [
+          68.658,
+          43.798,
+          77.398,
+          193.288,
+          495.251,
+          1.141,
+          32.969
+        ],
+        "D4": [
+          74.466,
+          53.716,
+          98.758,
+          170.894,
+          675.275,
+          1.185,
+          37.134
+        ]
+      }
+    },
+    "warmLive": {
+      "requests": 42,
+      "measured_batches": 24,
+      "modes": "D1 D2 X1 X2",
+      "temperature": 0.0,
+      "per_request_metrics": {
+        "X1": {
+          "mean_request_forward_ms": 25.2643,
+          "draft_pass_ms": null,
+          "acceptance": null,
+          "median_prefill_ms": 209.7094,
+          "mean_committed_per_target_round": 1.0,
+          "decode_overlap_s": 1.1874
+        },
+        "X2": {
+          "mean_request_forward_ms": 28.951,
+          "draft_pass_ms": null,
+          "acceptance": null,
+          "median_prefill_ms": 207.454,
+          "mean_committed_per_target_round": 1.0,
+          "decode_overlap_s": 1.3609
+        },
+        "D1": {
+          "mean_request_forward_ms": 42.2915,
+          "draft_pass_ms": 4.6178,
+          "acceptance": 0.8106,
+          "median_prefill_ms": 214.4226,
+          "mean_committed_per_target_round": 3.4182,
+          "decode_overlap_s": 0.677
+        },
+        "D2": {
+          "mean_request_forward_ms": 50.4702,
+          "draft_pass_ms": 5.4478,
+          "acceptance": 0.7137,
+          "median_prefill_ms": 212.0063,
+          "mean_committed_per_target_round": 3.1364,
+          "decode_overlap_s": 0.8864
+        }
+      },
+      "wall_by_mode": {
+        "X": {
+          "1": [
+            1.4055,
+            34.1512,
+            0.2114,
+            39.5831,
+            1.1874
+          ],
+          "2": [
+            1.7802,
+            53.9702,
+            0.4185,
+            30.0395,
+            1.3609
+          ]
+        },
+        "D": {
+          "1": [
+            0.8931,
+            55.4396,
+            0.216,
+            74.0943,
+            0.677
+          ],
+          "2": [
+            1.3414,
+            74.3119,
+            0.4261,
+            44.8483,
+            0.8864
+          ]
+        }
+      },
+      "rate_stats": {
+        "X1": [
+          39.583,
+          25.263,
+          25.156,
+          26.214,
+          211.435,
+          1.187,
+          38.942
+        ],
+        "X2": [
+          60.077,
+          33.35,
+          29.083,
+          30.629,
+          418.514,
+          1.361,
+          68.533
+        ],
+        "D1": [
+          74.094,
+          14.404,
+          46.676,
+          56.022,
+          216.033,
+          0.677,
+          21.64
+        ],
+        "D2": [
+          88.685,
+          23.949,
+          58.284,
+          154.888,
+          425.932,
+          0.886,
+          35.782
+        ]
+      }
+    }
+  },
+  "checks": {
+    "zig_hip": 35,
+    "zig_extents": 22,
+    "suite_overlap": true,
+    "shell_invalid_streams": [
+      "",
+      "0",
+      "5",
+      "10"
+    ],
+    "policy_reject_auto": [
+      2,
+      3,
+      4
+    ],
+    "systemd_analyze_verify": "pass"
+  },
+  "calibration": {
+    "strix3": {
+      "READ_GBps": 210.751,
+      "FP16_TFLOPS": 53.66
+    },
+    "strix4": {
+      "READ_GBps": 210.605,
+      "FP16_TFLOPS": 51.747
+    }
+  },
+  "stages": [
+    {
+      "attention": {
+        "n1_ms": 8.5453,
+        "n4_same_ms": 10.3603,
+        "d2_same_ms": 14.2309,
+        "weight_MB": 1776.7127,
+        "peak_read_ms": 6.94028,
+        "calibrated_read_ms": 8.43623,
+        "dense_peak_wmma_ms": 0.09354,
+        "weight_equiv_GBps": 207.92,
+        "n1_pct": 30.81
+      },
+      "expert": {
+        "n1_ms": 9.6468,
+        "n4_same_ms": 10.6646,
+        "d2_same_ms": 28.4171,
+        "weight_MB": 1992.3456,
+        "peak_read_ms": 7.7826,
+        "calibrated_read_ms": 9.46011,
+        "dense_peak_wmma_ms": 0.16684,
+        "weight_equiv_GBps": 206.53,
+        "n1_pct": 34.78
+      },
+      "routing": {
+        "n1_ms": 1.0627,
+        "n4_same_ms": 1.1787,
+        "d2_same_ms": 1.6266,
+        "weight_MB": 157.3478,
+        "peak_read_ms": 0.61464,
+        "calibrated_read_ms": 0.74712,
+        "dense_peak_wmma_ms": 0.00265,
+        "weight_equiv_GBps": 148.06,
+        "n1_pct": 3.83
+      },
+      "residual": {
+        "n1_ms": 1.4901,
+        "n4_same_ms": 1.8075,
+        "d2_same_ms": 2.3039,
+        "weight_MB": 157.295,
+        "peak_read_ms": 0.61443,
+        "calibrated_read_ms": 0.74687,
+        "dense_peak_wmma_ms": 0.00132,
+        "weight_equiv_GBps": 105.56,
+        "n1_pct": 5.37
+      },
+      "engram": {
+        "n1_ms": 1.5195,
+        "n4_same_ms": 1.8628,
+        "d2_same_ms": 2.6046,
+        "weight_MB": 314.9005,
+        "peak_read_ms": 1.23008,
+        "calibrated_read_ms": 1.49522,
+        "dense_peak_wmma_ms": 0.0053,
+        "weight_equiv_GBps": 207.24,
+        "n1_pct": 5.48
+      },
+      "collective": {
+        "n1_ms": 4.1645,
+        "n4_same_ms": 3.8156,
+        "d2_same_ms": 8.8138,
+        "weight_MB": 0.0,
+        "peak_read_ms": 0.0,
+        "calibrated_read_ms": 0.0,
+        "dense_peak_wmma_ms": 0.0,
+        "weight_equiv_GBps": 0.0,
+        "n1_pct": 15.02
+      },
+      "head": {
+        "n1_ms": 1.1779,
+        "n4_same_ms": 1.1712,
+        "d2_same_ms": 1.2182,
+        "weight_MB": 248.3571,
+        "peak_read_ms": 0.97015,
+        "calibrated_read_ms": 1.17926,
+        "dense_peak_wmma_ms": 0.01114,
+        "weight_equiv_GBps": 210.85,
+        "n1_pct": 4.25
+      },
+      "other": {
+        "n1_ms": 0.1283,
+        "n4_same_ms": 0.0702,
+        "d2_same_ms": 0.8875,
+        "weight_MB": 0.4301,
+        "peak_read_ms": 0.00168,
+        "calibrated_read_ms": 0.00204,
+        "dense_peak_wmma_ms": 0.0,
+        "weight_equiv_GBps": 3.35,
+        "n1_pct": 0.46
+      }
+    },
+    {
+      "attention": {
+        "n1_ms": 8.9715,
+        "n4_same_ms": 10.1696,
+        "d2_same_ms": 14.2239,
+        "weight_MB": 1776.7127,
+        "peak_read_ms": 6.94028,
+        "calibrated_read_ms": 8.43039,
+        "dense_peak_wmma_ms": 0.09354,
+        "weight_equiv_GBps": 198.04,
+        "n1_pct": 32.38
+      },
+      "expert": {
+        "n1_ms": 9.4496,
+        "n4_same_ms": 10.6415,
+        "d2_same_ms": 31.0128,
+        "weight_MB": 1992.3456,
+        "peak_read_ms": 7.7826,
+        "calibrated_read_ms": 9.45355,
+        "dense_peak_wmma_ms": 0.16684,
+        "weight_equiv_GBps": 210.84,
+        "n1_pct": 34.1
+      },
+      "routing": {
+        "n1_ms": 1.07,
+        "n4_same_ms": 1.1879,
+        "d2_same_ms": 1.7755,
+        "weight_MB": 157.3478,
+        "peak_read_ms": 0.61464,
+        "calibrated_read_ms": 0.74661,
+        "dense_peak_wmma_ms": 0.00265,
+        "weight_equiv_GBps": 147.05,
+        "n1_pct": 3.86
+      },
+      "residual": {
+        "n1_ms": 1.5391,
+        "n4_same_ms": 1.7712,
+        "d2_same_ms": 2.3173,
+        "weight_MB": 157.295,
+        "peak_read_ms": 0.61443,
+        "calibrated_read_ms": 0.74635,
+        "dense_peak_wmma_ms": 0.00132,
+        "weight_equiv_GBps": 102.2,
+        "n1_pct": 5.55
+      },
+      "engram": {
+        "n1_ms": 1.5757,
+        "n4_same_ms": 1.7849,
+        "d2_same_ms": 3.1423,
+        "weight_MB": 314.9005,
+        "peak_read_ms": 1.23008,
+        "calibrated_read_ms": 1.49418,
+        "dense_peak_wmma_ms": 0.0053,
+        "weight_equiv_GBps": 199.85,
+        "n1_pct": 5.69
+      },
+      "collective": {
+        "n1_ms": 3.8586,
+        "n4_same_ms": 4.0249,
+        "d2_same_ms": 6.0365,
+        "weight_MB": 0.0,
+        "peak_read_ms": 0.0,
+        "calibrated_read_ms": 0.0,
+        "dense_peak_wmma_ms": 0.0,
+        "weight_equiv_GBps": 0.0,
+        "n1_pct": 13.92
+      },
+      "head": {
+        "n1_ms": 1.175,
+        "n4_same_ms": 1.1711,
+        "d2_same_ms": 1.215,
+        "weight_MB": 248.3571,
+        "peak_read_ms": 0.97015,
+        "calibrated_read_ms": 1.17844,
+        "dense_peak_wmma_ms": 0.01114,
+        "weight_equiv_GBps": 211.37,
+        "n1_pct": 4.24
+      },
+      "other": {
+        "n1_ms": 0.071,
+        "n4_same_ms": 0.158,
+        "d2_same_ms": 0.3698,
+        "weight_MB": 0.4301,
+        "peak_read_ms": 0.00168,
+        "calibrated_read_ms": 0.00204,
+        "dense_peak_wmma_ms": 0.0,
+        "weight_equiv_GBps": 6.06,
+        "n1_pct": 0.26
+      }
+    }
+  ],
+  "model_cost": {
+    "0": {
+      "c1_bytes": {
+        "misc": 430080,
+        "head": 248357120,
+        "hc": 157295040,
+        "attn": 1702696960,
+        "router": 157347840,
+        "routed": 1548472320.0,
+        "shared": 443873280,
+        "engram": 314900480,
+        "idx": 74015744
+      },
+      "c1_matmul_flop": {
+        "head": 661913600.0,
+        "hc": 78643200.0,
+        "attn": 5431623680.0,
+        "router": 157286400.0,
+        "routed": 8493465600.0,
+        "shared": 1415577600.0,
+        "engram": 314736640.0,
+        "idx": 123731968.0
+      },
+      "by_streams": {
+        "1": {
+          "bytes": 4647388864,
+          "Gflops": 16.676978688,
+          "peak_mem_ms": 18.15386275,
+          "read_ms": 22.066849618954915,
+          "peak_wmma_ms": 0.2807950344827586,
+          "wmma_ms": 0.32227914058786017,
+          "read_tok_s": 45.316844826867495,
+          "peak_tok_s": 55.08469540456342
+        },
+        "2": {
+          "bytes": 6171676544,
+          "Gflops": 33.353957376,
+          "peak_mem_ms": 24.1081115,
+          "read_ms": 29.30451102300515,
+          "peak_wmma_ms": 0.5615900689655172,
+          "wmma_ms": 0.6445582811757203,
+          "read_tok_s": 68.2488780798944,
+          "peak_tok_s": 82.95962958359472
+        },
+        "3": {
+          "bytes": 7672147389,
+          "Gflops": 50.030936064,
+          "peak_mem_ms": 29.96932573828125,
+          "read_ms": 36.42908472733316,
+          "peak_wmma_ms": 0.8423851034482759,
+          "wmma_ms": 0.9668374217635805,
+          "read_tok_s": 82.35178079423625,
+          "peak_tok_s": 100.10235219165965
+        },
+        "4": {
+          "bytes": 9149173537,
+          "Gflops": 66.707914752,
+          "peak_mem_ms": 35.73895912908935,
+          "read_ms": 43.4423377272471,
+          "peak_wmma_ms": 1.1231801379310344,
+          "wmma_ms": 1.2891165623514407,
+          "read_tok_s": 92.07607622577811,
+          "peak_tok_s": 111.92267758979699
+        }
+      }
+    },
+    "1": {
+      "c1_bytes": {
+        "misc": 430080,
+        "head": 248357120,
+        "hc": 157295040,
+        "attn": 1702696960,
+        "router": 157347840,
+        "routed": 1548472320.0,
+        "shared": 443873280,
+        "engram": 314900480,
+        "idx": 74015744
+      },
+      "c1_matmul_flop": {
+        "head": 661913600.0,
+        "hc": 78643200.0,
+        "attn": 5431623680.0,
+        "router": 157286400.0,
+        "routed": 8493465600.0,
+        "shared": 1415577600.0,
+        "engram": 314736640.0,
+        "idx": 123731968.0
+      },
+      "by_streams": {
+        "1": {
+          "bytes": 4647388864,
+          "Gflops": 16.676978688,
+          "peak_mem_ms": 18.15386275,
+          "read_ms": 22.051562573843064,
+          "peak_wmma_ms": 0.2807950344827586,
+          "wmma_ms": 0.3107897631010063,
+          "read_tok_s": 45.348260317215406,
+          "peak_tok_s": 55.08469540456342
+        },
+        "2": {
+          "bytes": 6171676544,
+          "Gflops": 33.353957376,
+          "peak_mem_ms": 24.1081115,
+          "read_ms": 29.284210010865902,
+          "peak_wmma_ms": 0.5615900689655172,
+          "wmma_ms": 0.6215795262020126,
+          "read_tok_s": 68.29619099364129,
+          "peak_tok_s": 82.95962958359472
+        },
+        "3": {
+          "bytes": 7672147389,
+          "Gflops": 50.030936064,
+          "peak_mem_ms": 29.96932573828125,
+          "read_ms": 36.403848090875016,
+          "peak_wmma_ms": 0.8423851034482759,
+          "wmma_ms": 0.932369289303019,
+          "read_tok_s": 82.40887041697056,
+          "peak_tok_s": 100.10235219165965
+        },
+        "4": {
+          "bytes": 9149173537,
+          "Gflops": 66.707914752,
+          "peak_mem_ms": 35.73895912908935,
+          "read_ms": 43.412242585073734,
+          "peak_wmma_ms": 1.1231801379310344,
+          "wmma_ms": 1.2431590524040252,
+          "read_tok_s": 92.13990712784104,
+          "peak_tok_s": 111.92267758979699
+        }
+      }
+    }
+  },
+  "raw": [
+    "roofline.json",
+    "phase-times.csv",
+    "stage-attribution.json",
+    "release.json"
+  ],
+  "public_wall": {
+    "native": {
+      "3": {
+        "old": [
+          3.244,
+          44.388,
+          2.055,
+          27.231,
+          -0.159
+        ],
+        "new": [
+          2.374,
+          60.657,
+          0.501,
+          21.186,
+          1.878
+        ],
+        "gain_percent": 36.65,
+        "paired_gain_percent": 37.25,
+        "faster_batches": 6,
+        "total": 6
+      },
+      "4": {
+        "old": [
+          3.776,
+          50.85,
+          2.215,
+          26.958,
+          -0.301
+        ],
+        "new": [
+          2.816,
+          68.182,
+          0.655,
+          17.721,
+          2.161
+        ],
+        "gain_percent": 34.08,
+        "paired_gain_percent": 33.13,
+        "faster_batches": 6,
+        "total": 6
+      }
+    },
+    "spec": {
+      "3": {
+        "old": [
+          2.253,
+          63.926,
+          1.401,
+          30.421,
+          -0.205
+        ],
+        "new": [
+          2.048,
+          70.314,
+          0.51,
+          26.216,
+          1.076
+        ],
+        "gain_percent": 9.99,
+        "paired_gain_percent": 3.68,
+        "faster_batches": 3,
+        "total": 3
+      },
+      "4": {
+        "old": [
+          2.978,
+          64.475,
+          2.182,
+          25.202,
+          -1.057
+        ],
+        "new": [
+          2.568,
+          74.781,
+          0.673,
+          22.562,
+          1.271
+        ],
+        "gain_percent": 15.98,
+        "paired_gain_percent": 16.75,
+        "faster_batches": 3,
+        "total": 3
+      }
+    }
+  },
+  "links": {
+    "cause_order": [
+      "On each rank: embed; hash and gather Engram state overlapping preceding GPU work.",
+      "40 layers: residual mix -> attention (incl. index and output projection) -> TP gather A -> residual mix -> router and shared/routed experts -> TP gather M.",
+      "Normalization and vocabulary head -> winner/logits -> emit or verify -> next window. DSpark draft pass is separate from target forward."
+    ],
+    "wire": {
+      "width": 5120,
+      "fp32_bytes": 4,
+      "gathers": 80,
+      "payload_bytes_per_rank_per_token": 1638400,
+      "link_Gbps": 100,
+      "ideal_payload_ms": 0.131072,
+      "interpretation": "Ignoring packet headers, one-way rate on full duplex. Not an observed NIC latency. Stages include readiness, copy, waits, transport, rank skew."
+    },
+    "wide_expert_worker_extra_ms": 2.596,
+    "wide_gather_head_extra_ms": 2.777,
+    "wide_forward_percentage_increment_expert": 57.99,
+    "prefill_eager_cold_8192_s": 22.9,
+    "disclaimer": "Short-context tests of the real model. Cold eager prefill not warmed throughput. Profiled stage clocks add kernel work. Device roofline is a weight-only estimate, not a measured DRAM counter. Long-context geometry tested by placement unit tests; not a 512K performance run."
+  },
+  "token_gates": {
+    "fourX vs queuedO": {
+      "requests": 49,
+      "token_ids": 2240,
+      "mismatches": []
+    },
+    "fourD vs fourX": {
+      "requests": 28,
+      "token_ids": 1232,
+      "mismatches": []
+    },
+    "fourD vs queuedDO": {
+      "requests": 28,
+      "token_ids": 1232,
+      "mismatches": []
+    },
+    "fourSample vs sampA": {
+      "requests": 21,
+      "token_ids": 896,
+      "mismatches": []
+    },
+    "fourSD vs fourSample": {
+      "requests": 21,
+      "token_ids": 896,
+      "mismatches": []
+    },
+    "warmLive vs base": {
+      "requests": 42,
+      "token_ids": 1920,
+      "mismatches": []
+    },
+    "mixedB vs mixA": {
+      "requests": 70,
+      "token_ids": 3200,
+      "mismatches": []
+    },
+    "sameWarmB vs sameWarmA": {
+      "requests": 21,
+      "token_ids": 960,
+      "mismatches": []
+    }
+  },
+  "serial_baseline": {
+    "requests": 14,
+    "token_ids": 672,
+    "mismatches": []
+  },
+  "max_C": {
+    "armA133": {
+      "3": {
+        "gpu": 78.0,
+        "cpu": 78.625,
+        "nic": 95.0,
+        "ssd": 37.85,
+        "secondary": 79.85
+      },
+      "4": {
+        "gpu": 82.0,
+        "cpu": 78.5,
+        "nic": 96.0,
+        "ssd": 70.85,
+        "secondary": 76.85
+      }
+    },
+    "armB133": {
+      "3": {
+        "gpu": 81.0,
+        "cpu": 80.75,
+        "nic": 96.0,
+        "ssd": 66.85,
+        "secondary": 79.85
+      },
+      "4": {
+        "gpu": 81.0,
+        "cpu": 80.375,
+        "nic": 97.0,
+        "ssd": 67.85,
+        "secondary": 76.85
+      }
+    },
+    "armO133": {
+      "3": {
+        "gpu": 77.0,
+        "cpu": 76.5,
+        "nic": 97.0,
+        "ssd": 57.85,
+        "secondary": 79.85
+      },
+      "4": {
+        "gpu": 80.0,
+        "cpu": 79.125,
+        "nic": 98.0,
+        "ssd": 63.85,
+        "secondary": 76.85
+      }
+    },
+    "public133": {
+      "3": {
+        "gpu": 82.0,
+        "cpu": 79.625,
+        "nic": 96.0,
+        "ssd": 60.85,
+        "secondary": 79.85
+      },
+      "4": {
+        "gpu": 84.0,
+        "cpu": 80.375,
+        "nic": 98.0,
+        "ssd": 67.85,
+        "secondary": 76.85
+      }
+    }
+  },
+  "io_deltas": {
+    "O": {
+      "strix3": {
+        "syscr": 382046,
+        "read_bytes": 4747264,
+        "major faults": 0,
+        "roce_adp_retrans": 0,
+        "packet_seq_err": 7,
+        "roce_slow_restart": 0,
+        "local_ack_timeout_err": 0
+      },
+      "strix4": {
+        "syscr": 382220,
+        "read_bytes": 220254208,
+        "major faults": 1,
+        "roce_adp_retrans": 0,
+        "packet_seq_err": 1,
+        "roce_slow_restart": 0,
+        "local_ack_timeout_err": 0
+      }
+    },
+    "A": {
+      "strix3": {
+        "syscr": 88848,
+        "read_bytes": 0,
+        "major faults": 0,
+        "roce_adp_retrans": 0,
+        "packet_seq_err": 0,
+        "roce_slow_restart": 0,
+        "local_ack_timeout_err": 0
+      },
+      "strix4": {
+        "syscr": 88898,
+        "read_bytes": 0,
+        "major faults": 0,
+        "roce_adp_retrans": 0,
+        "packet_seq_err": 0,
+        "roce_slow_restart": 0,
+        "local_ack_timeout_err": 0
+      }
+    },
+    "B": {
+      "strix3": {
+        "syscr": 530660,
+        "read_bytes": 512000,
+        "major faults": 0,
+        "roce_adp_retrans": 0,
+        "packet_seq_err": 18,
+        "roce_slow_restart": 0,
+        "local_ack_timeout_err": 0
+      },
+      "strix4": {
+        "syscr": 530922,
+        "read_bytes": 81350656,
+        "major faults": 9,
+        "roce_adp_retrans": 0,
+        "packet_seq_err": 3,
+        "roce_slow_restart": 0,
+        "local_ack_timeout_err": 0
+      }
+    },
+    "Live": {
+      "strix3": {
+        "syscr": 637652,
+        "read_bytes": 17768448,
+        "major faults": 0,
+        "roce_adp_retrans": 3,
+        "packet_seq_err": 28,
+        "roce_slow_restart": 0,
+        "local_ack_timeout_err": 0
+      },
+      "strix4": {
+        "syscr": 638364,
+        "read_bytes": 220626944,
+        "major faults": 11,
+        "roce_adp_retrans": 0,
+        "packet_seq_err": 3,
+        "roce_slow_restart": 0,
+        "local_ack_timeout_err": 0
+      }
+    }
+  },
+  "health": {
+    "status": "ok",
+    "model": "dsv41-1214-loom",
+    "model_ids": [
+      "dsv41-1214-loom"
+    ],
+    "max_batch_size": 4,
+    "context_length": 524270,
+    "warming": false,
+    "memory": {
+      "active": 112654018004,
+      "cache": 0,
+      "peak": 112654018004
+    },
+    "live": {
+      "connections": 0,
+      "waiting": 0,
+      "prefilling": 0,
+      "decoding": 0,
+      "decode_tokens_per_second": 0.0,
+      "prefill_tokens_per_second": 0.0
+    }
+  }
+}

@@ -86,7 +86,7 @@ Both hosts reported the same ConnectX network settings: `enp101s0np0`, `rocep101
 
 | Purpose | Proposed endpoint or port | Access |
 |---|---|---|
-| Dashboard API | `http://192.168.88.240:18083/v1` · `dsv41-1214-loom` | Management LAN; allow dashboard `192.168.88.235` and authorized clients only |
+| Dashboard API | `http://192.168.88.240:18089/v1` · `dsv41-1214-loom` | Management LAN; allow dashboard `192.168.88.235` and authorized clients only |
 | TP control / data | TCP 29741 / 29757 | Dedicated peer addresses only |
 | RoCE v2 | UDP 4791 | Dedicated fabric |
 | Link calibration | TCP 18851 | Dedicated peers, temporarily |

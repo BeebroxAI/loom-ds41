@@ -1,0 +1,21 @@
+[Unit]
+Description=DeepSeek 4.1 Flash 1214 EXL3 Loom DSpark TP2 (Strix4:18089 + Strix3)
+StartLimitIntervalSec=15min
+StartLimitBurst=3
+
+[Service]
+Type=exec
+WorkingDirectory=%h/loom/deepseek-v4.1-flash-1214
+# Four active requests share the same 1M-token pool; two 512K allocations fill it.
+Environment=TF_DS_DSPARK=1 TF_DS_INTERACTIVE=1 TF_DS_STREAMS=4
+ExecStart=%h/loom/deepseek-v4.1-flash-1214/pair.sh --serve-compact
+TimeoutStartSec=330
+ExecStartPost=/usr/bin/bash -c "until curl -fs --max-time 2 http://192.168.88.240:18089/health | jq -e '.model == \"dsv41-1214-loom\" and .status == \"ok\" and .warming == false' >/dev/null; do sleep 2; done"
+KillMode=mixed
+TimeoutStopSec=55
+MemoryMax=111G
+MemorySwapMax=0
+# Peer timeout or SSH disconnect: allow the worker to return before preflight.
+# Do not retry memory-pressure exits, failed preflights or operator stops.
+RestartForceExitStatus=3 255
+RestartSec=150s

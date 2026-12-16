@@ -1,0 +1,934 @@
+{
+  "service": "dsv41-1214-loom",
+  "dashboard": [
+    {
+      "benchId": "2687f379-5522-43ec-b382-6cbb75632eb3",
+      "hostId": "strix4",
+      "status": "failed",
+      "startedAt": 1797393255705,
+      "completedAt": 1797393523758,
+      "config": {
+        "port": 18089,
+        "modelId": "dsv41-1214-loom",
+        "contextSizes": [
+          65536,
+          131072
+        ],
+        "contextLength": null
+      },
+      "progress": {
+        "currentContext": null,
+        "completedLevels": 1,
+        "totalLevels": 2,
+        "message": "Interrupted"
+      },
+      "results": [
+        {
+          "targetTokens": 65536,
+          "promptTokens": 65559,
+          "promptChars": 279696,
+          "prefillTps": 1101.2,
+          "method": "ttft",
+          "cachedTokens": 0,
+          "samples": 2,
+          "samplesRequested": 2,
+          "lowConfidence": false,
+          "overheadMs": 237.97,
+          "ttftMs": 59772.29,
+          "ttftContentMs": 59772.29,
+          "completionTokens": 2,
+          "durationMs": 99685.5,
+          "model": "dsv41-1214-loom",
+          "error": null
+        }
+      ],
+      "error": "Interrupted \u2014 server restarted while the benchmark was running",
+      "durationMs": 268053,
+      "owner": null
+    },
+    {
+      "benchId": "0e8f1730-a8bc-4afa-99e3-227eecc698f5",
+      "hostId": "strix4",
+      "status": "completed",
+      "startedAt": 1797386327113,
+      "completedAt": 1797386570998,
+      "config": {
+        "port": 18089,
+        "modelId": "dsv41-1214-loom",
+        "contextSizes": [
+          65536,
+          131072
+        ],
+        "contextLength": null
+      },
+      "progress": {
+        "currentContext": null,
+        "completedLevels": 2,
+        "totalLevels": 2,
+        "message": "Done"
+      },
+      "results": [
+        {
+          "targetTokens": 65536,
+          "promptTokens": 65554,
+          "promptChars": 279696,
+          "prefillTps": 1511.83,
+          "method": "ttft",
+          "cachedTokens": 0,
+          "samples": 2,
+          "samplesRequested": 2,
+          "lowConfidence": false,
+          "overheadMs": 244.83,
+          "ttftMs": 43605.4,
+          "ttftContentMs": 43605.4,
+          "completionTokens": 2,
+          "durationMs": 77784.27,
+          "model": "dsv41-1214-loom",
+          "error": null
+        },
+        {
+          "targetTokens": 131072,
+          "promptTokens": 131091,
+          "promptChars": 559570,
+          "prefillTps": 1543.53,
+          "method": "ttft",
+          "cachedTokens": 0,
+          "samples": 2,
+          "samplesRequested": 2,
+          "lowConfidence": false,
+          "overheadMs": 244.83,
+          "ttftMs": 85174.21,
+          "ttftContentMs": 85174.21,
+          "completionTokens": 2,
+          "durationMs": 161798.16,
+          "model": "dsv41-1214-loom",
+          "error": null
+        }
+      ],
+      "error": null,
+      "durationMs": 243885,
+      "owner": null
+    }
+  ],
+  "serving_log": [
+    {
+      "arm": "old",
+      "begin": "2026-12-16T02:58:51.429113+01:00",
+      "end": "2026-12-16T02:59:35.050578+01:00",
+      "tokens": 65554,
+      "completed": true,
+      "duration_s": 43.621465,
+      "approx_tps": 1502.7922606450745
+    },
+    {
+      "arm": "old",
+      "begin": "2026-12-16T02:59:35.105093+01:00",
+      "end": "2026-12-16T03:00:09.177448+01:00",
+      "tokens": 65551,
+      "completed": true,
+      "duration_s": 34.072355,
+      "approx_tps": 1923.8764094821152
+    },
+    {
+      "arm": "old",
+      "begin": "2026-12-16T03:00:09.300830+01:00",
+      "end": "2026-12-16T03:01:25.750360+01:00",
+      "tokens": 131091,
+      "completed": true,
+      "duration_s": 76.44953,
+      "approx_tps": 1714.739122660401
+    },
+    {
+      "arm": "old",
+      "begin": "2026-12-16T03:01:25.850844+01:00",
+      "end": "2026-12-16T03:02:50.990592+01:00",
+      "tokens": 131091,
+      "completed": true,
+      "duration_s": 85.139748,
+      "approx_tps": 1539.7156214274912
+    },
+    {
+      "arm": "current",
+      "begin": "2026-12-16T04:54:20.076875+01:00",
+      "end": "2026-12-16T04:55:19.866140+01:00",
+      "tokens": 65559,
+      "completed": true,
+      "duration_s": 59.789265,
+      "approx_tps": 1096.5011862915526
+    },
+    {
+      "arm": "current",
+      "begin": "2026-12-16T04:55:19.920269+01:00",
+      "end": "2026-12-16T04:55:59.725938+01:00",
+      "tokens": 65556,
+      "completed": true,
+      "duration_s": 39.805669,
+      "approx_tps": 1646.9010984339943
+    },
+    {
+      "arm": "current",
+      "begin": "2026-12-16T04:55:59.801156+01:00",
+      "end": "2026-12-16T04:57:22.479101+01:00",
+      "tokens": 131092,
+      "completed": true,
+      "duration_s": 82.677945,
+      "approx_tps": 1585.5740004181287
+    },
+    {
+      "arm": "current",
+      "begin": "2026-12-16T04:57:22.558449+01:00",
+      "end": "2026-12-16T04:58:44.905024+01:00",
+      "tokens": 131089,
+      "completed": false,
+      "duration_s": 82.346575,
+      "approx_tps": null
+    }
+  ],
+  "exchange_warnings": [
+    "2026-12-16T04:54:42.266777+01:00 strix4 pair.sh[537404]: warning: collectives: rank 0 rdma proxy exchange of gather 428371 (prompt_engram layer 1, 6291456 bytes) after 4844 ms: done (this rank's coll.collect waited for it)",
+    "2026-12-16T04:54:47.753634+01:00 strix4 pair.sh[537404]: warning: collectives: rank 0 rdma proxy exchange of gather 428495 (prompt_engram layer 1, 6291456 bytes) after 4494 ms: done (this rank's coll.collect waited for it)",
+    "2026-12-16T04:54:53.984208+01:00 strix4 pair.sh[537404]: warning: collectives: rank 0 rdma proxy exchange of gather 428619 (prompt_engram layer 1, 6291456 bytes) after 5162 ms: done (this rank's coll.collect waited for it)"
+  ],
+  "recovery": "No model binaries changed. Strix3 uses a Btrfs reflink with only page-aligned scale ranges rewritten without compression. Strix4 keeps the original files. Both original model directories untouched.",
+  "rank1_byte_ranges_sha256": {
+    "model-00047-of-00048.safetensors": [
+      98305576960,
+      101377629016,
+      "5c696fb14319fa3eaa73cc76181b9f6964b27fda400d58021e31ca37b21e16cf"
+    ],
+    "model-00048-of-00048.safetensors": [
+      98308268032,
+      101380404720,
+      "802ec59e05261dad6e6347da700be57bf74815ad55b5f878dba86f574166b042"
+    ]
+  },
+  "rollback": "build/long-prefill-20261216T040119Z/before",
+  "deployed_pins": {
+    "kernels/experts.hip": "65cc54ed916a882aec21be2e99148c4adf2c0f600384642658f961e4d573619d",
+    "kernels/decode.hip": "4b0ccee067b16bc9ab23c763831aadf162a34cf4b77b877cfea2ffee79921946",
+    "host/zig/src/families/dsv41/hip_load.zig": "f3fe9277269a5cab907c921fc30947ff88edfa70b29c4481e80834d9f8fb5173",
+    "host/zig/src/families/dsv41/exl3_experts.zig": "164c4a8c27d8751732c89096a9a8bf3736db25e32f73e5d1ffc06c88c549d798",
+    "host/zig/src/families/dsv41/tri_aux.zig": "dd27a70ff96533c46828eed7514459253394c11dd7c6c6a7df7c6075f44af299",
+    "host/zig/src/families/dsv41/tri_hc.zig": "2a6fd76ad8fa063262b9de0ee076fa461c745d0d45ede890dd11009c7df27b3a",
+    "pair.sh": "bdeb7bab1bab4f02931d220f39f63fba972ee990214c3c91ddeec33e707100c7",
+    "serve-1214.conf": "b40e8c67d060b488a2effee8a7a96efbfa0c50289ed985696d9a010910b0202c",
+    "build/decode.hsaco": "362e3649414c4361947157801e7c55d941a146a94ed086104b984ed708d3da41",
+    "host/zig-out/native-hip/bin/tensorfold-native": "537a01db3202893afeb2eaf43a75d9cd3e9bfd68e2a9415be8c384733786e3aa",
+    "host/zig-out/native-hip/bin/tf-dsv41-lanes": "c03ec2afd725668f480f5e0cdae86bb2c76d9797e9647a1bd78912b0368e9f51",
+    "kernels/dense_f16.hip": "ccbe33d980907c7d16836eee1ee84e46d4cd34e000605e243973536061429242",
+    "host/zig/src/core/lane_host.zig": "1b45ce3d278218c92b39b4667a76d7aa1b3781a85bec60e4fe89ba32ece36cb3",
+    "host/zig/src/core/lanes/windows.zig": "946ffb07f7d4c88814a350bf6fd7d53fe98efb26504a5ac9b77c7a4f69106e82",
+    "host/zig/src/core/lanes/config.zig": "8b0d3336d32bffaba593ff95297241648636c7902bdc7f64a7eca08b53cf5bd7",
+    "host/zig/src/families/dsv41/lanes.zig": "1d113491da8b7ff454e91411fa3c87c66c43c50253fc4920f53d241b45aa92e9",
+    "host/zig/src/families/dsv41/model.zig": "4ac6b250228b91ae5fb28557f48669ee2e4c057e523d556d22e04bcaa02d0de2",
+    "host/zig/src/families/dsv41/weights.zig": "2dc0baf5c659b5ab7aa18e2ba84bad8a806b19e2b962e2aac6269ffc3212178b",
+    "host/zig/src/families/dsv41/prompt.zig": "814a2ca7c4623f5738ff8215f5ce554036ebb603c0daea547fe1b59d477fbad3",
+    "host/zig/src/families/dsv41/engram_io.zig": "2474064115dc33bd79de1551d6997e215bc448e15809705a71af087d820800f4",
+    "host/zig/src/families/dsv41/round.zig": "383150be32547b5278f6b6ba35e2f1ab14641c4a302bbc5356331e6526f797c0"
+  },
+  "method": "32K Beebrox filler; same two unique salts per arm, no prefix cache, one output token; HTTP response tensorfold.prefill_seconds. First request included. Separate fresh reflinks for private runs. A original, B uncompressed scales both, C uncompressed scales worker only; P public. C/P include SSD cooldown gate for head. Read volume includes both passes. Comparisons are not randomized; no claim of 64K recovery. N = draft:false, D = draft:true.",
+  "read_microbench": "\n0 encoded ranges\nmode=1 pass=0 rows=24576 ms=140.68 readMiB=140.66 checksum=5887333\nmode=1 pass=1 rows=24576 ms=1.35 readMiB=0.00 checksum=5887333\nmode=2 pass=0 rows=24576 ms=40.76 readMiB=96.00 checksum=5887333\nmode=2 pass=1 rows=24576 ms=1.08 readMiB=0.00 checksum=5887333\nmode=2 pass=0 rows=24576 ms=40.44 readMiB=96.00 checksum=5887333\nmode=2 pass=1 rows=24576 ms=1.05 readMiB=0.00 checksum=5887333\nmode=1 pass=0 rows=24576 ms=111.83 readMiB=139.98 checksum=5887333\nmode=1 pass=1 rows=24576 ms=1.12 readMiB=0.00 checksum=5887333\n",
+  "runs": {
+    "A": {
+      "seq": [
+        {
+          "tokens": 32791,
+          "tps": 1212.895947153108,
+          "seconds": 27.035295218,
+          "ttft_ms": 27065.77060301788,
+          "matched": true
+        },
+        {
+          "tokens": 32787,
+          "tps": 1317.9853072401677,
+          "seconds": 24.876605088,
+          "ttft_ms": 24896.914446959272,
+          "matched": true
+        }
+      ],
+      "decode": {
+        "codingN": [
+          40.21400677737635,
+          [
+            38.07536147551717,
+            40.38758327454501,
+            40.21400677737635
+          ]
+        ],
+        "proseN": [
+          36.63570379603944,
+          [
+            31.80987407237227,
+            36.63570379603944,
+            38.9897529156213
+          ]
+        ],
+        "codingD": [
+          97.20770108618508,
+          [
+            97.20770108618508,
+            90.08184888949252,
+            99.21022935433237
+          ]
+        ],
+        "proseD": [
+          53.587494581800925,
+          [
+            45.59640335183604,
+            53.587494581800925,
+            53.98553747427052
+          ]
+        ]
+      },
+      "thermal": {
+        "3": {
+          "from": 1797393933.849762,
+          "through": 1797394076.2516098,
+          "peak": {
+            "cpu": 76.0,
+            "gpu": 76.0,
+            "nic": 97.0,
+            "ssd": 65.85
+          }
+        },
+        "4": {
+          "from": 1797393933.856446,
+          "through": 1797394076.1437504,
+          "peak": {
+            "cpu": 71.625,
+            "gpu": 74.0,
+            "nic": 98.0,
+            "ssd": 57.85
+          }
+        }
+      },
+      "counters": {
+        "strix3": {
+          "MemAvailable": 11922248,
+          "SwapFree": 6996412,
+          "pswpin": 80651,
+          "pswpout": 546164,
+          "syscr": 10148,
+          "read_bytes": 108200853504,
+          "roce_adp_retrans": 3315,
+          "packet_seq_err": 23328,
+          "local_ack_timeout_err": 0,
+          "gtt": 112824082432,
+          "binary": "/home/cylon_halo3_ai/loom/deepseek-v4.1-flash-1214/host/zig-out/native-hip/bin/tf-dsv41-lanes",
+          "power": [
+            "powersave",
+            "balance_performance"
+          ],
+          "delta": {
+            "MemAvailable": -286588,
+            "SwapFree": -30540,
+            "pswpin": 70,
+            "pswpout": 7305,
+            "syscr": 3227920,
+            "read_bytes": 29889851392,
+            "roce_adp_retrans": 3,
+            "packet_seq_err": 76,
+            "local_ack_timeout_err": 0,
+            "gtt": 16764928
+          },
+          "pf2_read_mb": 29754.257408
+        },
+        "strix4": {
+          "MemAvailable": 10969984,
+          "SwapFree": 7429000,
+          "pswpin": 381300,
+          "pswpout": 1477946,
+          "syscr": 10626,
+          "read_bytes": 108745748480,
+          "roce_adp_retrans": 19563,
+          "packet_seq_err": 154806,
+          "local_ack_timeout_err": 0,
+          "gtt": 113554505728,
+          "binary": "/home/cylon_halo4_ai/loom/deepseek-v4.1-flash-1214/host/zig-out/native-hip/bin/tensorfold-native",
+          "power": [
+            "powersave",
+            "balance_performance"
+          ],
+          "delta": {
+            "MemAvailable": -310212,
+            "SwapFree": -56,
+            "pswpin": 10,
+            "pswpout": 19,
+            "syscr": 3228151,
+            "read_bytes": 2284244992,
+            "roce_adp_retrans": 2,
+            "packet_seq_err": 53,
+            "local_ack_timeout_err": 0,
+            "gtt": 20369408
+          },
+          "pf2_read_mb": 2250.088448
+        }
+      },
+      "parity": {
+        "pf32": {
+          "matched": 1,
+          "total": 1,
+          "tokens": 1,
+          "differences": []
+        },
+        "short": {
+          "matched": 12,
+          "total": 12,
+          "tokens": 480,
+          "differences": []
+        },
+        "sample": {
+          "matched": 4,
+          "total": 4,
+          "tokens": 128,
+          "differences": []
+        }
+      }
+    },
+    "B": {
+      "seq": [
+        {
+          "tokens": 32791,
+          "tps": 684.458800505637,
+          "seconds": 47.907923714,
+          "ttft_ms": 47931.38501513749,
+          "matched": true
+        },
+        {
+          "tokens": 32787,
+          "tps": 1844.598947484184,
+          "seconds": 17.774595418,
+          "ttft_ms": 17796.645271824673,
+          "matched": true
+        }
+      ],
+      "decode": {
+        "codingN": [
+          39.9999342783455,
+          [
+            33.87617788737003,
+            40.05846864913693,
+            39.9999342783455
+          ]
+        ],
+        "proseN": [
+          27.011795707779225,
+          [
+            21.915145886679014,
+            27.011795707779225,
+            34.75998353534012
+          ]
+        ],
+        "codingD": [
+          93.68330855246796,
+          [
+            97.73569155136836,
+            79.55439891572549,
+            93.68330855246796
+          ]
+        ],
+        "proseD": [
+          42.47518675469799,
+          [
+            36.06168619569657,
+            42.47518675469799,
+            50.5425287431625
+          ]
+        ]
+      },
+      "thermal": {
+        "3": {
+          "from": 1797394077.528971,
+          "through": 1797394286.3039026,
+          "peak": {
+            "cpu": 79.5,
+            "gpu": 79.0,
+            "nic": 97.0,
+            "ssd": 57.85
+          }
+        },
+        "4": {
+          "from": 1797394077.543646,
+          "through": 1797394286.9362402,
+          "peak": {
+            "cpu": 76.75,
+            "gpu": 76.0,
+            "nic": 97.0,
+            "ssd": 70.85
+          }
+        }
+      },
+      "counters": {
+        "strix3": {
+          "MemAvailable": 11912260,
+          "SwapFree": 6965304,
+          "pswpin": 80937,
+          "pswpout": 553706,
+          "syscr": 10148,
+          "read_bytes": 109044285440,
+          "roce_adp_retrans": 3318,
+          "packet_seq_err": 23407,
+          "local_ack_timeout_err": 0,
+          "gtt": 112824082432,
+          "binary": "/home/cylon_halo3_ai/loom/deepseek-v4.1-flash-1214/host/zig-out/native-hip/bin/tf-dsv41-lanes",
+          "power": [
+            "powersave",
+            "balance_performance"
+          ],
+          "delta": {
+            "MemAvailable": -267072,
+            "SwapFree": 124,
+            "pswpin": 63,
+            "pswpout": 32,
+            "syscr": 3228783,
+            "read_bytes": 6317481984,
+            "roce_adp_retrans": 0,
+            "packet_seq_err": 58,
+            "local_ack_timeout_err": 0,
+            "gtt": 16764928
+          },
+          "pf2_read_mb": 6281.162752
+        },
+        "strix4": {
+          "MemAvailable": 10867252,
+          "SwapFree": 7428560,
+          "pswpin": 381318,
+          "pswpout": 1478068,
+          "syscr": 10622,
+          "read_bytes": 108942073856,
+          "roce_adp_retrans": 19565,
+          "packet_seq_err": 154863,
+          "local_ack_timeout_err": 0,
+          "gtt": 113554505728,
+          "binary": "/home/cylon_halo4_ai/loom/deepseek-v4.1-flash-1214/host/zig-out/native-hip/bin/tensorfold-native",
+          "power": [
+            "powersave",
+            "balance_performance"
+          ],
+          "delta": {
+            "MemAvailable": -293004,
+            "SwapFree": -112,
+            "pswpin": 41,
+            "pswpout": 94,
+            "syscr": 3229113,
+            "read_bytes": 3276009472,
+            "roce_adp_retrans": 0,
+            "packet_seq_err": 60,
+            "local_ack_timeout_err": 0,
+            "gtt": 20369408
+          },
+          "pf2_read_mb": 3235.999744
+        }
+      },
+      "parity": {
+        "pf32": {
+          "matched": 1,
+          "total": 1,
+          "tokens": 1,
+          "differences": []
+        },
+        "short": {
+          "matched": 12,
+          "total": 12,
+          "tokens": 480,
+          "differences": []
+        },
+        "sample": {
+          "matched": 4,
+          "total": 4,
+          "tokens": 128,
+          "differences": []
+        }
+      }
+    },
+    "C": {
+      "seq": [
+        {
+          "tokens": 32791,
+          "tps": 1373.7444783654382,
+          "seconds": 23.869795669,
+          "ttft_ms": 23891.262815799564,
+          "matched": true
+        },
+        {
+          "tokens": 32787,
+          "tps": 2043.4872764085906,
+          "seconds": 16.044631341,
+          "ttft_ms": 16066.254082135856,
+          "matched": true
+        }
+      ],
+      "decode": {
+        "codingN": [
+          40.41503421352262,
+          [
+            38.12972453551053,
+            40.41503421352262,
+            40.49659353058592
+          ]
+        ],
+        "proseN": [
+          36.149828714773165,
+          [
+            33.00683575443429,
+            36.149828714773165,
+            39.3440611767334
+          ]
+        ],
+        "codingD": [
+          92.90402306723541,
+          [
+            92.90402306723541,
+            90.52797469318257,
+            98.79632463525806
+          ]
+        ],
+        "proseD": [
+          52.67672944552895,
+          [
+            44.69541134273414,
+            52.67672944552895,
+            55.510386070329446
+          ]
+        ]
+      },
+      "thermal": {
+        "3": {
+          "from": 1797394545.291601,
+          "through": 1797394708.3059592,
+          "peak": {
+            "cpu": 78.625,
+            "gpu": 79.0,
+            "nic": 97.0,
+            "ssd": 61.85
+          }
+        },
+        "4": {
+          "from": 1797394545.306636,
+          "through": 1797394708.3606348,
+          "peak": {
+            "cpu": 77.625,
+            "gpu": 77.0,
+            "nic": 97.0,
+            "ssd": 66.85
+          }
+        }
+      },
+      "counters": {
+        "strix3": {
+          "MemAvailable": 11911188,
+          "SwapFree": 6963864,
+          "pswpin": 81471,
+          "pswpout": 554553,
+          "syscr": 10148,
+          "read_bytes": 108808212480,
+          "roce_adp_retrans": 3318,
+          "packet_seq_err": 23465,
+          "local_ack_timeout_err": 0,
+          "gtt": 112824082432,
+          "binary": "/home/cylon_halo3_ai/loom/deepseek-v4.1-flash-1214/host/zig-out/native-hip/bin/tf-dsv41-lanes",
+          "power": [
+            "powersave",
+            "balance_performance"
+          ],
+          "delta": {
+            "MemAvailable": -292392,
+            "SwapFree": 200,
+            "pswpin": 50,
+            "pswpout": 0,
+            "syscr": 3227918,
+            "read_bytes": 5020241920,
+            "roce_adp_retrans": 1,
+            "packet_seq_err": 66,
+            "local_ack_timeout_err": 0,
+            "gtt": 16764928
+          },
+          "pf2_read_mb": 4994.367488
+        },
+        "strix4": {
+          "MemAvailable": 10842208,
+          "SwapFree": 7391012,
+          "pswpin": 381458,
+          "pswpout": 1487575,
+          "syscr": 10687,
+          "read_bytes": 107984957440,
+          "roce_adp_retrans": 19565,
+          "packet_seq_err": 154929,
+          "local_ack_timeout_err": 0,
+          "gtt": 113554505728,
+          "binary": "/home/cylon_halo4_ai/loom/deepseek-v4.1-flash-1214/host/zig-out/native-hip/bin/tensorfold-native",
+          "power": [
+            "powersave",
+            "balance_performance"
+          ],
+          "delta": {
+            "MemAvailable": -205700,
+            "SwapFree": 120,
+            "pswpin": 35,
+            "pswpout": 5,
+            "syscr": 3228188,
+            "read_bytes": 2250264576,
+            "roce_adp_retrans": 1,
+            "packet_seq_err": 50,
+            "local_ack_timeout_err": 0,
+            "gtt": 20369408
+          },
+          "pf2_read_mb": 2220.732416
+        }
+      },
+      "parity": {
+        "pf32": {
+          "matched": 1,
+          "total": 1,
+          "tokens": 1,
+          "differences": []
+        },
+        "short": {
+          "matched": 12,
+          "total": 12,
+          "tokens": 480,
+          "differences": []
+        },
+        "sample": {
+          "matched": 4,
+          "total": 4,
+          "tokens": 128,
+          "differences": []
+        }
+      }
+    },
+    "P": {
+      "seq": [
+        {
+          "tokens": 32791,
+          "tps": 1185.850807223855,
+          "seconds": 27.651876442,
+          "ttft_ms": 27673.518280964345,
+          "matched": true
+        },
+        {
+          "tokens": 32787,
+          "tps": 2036.0358583336676,
+          "seconds": 16.103350963,
+          "ttft_ms": 16125.192934880033,
+          "matched": true
+        }
+      ],
+      "decode": {
+        "codingN": [
+          40.417618174228274,
+          [
+            40.16970711973382,
+            40.417618174228274,
+            40.470804336596466
+          ]
+        ],
+        "proseN": [
+          39.526651081227584,
+          [
+            38.601025053491455,
+            39.526651081227584,
+            40.13572423719461
+          ]
+        ],
+        "codingD": [
+          97.50513412141862,
+          [
+            97.50513412141862,
+            92.18937593396666,
+            99.00203506895164
+          ]
+        ],
+        "proseD": [
+          54.113068284934876,
+          [
+            48.00606807511414,
+            54.113068284934876,
+            56.00237955673557
+          ]
+        ]
+      },
+      "thermal": {
+        "3": {
+          "from": 1797394743.0247605,
+          "through": 1797394960.057905,
+          "peak": {
+            "cpu": 79.25,
+            "gpu": 79.0,
+            "nic": 97.0,
+            "ssd": 61.85
+          }
+        },
+        "4": {
+          "from": 1797394743.0341198,
+          "through": 1797394959.858334,
+          "peak": {
+            "cpu": 78.5,
+            "gpu": 78.0,
+            "nic": 97.0,
+            "ssd": 67.85
+          }
+        }
+      },
+      "counters": {
+        "strix3": {
+          "MemAvailable": 11886808,
+          "SwapFree": 6964852,
+          "pswpin": 81719,
+          "pswpout": 554554,
+          "syscr": 10148,
+          "read_bytes": 109169651712,
+          "roce_adp_retrans": 3319,
+          "packet_seq_err": 23531,
+          "local_ack_timeout_err": 0,
+          "gtt": 112824082432,
+          "binary": "/home/cylon_halo3_ai/loom/deepseek-v4.1-flash-1214/host/zig-out/native-hip/bin/tf-dsv41-lanes",
+          "power": [
+            "powersave",
+            "balance_performance"
+          ],
+          "delta": {
+            "MemAvailable": -318668,
+            "SwapFree": 380,
+            "pswpin": 95,
+            "pswpout": 0,
+            "syscr": 3227919,
+            "read_bytes": 6452977664,
+            "roce_adp_retrans": 0,
+            "packet_seq_err": 79,
+            "local_ack_timeout_err": 0,
+            "gtt": 16764928
+          },
+          "pf2_read_mb": 6419.3536
+        },
+        "strix4": {
+          "MemAvailable": 10873652,
+          "SwapFree": 7391404,
+          "pswpin": 381638,
+          "pswpout": 1487658,
+          "syscr": 10756,
+          "read_bytes": 108712353792,
+          "roce_adp_retrans": 19566,
+          "packet_seq_err": 154979,
+          "local_ack_timeout_err": 0,
+          "gtt": 113554505728,
+          "binary": "/home/cylon_halo4_ai/loom/deepseek-v4.1-flash-1214/host/zig-out/native-hip/bin/tensorfold-native",
+          "power": [
+            "powersave",
+            "balance_performance"
+          ],
+          "delta": {
+            "MemAvailable": -184868,
+            "SwapFree": 72,
+            "pswpin": 18,
+            "pswpout": 0,
+            "syscr": 3228221,
+            "read_bytes": 2934861824,
+            "roce_adp_retrans": 1,
+            "packet_seq_err": 61,
+            "local_ack_timeout_err": 0,
+            "gtt": 20369408
+          },
+          "pf2_read_mb": 2874.806272
+        }
+      },
+      "parity": {
+        "pf32": {
+          "matched": 1,
+          "total": 1,
+          "tokens": 1,
+          "differences": []
+        },
+        "short": {
+          "matched": 12,
+          "total": 12,
+          "tokens": 480,
+          "differences": []
+        },
+        "sample": {
+          "matched": 4,
+          "total": 4,
+          "tokens": 128,
+          "differences": []
+        }
+      }
+    }
+  },
+  "parity": {
+    "B": {
+      "measured_tokens": 610,
+      "measured_requests": 18,
+      "warmup_tokens": 128,
+      "warmup_requests": 4
+    },
+    "C": {
+      "measured_tokens": 610,
+      "measured_requests": 18,
+      "warmup_tokens": 128,
+      "warmup_requests": 4
+    },
+    "P": {
+      "measured_tokens": 610,
+      "measured_requests": 18,
+      "warmup_tokens": 128,
+      "warmup_requests": 4
+    }
+  },
+  "public_warm": {
+    "codingN": [
+      40.40674105150385,
+      [
+        40.380397884400686,
+        40.485947299724764,
+        40.392428439763,
+        40.479954171156805,
+        40.40674105150385
+      ]
+    ],
+    "proseN": [
+      40.49755213842719,
+      [
+        40.52365696643387,
+        40.47802757419564,
+        40.51513502447659,
+        39.2299474347373,
+        40.49755213842719
+      ]
+    ],
+    "codingD": [
+      99.18826463424914,
+      [
+        99.52150999808349,
+        93.39222204639908,
+        99.2200593227157,
+        99.18826463424914,
+        98.83258819280215
+      ]
+    ],
+    "proseD": [
+      53.62493507057155,
+      [
+        50.3957297592675,
+        56.42210611930784,
+        56.324287151175916,
+        53.62493507057155,
+        48.95529015543857
+      ]
+    ]
+  },
+  "verification": "Warning: Permanently added '192.168.88.250' (ED25519) to the list of known hosts.\nstrix3\nactive\nc03ec2afd725668f480f5e0cdae86bb2c76d9797e9647a1bd78912b0368e9f51  /proc/1527640/exe\n/home/cylon_halo3_ai/models/tf-port/1214/ds1214-engram-plain-040119/model-00047-of-00048.safetensors\n/home/cylon_halo3_ai/models/tf-port/1214/ds1214-engram-plain-040119/model-00048-of-00048.safetensors\nstrix4\nactive\n537a01db3202893afeb2eaf43a75d9cd3e9bfd68e2a9415be8c384733786e3aa  /proc/661688/exe\n/home/cylon_halo4_ai/models/tf-port/1214/ds1214-engram/model-00047-of-00048.safetensors\n/home/cylon_halo4_ai/models/tf-port/1214/ds1214-engram/model-00048-of-00048.safetensors\n{\"status\":\"ok\",\"model\":\"dsv41-1214-loom\",\"context_length\":524270,\"max_batch_size\":4,\"memory\":{\"active\":112654018004,\"cache\":0,\"peak\":112654018004},\"live\":{\"connections\":0,\"waiting\":0,\"prefilling\":0,\"decoding\":0,\"decode_tokens_per_second\":0.0,\"prefill_tokens_per_second\":0.0}}\nactive\n2026-12-16T05:20:30+01:00 strix4 pair.sh[661468]: info: Engram: requested 1536035424 bytes of rank-local scales\n2026-12-16T05:20:30+01:00 strix4 pair.sh[661688]: info: Engram: requested 1536013920 bytes of rank-local scales\n2026-12-16T05:21:38+01:00 strix4 pair.sh[661688]: [tensorfold] done chatcmpl-86d907c498c7c2f98be96b5221316d31 prompt=32791 cached=0 thinking=False effort=none tokens=1 sha=d96726583534 finish=length rounds=0 accepted=0/0\n2026-12-16T05:21:54+01:00 strix4 pair.sh[661688]: [tensorfold] done chatcmpl-281eeb5377c08c84ed6933d58a3249e3 prompt=32787 cached=0 thinking=False effort=none tokens=1 sha=d96726583534 finish=length rounds=0 accepted=0/0\n",
+  "paired_change_pct": {
+    "B": [
+      -43.56821769318391,
+      39.955956819179846
+    ],
+    "C": [
+      13.26152763473829,
+      55.0462865695831
+    ],
+    "P": [
+      -2.229798853952214,
+      54.48092229473196
+    ]
+  }
+}
