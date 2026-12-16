@@ -1,0 +1,6146 @@
+{
+  "inputs": {
+    "fresh4.txt": "9494b40c910aca5662d8ebe9c9046547ae670e7f69cfb53f1ab290654b2757a5",
+    "input0.txt": "63a574cf065d2bf88f90f407ab4cbe48cc2863edea333c483e8159025648f4fb",
+    "code": "571f26910a197072d62b2ab9d0a254f71dfc9d4b727294ee8665909e387b4b2e",
+    "prose": "7f00b7ece15c832e2d66610e8b4475ac39411892018b82570ead2b70a5dbf101"
+  },
+  "replay": "Prompt body only, without chat wrapping, using 1214 tokenizer and Engram kit hash (all 192 supplied vector entries matched). Page counts are unique 4K pages, not measured I/O. Split simulation sends raw 256+8 byte rows before original projection; peak unique rows ignores media speed and RDMA overlap.",
+  "idle_probe": "QD1 direct 4 KiB aligned reads, filtered by physical diskstats to exclude intervening traffic. First and follow-on in us; not an APST on/off test.",
+  "idle": {
+    "3": {
+      "0": {
+        "n": 12,
+        "gap": 0.02,
+        "first": 358.58,
+        "follow": 290.98,
+        "first_us": [
+          365,
+          284,
+          378,
+          283,
+          379,
+          304,
+          352,
+          306,
+          373,
+          376,
+          390,
+          215
+        ]
+      },
+      "60": {
+        "n": 10,
+        "gap": 60.17,
+        "first": 951.73,
+        "follow": 408.2,
+        "first_us": [
+          391,
+          538,
+          1137,
+          751,
+          647,
+          1922,
+          1826,
+          2800,
+          2496,
+          767
+        ]
+      },
+      "160": {
+        "n": 10,
+        "gap": 160.19,
+        "first": 3213.22,
+        "follow": 391.63,
+        "first_us": [
+          3092,
+          3125,
+          3242,
+          3141,
+          3356,
+          3217,
+          3298,
+          3209,
+          3198,
+          3334
+        ]
+      },
+      "350": {
+        "n": 12,
+        "gap": 350.22,
+        "first": 3223.59,
+        "follow": 416.8,
+        "first_us": [
+          3259,
+          3210,
+          3161,
+          3301,
+          3216,
+          3229,
+          3168,
+          3250,
+          3479,
+          3218,
+          3201,
+          3679
+        ]
+      },
+      "2400": {
+        "n": 3,
+        "gap": 2400.23,
+        "first": 3211.91,
+        "follow": 425.35,
+        "first_us": [
+          3212,
+          3210,
+          3225
+        ]
+      }
+    },
+    "4": {
+      "0": {
+        "n": 12,
+        "gap": 0.02,
+        "first": 379.36,
+        "follow": 306.7,
+        "first_us": [
+          376,
+          381,
+          351,
+          300,
+          298,
+          380,
+          384,
+          401,
+          314,
+          378,
+          388,
+          391
+        ]
+      },
+      "60": {
+        "n": 10,
+        "gap": 60.54,
+        "first": 871.19,
+        "follow": 589.58,
+        "first_us": [
+          1639,
+          527,
+          414,
+          1118,
+          763,
+          1913,
+          1245,
+          649,
+          980,
+          607
+        ]
+      },
+      "160": {
+        "n": 12,
+        "gap": 160.52,
+        "first": 3671.24,
+        "follow": 588.53,
+        "first_us": [
+          3828,
+          3661,
+          3822,
+          3696,
+          3612,
+          3573,
+          3619,
+          3653,
+          3455,
+          3682,
+          3840,
+          4427
+        ]
+      },
+      "350": {
+        "n": 12,
+        "gap": 350.42,
+        "first": 3656.47,
+        "follow": 590.84,
+        "first_us": [
+          3203,
+          3716,
+          3608,
+          3656,
+          3831,
+          3671,
+          3656,
+          3706,
+          3384,
+          3554,
+          3682,
+          3643
+        ]
+      },
+      "2400": {
+        "n": 6,
+        "gap": 2400.54,
+        "first": 3734.84,
+        "follow": 603.35,
+        "first_us": [
+          3765,
+          3779,
+          3819,
+          3658,
+          3614,
+          3705
+        ]
+      }
+    }
+  },
+  "page_trace": {
+    "fresh4.txt": [
+      {
+        "tokens": 8229,
+        "rows": 197496,
+        "distinct": 124644,
+        "in_chunk_unique": 170946,
+        "misaligned_weight": 131992,
+        "aligned_weight": 124310,
+        "scale": 113444,
+        "packed": 124347,
+        "overflow": 0,
+        "used_sets": 80431
+      },
+      {
+        "tokens": 8229,
+        "rows": 197496,
+        "distinct": 196595,
+        "in_chunk_unique": 197292,
+        "misaligned_weight": 207994,
+        "aligned_weight": 195821,
+        "scale": 173060,
+        "packed": 195845,
+        "overflow": 0,
+        "used_sets": 101820
+      }
+    ],
+    "input0.txt": [
+      {
+        "tokens": 32787,
+        "rows": 786888,
+        "distinct": 318258,
+        "in_chunk_unique": 681718,
+        "misaligned_weight": 333781,
+        "aligned_weight": 314601,
+        "scale": 223239,
+        "packed": 314864,
+        "overflow": 0,
+        "used_sets": 119586
+      },
+      {
+        "tokens": 32787,
+        "rows": 786888,
+        "distinct": 771374,
+        "in_chunk_unique": 785927,
+        "misaligned_weight": 806602,
+        "aligned_weight": 759826,
+        "scale": 482044,
+        "packed": 760740,
+        "overflow": 0,
+        "used_sets": 130702
+      }
+    ]
+  },
+  "split_trace": {
+    "fresh4.txt": {
+      "tokens": 8229,
+      "heads": [
+        7455,
+        7455,
+        7455,
+        7455,
+        7456,
+        7456,
+        7456,
+        7455,
+        16250,
+        16252,
+        16249,
+        16250,
+        16255,
+        16254,
+        16252,
+        16250,
+        16448,
+        16449,
+        16451,
+        16445,
+        16447,
+        16448,
+        16449,
+        16447
+      ],
+      "orders": [
+        59643,
+        130012,
+        131584
+      ],
+      "splits": [
+        {
+          "m": 0,
+          "strix4": 124644,
+          "strix3": 196595,
+          "peak": 196595,
+          "payload_MB": 0.0,
+          "peak_change_pct": 0.0
+        },
+        {
+          "m": 1,
+          "strix4": 141091,
+          "strix3": 180148,
+          "peak": 180148,
+          "payload_MB": 4.345,
+          "peak_change_pct": -8.37
+        },
+        {
+          "m": 2,
+          "strix4": 157540,
+          "strix3": 163699,
+          "peak": 163699,
+          "payload_MB": 8.69,
+          "peak_change_pct": -16.73
+        },
+        {
+          "m": 3,
+          "strix4": 173988,
+          "strix3": 147251,
+          "peak": 173988,
+          "payload_MB": 13.035,
+          "peak_change_pct": -11.5
+        },
+        {
+          "m": 4,
+          "strix4": 190435,
+          "strix3": 130804,
+          "peak": 190435,
+          "payload_MB": 17.38,
+          "peak_change_pct": -3.13
+        },
+        {
+          "m": 5,
+          "strix4": 206880,
+          "strix3": 114359,
+          "peak": 206880,
+          "payload_MB": 21.725,
+          "peak_change_pct": 5.23
+        },
+        {
+          "m": 6,
+          "strix4": 223331,
+          "strix3": 97908,
+          "peak": 223331,
+          "payload_MB": 26.069,
+          "peak_change_pct": 13.6
+        }
+      ]
+    },
+    "input0.txt": {
+      "tokens": 32787,
+      "heads": [
+        8797,
+        8797,
+        8797,
+        8796,
+        8797,
+        8798,
+        8798,
+        8797,
+        61969,
+        61966,
+        61973,
+        61973,
+        61968,
+        61974,
+        61975,
+        61972,
+        65418,
+        65438,
+        65446,
+        65430,
+        65429,
+        65440,
+        65447,
+        65437
+      ],
+      "orders": [
+        70377,
+        495770,
+        523485
+      ],
+      "splits": [
+        {
+          "m": 0,
+          "strix4": 318258,
+          "strix3": 771374,
+          "peak": 771374,
+          "payload_MB": 0.0,
+          "peak_change_pct": 0.0
+        },
+        {
+          "m": 1,
+          "strix4": 383695,
+          "strix3": 705937,
+          "peak": 705937,
+          "payload_MB": 17.312,
+          "peak_change_pct": -8.48
+        },
+        {
+          "m": 2,
+          "strix4": 449142,
+          "strix3": 640490,
+          "peak": 640490,
+          "payload_MB": 34.623,
+          "peak_change_pct": -16.97
+        },
+        {
+          "m": 3,
+          "strix4": 514582,
+          "strix3": 575050,
+          "peak": 575050,
+          "payload_MB": 51.935,
+          "peak_change_pct": -25.45
+        },
+        {
+          "m": 4,
+          "strix4": 580011,
+          "strix3": 509621,
+          "peak": 580011,
+          "payload_MB": 69.246,
+          "peak_change_pct": -24.81
+        },
+        {
+          "m": 5,
+          "strix4": 645441,
+          "strix3": 444191,
+          "peak": 645441,
+          "payload_MB": 86.558,
+          "peak_change_pct": -16.33
+        },
+        {
+          "m": 6,
+          "strix4": 710887,
+          "strix3": 378745,
+          "peak": 710887,
+          "payload_MB": 103.869,
+          "peak_change_pct": -7.84
+        }
+      ]
+    },
+    "code": {
+      "tokens": 21227,
+      "heads": [
+        15060,
+        15054,
+        15055,
+        15059,
+        15054,
+        15057,
+        15059,
+        15056,
+        23973,
+        23964,
+        23975,
+        23974,
+        23975,
+        23972,
+        23973,
+        23972,
+        29876,
+        29871,
+        29867,
+        29871,
+        29867,
+        29869,
+        29872,
+        29870
+      ],
+      "orders": [
+        120454,
+        191778,
+        238963
+      ],
+      "splits": [
+        {
+          "m": 0,
+          "strix4": 216340,
+          "strix3": 334855,
+          "peak": 334855,
+          "payload_MB": 0.0,
+          "peak_change_pct": 0.0
+        },
+        {
+          "m": 1,
+          "strix4": 246210,
+          "strix3": 304985,
+          "peak": 304985,
+          "payload_MB": 11.208,
+          "peak_change_pct": -8.92
+        },
+        {
+          "m": 2,
+          "strix4": 276082,
+          "strix3": 275113,
+          "peak": 276082,
+          "payload_MB": 22.416,
+          "peak_change_pct": -17.55
+        },
+        {
+          "m": 3,
+          "strix4": 305951,
+          "strix3": 245244,
+          "peak": 305951,
+          "payload_MB": 33.624,
+          "peak_change_pct": -8.63
+        },
+        {
+          "m": 4,
+          "strix4": 335818,
+          "strix3": 215377,
+          "peak": 335818,
+          "payload_MB": 44.831,
+          "peak_change_pct": 0.29
+        },
+        {
+          "m": 5,
+          "strix4": 365689,
+          "strix3": 185506,
+          "peak": 365689,
+          "payload_MB": 56.039,
+          "peak_change_pct": 9.21
+        },
+        {
+          "m": 6,
+          "strix4": 395556,
+          "strix3": 155639,
+          "peak": 395556,
+          "payload_MB": 67.247,
+          "peak_change_pct": 18.13
+        }
+      ]
+    },
+    "prose": {
+      "tokens": 28382,
+      "heads": [
+        10806,
+        10805,
+        10808,
+        10808,
+        10804,
+        10806,
+        10808,
+        10806,
+        19032,
+        19030,
+        19031,
+        19025,
+        19027,
+        19026,
+        19032,
+        19031,
+        29534,
+        29523,
+        29525,
+        29528,
+        29533,
+        29531,
+        29527,
+        29521
+      ],
+      "orders": [
+        86451,
+        152234,
+        236222
+      ],
+      "splits": [
+        {
+          "m": 0,
+          "strix4": 162569,
+          "strix3": 312338,
+          "peak": 312338,
+          "payload_MB": 0.0,
+          "peak_change_pct": 0.0
+        },
+        {
+          "m": 1,
+          "strix4": 192090,
+          "strix3": 282817,
+          "peak": 282817,
+          "payload_MB": 14.986,
+          "peak_change_pct": -9.45
+        },
+        {
+          "m": 2,
+          "strix4": 221617,
+          "strix3": 253290,
+          "peak": 253290,
+          "payload_MB": 29.971,
+          "peak_change_pct": -18.91
+        },
+        {
+          "m": 3,
+          "strix4": 251148,
+          "strix3": 223759,
+          "peak": 251148,
+          "payload_MB": 44.957,
+          "peak_change_pct": -19.59
+        },
+        {
+          "m": 4,
+          "strix4": 280681,
+          "strix3": 194226,
+          "peak": 280681,
+          "payload_MB": 59.943,
+          "peak_change_pct": -10.14
+        },
+        {
+          "m": 5,
+          "strix4": 310209,
+          "strix3": 164698,
+          "peak": 310209,
+          "payload_MB": 74.928,
+          "peak_change_pct": -0.68
+        },
+        {
+          "m": 6,
+          "strix4": 339734,
+          "strix3": 135173,
+          "peak": 339734,
+          "payload_MB": 89.914,
+          "peak_change_pct": 8.77
+        }
+      ]
+    }
+  },
+  "versions": {
+    "control": {
+      "kernels/experts.hip": "65cc54ed916a882aec21be2e99148c4adf2c0f600384642658f961e4d573619d",
+      "kernels/decode.hip": "4b0ccee067b16bc9ab23c763831aadf162a34cf4b77b877cfea2ffee79921946",
+      "host/zig/src/families/dsv41/hip_load.zig": "f3fe9277269a5cab907c921fc30947ff88edfa70b29c4481e80834d9f8fb5173",
+      "host/zig/src/families/dsv41/exl3_experts.zig": "164c4a8c27d8751732c89096a9a8bf3736db25e32f73e5d1ffc06c88c549d798",
+      "host/zig/src/families/dsv41/tri_aux.zig": "dd27a70ff96533c46828eed7514459253394c11dd7c6c6a7df7c6075f44af299",
+      "host/zig/src/families/dsv41/tri_hc.zig": "2a6fd76ad8fa063262b9de0ee076fa461c745d0d45ede890dd11009c7df27b3a",
+      "pair.sh": "a46bfe46c565c07685496159679f0cd97007a16dbeeb006b196bb09a9e7a5b1b",
+      "serve-1214.conf": "b40e8c67d060b488a2effee8a7a96efbfa0c50289ed985696d9a010910b0202c",
+      "build/decode.hsaco": "362e3649414c4361947157801e7c55d941a146a94ed086104b984ed708d3da41",
+      "host/zig-out/native-hip/bin/tensorfold-native": "33ea4d18f45198e529c8fbe77c887e01ac2c0e58ef5d561831fc346f0a5ca1f4",
+      "host/zig-out/native-hip/bin/tf-dsv41-lanes": "03088adc70b835503e33ddaad5ad02535599df3ba89143113ca0452a0815aee2",
+      "kernels/dense_f16.hip": "ccbe33d980907c7d16836eee1ee84e46d4cd34e000605e243973536061429242",
+      "host/zig/src/core/lane_host.zig": "1b45ce3d278218c92b39b4667a76d7aa1b3781a85bec60e4fe89ba32ece36cb3",
+      "host/zig/src/core/lanes/windows.zig": "946ffb07f7d4c88814a350bf6fd7d53fe98efb26504a5ac9b77c7a4f69106e82",
+      "host/zig/src/core/lanes/config.zig": "8b0d3336d32bffaba593ff95297241648636c7902bdc7f64a7eca08b53cf5bd7",
+      "host/zig/src/families/dsv41/lanes.zig": "1d113491da8b7ff454e91411fa3c87c66c43c50253fc4920f53d241b45aa92e9",
+      "host/zig/src/families/dsv41/model.zig": "96cd9d9333c92964ed4ee366f134aeee52c5f2857152a04795a6b29c9243d13e",
+      "host/zig/src/families/dsv41/weights.zig": "2dc0baf5c659b5ab7aa18e2ba84bad8a806b19e2b962e2aac6269ffc3212178b",
+      "host/zig/src/families/dsv41/prompt.zig": "814a2ca7c4623f5738ff8215f5ce554036ebb603c0daea547fe1b59d477fbad3",
+      "host/zig/src/families/dsv41/engram_io.zig": "a1f0e18f94ee9e63b814cceea0d9fd87c5ba279d6afb470b7909e7d823a28911",
+      "host/zig/src/families/dsv41/round.zig": "383150be32547b5278f6b6ba35e2f1ab14641c4a302bbc5356331e6526f797c0"
+    },
+    "candidate_delta": {
+      "host/zig/src/families/dsv41/model.zig": "3e3739a425c0bd8b3f16e99ba388e7c074ed9a515aef97bf95e3f18530c21598",
+      "host/zig/src/families/dsv41/engram_io.zig": "095d2c912e39f5ea6b129bf8d1b859153cdd5d6d8fa467531d6e3c0c0e893b3a",
+      "host/zig-out/native-hip/bin/tensorfold-native": "b9fa4fdb14d800ce0b77d7850dceaf00ee92cb5d8455de9a1d716236c45a07ee",
+      "host/zig-out/native-hip/bin/tf-dsv41-lanes": "d31444bc8024eb5737d3ad67e8979ed1d301bf101f0cae1c95c5ca3191b859a7"
+    }
+  },
+  "scope": "Matched full checkpoint, isolated fresh Btrfs clones; 3 pairs 8K, 32K pair, delayed first 8K pair. New nonce but same filler within each pair. No prefix cache. Generated token parity checked against A. No APST, encryption or firmware changes.",
+  "cases": {
+    "A": {
+      "pairs": {
+        "0": {
+          "seq": [
+            [
+              8233,
+              6.209586812,
+              1325.85,
+              [
+                11932
+              ]
+            ],
+            [
+              8229,
+              4.235778456,
+              1942.74,
+              [
+                11932
+              ]
+            ]
+          ],
+          "io": {
+            "bytes": [
+              895074304,
+              1683382272
+            ],
+            "refault": [
+              8785,
+              504335
+            ],
+            "steal": [
+              0,
+              123734
+            ],
+            "full_us": [
+              2419760,
+              1433051
+            ],
+            "start": [
+              {
+                "host": "strix3",
+                "layer": 1,
+                "weight": [
+                  0.0,
+                  0.0,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1534.1,
+                  99.87,
+                  480,
+                  0
+                ]
+              },
+              {
+                "host": "strix3",
+                "layer": 14,
+                "weight": [
+                  0.0,
+                  0.0,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1422.6,
+                  92.61,
+                  27702,
+                  0
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 1,
+                "weight": [
+                  0.0,
+                  0.0,
+                  0,
+                  0
+                ],
+                "scale": [
+                  458.0,
+                  29.82,
+                  263197,
+                  230398
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 14,
+                "weight": [
+                  0.0,
+                  0.0,
+                  0,
+                  0
+                ],
+                "scale": [
+                  485.3,
+                  31.6,
+                  256523,
+                  61
+                ]
+              }
+            ],
+            "end": [
+              {
+                "host": "strix3",
+                "layer": 1,
+                "weight": [
+                  2.1,
+                  0.0,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1534.5,
+                  99.9,
+                  368,
+                  0
+                ]
+              },
+              {
+                "host": "strix3",
+                "layer": 14,
+                "weight": [
+                  2.2,
+                  0.0,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1450.3,
+                  94.41,
+                  20949,
+                  0
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 1,
+                "weight": [
+                  270.9,
+                  0.55,
+                  230,
+                  230
+                ],
+                "scale": [
+                  1224.6,
+                  79.73,
+                  76033,
+                  69587
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 14,
+                "weight": [
+                  271.1,
+                  0.55,
+                  174,
+                  174
+                ],
+                "scale": [
+                  1281.1,
+                  83.4,
+                  62241,
+                  24446
+                ]
+              }
+            ]
+          }
+        },
+        "1": {
+          "seq": [
+            [
+              8233,
+              5.64617475,
+              1458.16,
+              [
+                11932
+              ]
+            ],
+            [
+              8229,
+              4.160293338,
+              1977.99,
+              [
+                11932
+              ]
+            ]
+          ],
+          "io": {
+            "bytes": [
+              869552128,
+              583557120
+            ],
+            "refault": [
+              6684,
+              67513
+            ],
+            "steal": [
+              0,
+              87208
+            ],
+            "full_us": [
+              2184620,
+              687512
+            ],
+            "start": [
+              {
+                "host": "strix3",
+                "layer": 1,
+                "weight": [
+                  2.1,
+                  0.0,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1534.5,
+                  99.9,
+                  368,
+                  0
+                ]
+              },
+              {
+                "host": "strix3",
+                "layer": 14,
+                "weight": [
+                  2.2,
+                  0.0,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1450.3,
+                  94.41,
+                  20949,
+                  0
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 1,
+                "weight": [
+                  270.9,
+                  0.55,
+                  230,
+                  230
+                ],
+                "scale": [
+                  1224.6,
+                  79.73,
+                  76033,
+                  69587
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 14,
+                "weight": [
+                  271.1,
+                  0.55,
+                  174,
+                  174
+                ],
+                "scale": [
+                  1281.1,
+                  83.4,
+                  62241,
+                  24446
+                ]
+              }
+            ],
+            "end": [
+              {
+                "host": "strix3",
+                "layer": 1,
+                "weight": [
+                  4.1,
+                  0.01,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1534.9,
+                  99.93,
+                  277,
+                  0
+                ]
+              },
+              {
+                "host": "strix3",
+                "layer": 14,
+                "weight": [
+                  4.2,
+                  0.01,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1477.3,
+                  96.17,
+                  14356,
+                  0
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 1,
+                "weight": [
+                  410.6,
+                  0.84,
+                  3832,
+                  3832
+                ],
+                "scale": [
+                  1248.8,
+                  81.3,
+                  70122,
+                  64804
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 14,
+                "weight": [
+                  404.8,
+                  0.82,
+                  5305,
+                  5305
+                ],
+                "scale": [
+                  1212.0,
+                  78.9,
+                  79114,
+                  51529
+                ]
+              }
+            ]
+          }
+        },
+        "2": {
+          "seq": [
+            [
+              8233,
+              5.625189081,
+              1463.6,
+              [
+                11932
+              ]
+            ],
+            [
+              8229,
+              4.16915057,
+              1973.78,
+              [
+                11932
+              ]
+            ]
+          ],
+          "io": {
+            "bytes": [
+              871686144,
+              468504576
+            ],
+            "refault": [
+              9484,
+              41013
+            ],
+            "steal": [
+              0,
+              72172
+            ],
+            "full_us": [
+              1997612,
+              539015
+            ],
+            "start": [
+              {
+                "host": "strix3",
+                "layer": 1,
+                "weight": [
+                  4.1,
+                  0.01,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1534.9,
+                  99.93,
+                  277,
+                  0
+                ]
+              },
+              {
+                "host": "strix3",
+                "layer": 14,
+                "weight": [
+                  4.2,
+                  0.01,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1477.3,
+                  96.17,
+                  14356,
+                  0
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 1,
+                "weight": [
+                  410.6,
+                  0.84,
+                  3832,
+                  3832
+                ],
+                "scale": [
+                  1248.8,
+                  81.3,
+                  70122,
+                  64804
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 14,
+                "weight": [
+                  404.8,
+                  0.82,
+                  5305,
+                  5305
+                ],
+                "scale": [
+                  1212.0,
+                  78.9,
+                  79114,
+                  51529
+                ]
+              }
+            ],
+            "end": [
+              {
+                "host": "strix3",
+                "layer": 1,
+                "weight": [
+                  6.1,
+                  0.01,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1535.3,
+                  99.95,
+                  184,
+                  0
+                ]
+              },
+              {
+                "host": "strix3",
+                "layer": 14,
+                "weight": [
+                  6.2,
+                  0.01,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1515.7,
+                  98.68,
+                  4965,
+                  0
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 1,
+                "weight": [
+                  519.5,
+                  1.06,
+                  9786,
+                  9786
+                ],
+                "scale": [
+                  1226.0,
+                  79.82,
+                  75677,
+                  70661
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 14,
+                "weight": [
+                  527.6,
+                  1.07,
+                  7866,
+                  7866
+                ],
+                "scale": [
+                  1142.0,
+                  74.35,
+                  96200,
+                  70611
+                ]
+              }
+            ]
+          }
+        },
+        "32": {
+          "seq": [
+            [
+              32791,
+              20.281558245,
+              1616.79,
+              [
+                11932
+              ]
+            ],
+            [
+              32787,
+              16.234143329,
+              2019.63,
+              [
+                11932
+              ]
+            ]
+          ],
+          "io": {
+            "bytes": [
+              3282558976,
+              2595110912
+            ],
+            "refault": [
+              6624,
+              301272
+            ],
+            "steal": [
+              0,
+              351208
+            ],
+            "full_us": [
+              7139191,
+              5327447
+            ],
+            "start": [
+              {
+                "host": "strix3",
+                "layer": 1,
+                "weight": [
+                  6.1,
+                  0.01,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1535.3,
+                  99.95,
+                  184,
+                  0
+                ]
+              },
+              {
+                "host": "strix3",
+                "layer": 14,
+                "weight": [
+                  6.2,
+                  0.01,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1515.7,
+                  98.68,
+                  4965,
+                  0
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 1,
+                "weight": [
+                  519.5,
+                  1.06,
+                  9786,
+                  9786
+                ],
+                "scale": [
+                  1226.0,
+                  79.82,
+                  75677,
+                  70661
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 14,
+                "weight": [
+                  527.6,
+                  1.07,
+                  7866,
+                  7866
+                ],
+                "scale": [
+                  1142.0,
+                  74.35,
+                  96200,
+                  70611
+                ]
+              }
+            ],
+            "end": [
+              {
+                "host": "strix3",
+                "layer": 1,
+                "weight": [
+                  7.1,
+                  0.01,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.0,
+                  100.0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "host": "strix3",
+                "layer": 14,
+                "weight": [
+                  7.2,
+                  0.01,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.1,
+                  100.0,
+                  2,
+                  0
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 1,
+                "weight": [
+                  961.5,
+                  1.96,
+                  19028,
+                  0
+                ],
+                "scale": [
+                  1217.7,
+                  79.28,
+                  77707,
+                  0
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 14,
+                "weight": [
+                  937.5,
+                  1.91,
+                  24797,
+                  0
+                ],
+                "scale": [
+                  1056.6,
+                  68.79,
+                  117050,
+                  8
+                ]
+              }
+            ]
+          }
+        },
+        "r": {
+          "seq": [
+            [
+              8233,
+              4.251058251,
+              1936.69,
+              [
+                11932
+              ]
+            ],
+            [
+              8229,
+              4.234938196,
+              1943.12,
+              [
+                11932
+              ]
+            ]
+          ],
+          "io": {
+            "bytes": [
+              114688,
+              91398144
+            ],
+            "refault": [
+              0,
+              20439
+            ],
+            "steal": [
+              0,
+              0
+            ],
+            "full_us": [
+              162,
+              1356989
+            ],
+            "start": [
+              {
+                "host": "strix3",
+                "layer": 1,
+                "weight": [
+                  7.1,
+                  0.01,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.0,
+                  100.0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "host": "strix3",
+                "layer": 14,
+                "weight": [
+                  7.2,
+                  0.01,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.1,
+                  100.0,
+                  2,
+                  0
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 1,
+                "weight": [
+                  961.5,
+                  1.96,
+                  19028,
+                  0
+                ],
+                "scale": [
+                  1217.7,
+                  79.28,
+                  77707,
+                  0
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 14,
+                "weight": [
+                  937.5,
+                  1.91,
+                  24797,
+                  0
+                ],
+                "scale": [
+                  1056.6,
+                  68.79,
+                  117050,
+                  8
+                ]
+              }
+            ],
+            "end": [
+              {
+                "host": "strix3",
+                "layer": 1,
+                "weight": [
+                  7.1,
+                  0.01,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.0,
+                  100.0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "host": "strix3",
+                "layer": 14,
+                "weight": [
+                  7.2,
+                  0.01,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.1,
+                  100.0,
+                  2,
+                  0
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 1,
+                "weight": [
+                  1000.6,
+                  2.04,
+                  9590,
+                  0
+                ],
+                "scale": [
+                  1217.9,
+                  79.29,
+                  77661,
+                  0
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 14,
+                "weight": [
+                  978.6,
+                  1.99,
+                  14849,
+                  0
+                ],
+                "scale": [
+                  1060.7,
+                  69.06,
+                  116043,
+                  8
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "quality": {
+        "values": {
+          "shortNcoding": [
+            40.293,
+            40.524,
+            40.569,
+            40.579,
+            40.492,
+            40.564
+          ],
+          "shortNprose": [
+            39.666,
+            39.798,
+            39.995,
+            40.107,
+            40.608,
+            40.591
+          ],
+          "shortDcoding": [
+            93.427,
+            92.672,
+            99.867,
+            99.886,
+            99.829,
+            99.463
+          ],
+          "shortDprose": [
+            49.083,
+            54.638,
+            56.101,
+            53.64,
+            49.007,
+            56.84
+          ],
+          "sampleNcoding": [
+            40.213
+          ],
+          "sampleNprose": [
+            38.922
+          ],
+          "sampleDcoding": [
+            104.023
+          ],
+          "sampleDprose": [
+            43.384
+          ],
+          "crossNcoding": [
+            38.259
+          ],
+          "crossNprose": [
+            39.401
+          ],
+          "concN3": [
+            59.055,
+            60.794
+          ],
+          "concN4": [
+            64.614,
+            64.321
+          ],
+          "concD3": [
+            65.367,
+            66.246
+          ],
+          "concD4": [
+            68.022,
+            69.647
+          ]
+        },
+        "parity": {
+          "short": {
+            "matched": 24,
+            "total": 24,
+            "tokens": 960,
+            "differences": []
+          },
+          "sample": {
+            "matched": 4,
+            "total": 4,
+            "tokens": 128,
+            "differences": []
+          },
+          "cross": {
+            "matched": 2,
+            "total": 2,
+            "tokens": 192,
+            "differences": []
+          },
+          "conc": {
+            "matched": 28,
+            "total": 28,
+            "tokens": 896,
+            "differences": []
+          }
+        },
+        "temps": {
+          "3": {
+            "from": 1797440011.6133058,
+            "through": 1797440257.2098885,
+            "peak": {
+              "cpu": 79.25,
+              "gpu": 81.0,
+              "nic": 92.0,
+              "ssd": 57.85
+            }
+          },
+          "4": {
+            "from": 1797440011.6180863,
+            "through": 1797440257.8676088,
+            "peak": {
+              "cpu": 78.375,
+              "gpu": 80.0,
+              "nic": 92.0,
+              "ssd": 57.85
+            }
+          }
+        }
+      },
+      "pooled": [
+        1412.91,
+        1964.71
+      ],
+      "read_mb": [
+        5919.0,
+        5422.0
+      ],
+      "eviction_mb": [
+        0.0,
+        2598.2
+      ],
+      "seconds": 75.048
+    },
+    "B": {
+      "pairs": {
+        "0": {
+          "seq": [
+            [
+              8233,
+              5.11224258,
+              1610.45,
+              [
+                11932
+              ]
+            ],
+            [
+              8229,
+              4.362927136,
+              1886.12,
+              [
+                11932
+              ]
+            ]
+          ],
+          "io": {
+            "bytes": [
+              865792000,
+              549453824
+            ],
+            "refault": [
+              117,
+              680
+            ],
+            "steal": [
+              0,
+              0
+            ],
+            "full_us": [
+              1650377,
+              1012862
+            ],
+            "start": [
+              {
+                "host": "strix3",
+                "layer": 1,
+                "weight": [
+                  0.0,
+                  0.0,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1534.1,
+                  99.88,
+                  463,
+                  463
+                ]
+              },
+              {
+                "host": "strix3",
+                "layer": 14,
+                "weight": [
+                  0.0,
+                  0.0,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.1,
+                  100.0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 1,
+                "weight": [
+                  0.0,
+                  0.0,
+                  3,
+                  3
+                ],
+                "scale": [
+                  1535.3,
+                  99.95,
+                  171,
+                  171
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 14,
+                "weight": [
+                  0.0,
+                  0.0,
+                  3,
+                  3
+                ],
+                "scale": [
+                  1536.1,
+                  100.0,
+                  0,
+                  0
+                ]
+              }
+            ],
+            "end": [
+              {
+                "host": "strix3",
+                "layer": 1,
+                "weight": [
+                  2.1,
+                  0.0,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1534.6,
+                  99.91,
+                  346,
+                  346
+                ]
+              },
+              {
+                "host": "strix3",
+                "layer": 14,
+                "weight": [
+                  2.2,
+                  0.0,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.1,
+                  100.0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 1,
+                "weight": [
+                  271.8,
+                  0.55,
+                  3,
+                  3
+                ],
+                "scale": [
+                  1535.5,
+                  99.97,
+                  125,
+                  125
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 14,
+                "weight": [
+                  271.8,
+                  0.55,
+                  3,
+                  3
+                ],
+                "scale": [
+                  1536.1,
+                  100.0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          }
+        },
+        "1": {
+          "seq": [
+            [
+              8233,
+              5.114607329,
+              1609.7,
+              [
+                11932
+              ]
+            ],
+            [
+              8229,
+              4.159389819,
+              1978.42,
+              [
+                11932
+              ]
+            ]
+          ],
+          "io": {
+            "bytes": [
+              842625024,
+              309235712
+            ],
+            "refault": [
+              104,
+              2
+            ],
+            "steal": [
+              0,
+              0
+            ],
+            "full_us": [
+              1744043,
+              568798
+            ],
+            "start": [
+              {
+                "host": "strix3",
+                "layer": 1,
+                "weight": [
+                  2.1,
+                  0.0,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1534.6,
+                  99.91,
+                  346,
+                  346
+                ]
+              },
+              {
+                "host": "strix3",
+                "layer": 14,
+                "weight": [
+                  2.2,
+                  0.0,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.1,
+                  100.0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 1,
+                "weight": [
+                  271.8,
+                  0.55,
+                  3,
+                  3
+                ],
+                "scale": [
+                  1535.5,
+                  99.97,
+                  125,
+                  125
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 14,
+                "weight": [
+                  271.8,
+                  0.55,
+                  3,
+                  3
+                ],
+                "scale": [
+                  1536.1,
+                  100.0,
+                  0,
+                  0
+                ]
+              }
+            ],
+            "end": [
+              {
+                "host": "strix3",
+                "layer": 1,
+                "weight": [
+                  4.1,
+                  0.01,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1535.0,
+                  99.94,
+                  242,
+                  242
+                ]
+              },
+              {
+                "host": "strix3",
+                "layer": 14,
+                "weight": [
+                  4.2,
+                  0.01,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.1,
+                  100.0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 1,
+                "weight": [
+                  426.3,
+                  0.87,
+                  3,
+                  3
+                ],
+                "scale": [
+                  1535.5,
+                  99.97,
+                  123,
+                  123
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 14,
+                "weight": [
+                  426.6,
+                  0.87,
+                  3,
+                  3
+                ],
+                "scale": [
+                  1536.1,
+                  100.0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          }
+        },
+        "2": {
+          "seq": [
+            [
+              8233,
+              4.956124842,
+              1661.18,
+              [
+                11932
+              ]
+            ],
+            [
+              8229,
+              4.150643904,
+              1982.58,
+              [
+                11932
+              ]
+            ]
+          ],
+          "io": {
+            "bytes": [
+              833335296,
+              266444800
+            ],
+            "refault": [
+              115,
+              0
+            ],
+            "steal": [
+              0,
+              0
+            ],
+            "full_us": [
+              1851727,
+              414357
+            ],
+            "start": [
+              {
+                "host": "strix3",
+                "layer": 1,
+                "weight": [
+                  4.1,
+                  0.01,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1535.0,
+                  99.94,
+                  242,
+                  242
+                ]
+              },
+              {
+                "host": "strix3",
+                "layer": 14,
+                "weight": [
+                  4.2,
+                  0.01,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.1,
+                  100.0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 1,
+                "weight": [
+                  426.3,
+                  0.87,
+                  3,
+                  3
+                ],
+                "scale": [
+                  1535.5,
+                  99.97,
+                  123,
+                  123
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 14,
+                "weight": [
+                  426.6,
+                  0.87,
+                  3,
+                  3
+                ],
+                "scale": [
+                  1536.1,
+                  100.0,
+                  0,
+                  0
+                ]
+              }
+            ],
+            "end": [
+              {
+                "host": "strix3",
+                "layer": 1,
+                "weight": [
+                  6.1,
+                  0.01,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1535.5,
+                  99.97,
+                  127,
+                  127
+                ]
+              },
+              {
+                "host": "strix3",
+                "layer": 14,
+                "weight": [
+                  6.2,
+                  0.01,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.1,
+                  100.0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 1,
+                "weight": [
+                  559.6,
+                  1.14,
+                  3,
+                  3
+                ],
+                "scale": [
+                  1535.5,
+                  99.97,
+                  123,
+                  123
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 14,
+                "weight": [
+                  559.7,
+                  1.14,
+                  3,
+                  3
+                ],
+                "scale": [
+                  1536.1,
+                  100.0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          }
+        },
+        "32": {
+          "seq": [
+            [
+              32791,
+              18.522913285,
+              1770.29,
+              [
+                11932
+              ]
+            ],
+            [
+              32787,
+              16.247251606,
+              2018.0,
+              [
+                11932
+              ]
+            ]
+          ],
+          "io": {
+            "bytes": [
+              3255918592,
+              960032768
+            ],
+            "refault": [
+              127,
+              1
+            ],
+            "steal": [
+              0,
+              0
+            ],
+            "full_us": [
+              6166174,
+              1602306
+            ],
+            "start": [
+              {
+                "host": "strix3",
+                "layer": 1,
+                "weight": [
+                  6.1,
+                  0.01,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1535.5,
+                  99.97,
+                  127,
+                  127
+                ]
+              },
+              {
+                "host": "strix3",
+                "layer": 14,
+                "weight": [
+                  6.2,
+                  0.01,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.1,
+                  100.0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 1,
+                "weight": [
+                  559.6,
+                  1.14,
+                  3,
+                  3
+                ],
+                "scale": [
+                  1535.5,
+                  99.97,
+                  123,
+                  123
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 14,
+                "weight": [
+                  559.7,
+                  1.14,
+                  3,
+                  3
+                ],
+                "scale": [
+                  1536.1,
+                  100.0,
+                  0,
+                  0
+                ]
+              }
+            ],
+            "end": [
+              {
+                "host": "strix3",
+                "layer": 1,
+                "weight": [
+                  7.1,
+                  0.01,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.0,
+                  100.0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "host": "strix3",
+                "layer": 14,
+                "weight": [
+                  7.2,
+                  0.01,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.1,
+                  100.0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 1,
+                "weight": [
+                  1039.8,
+                  2.12,
+                  3,
+                  3
+                ],
+                "scale": [
+                  1535.5,
+                  99.97,
+                  122,
+                  122
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 14,
+                "weight": [
+                  1039.6,
+                  2.11,
+                  3,
+                  3
+                ],
+                "scale": [
+                  1536.1,
+                  100.0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          }
+        },
+        "r": {
+          "seq": [
+            [
+              8233,
+              4.182018298,
+              1968.67,
+              [
+                11932
+              ]
+            ],
+            [
+              8229,
+              4.184888272,
+              1966.36,
+              [
+                11932
+              ]
+            ]
+          ],
+          "io": {
+            "bytes": [
+              106496,
+              0
+            ],
+            "refault": [
+              0,
+              0
+            ],
+            "steal": [
+              0,
+              0
+            ],
+            "full_us": [
+              157,
+              0
+            ],
+            "start": [
+              {
+                "host": "strix3",
+                "layer": 1,
+                "weight": [
+                  7.1,
+                  0.01,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.0,
+                  100.0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "host": "strix3",
+                "layer": 14,
+                "weight": [
+                  7.2,
+                  0.01,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.1,
+                  100.0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 1,
+                "weight": [
+                  1039.8,
+                  2.12,
+                  3,
+                  3
+                ],
+                "scale": [
+                  1535.5,
+                  99.97,
+                  122,
+                  122
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 14,
+                "weight": [
+                  1039.6,
+                  2.11,
+                  3,
+                  3
+                ],
+                "scale": [
+                  1536.1,
+                  100.0,
+                  0,
+                  0
+                ]
+              }
+            ],
+            "end": [
+              {
+                "host": "strix3",
+                "layer": 1,
+                "weight": [
+                  7.1,
+                  0.01,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.0,
+                  100.0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "host": "strix3",
+                "layer": 14,
+                "weight": [
+                  7.2,
+                  0.01,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.1,
+                  100.0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 1,
+                "weight": [
+                  1039.8,
+                  2.12,
+                  3,
+                  3
+                ],
+                "scale": [
+                  1535.5,
+                  99.97,
+                  122,
+                  122
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 14,
+                "weight": [
+                  1039.6,
+                  2.11,
+                  3,
+                  3
+                ],
+                "scale": [
+                  1536.1,
+                  100.0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "quality": {
+        "values": {
+          "shortNcoding": [
+            40.249,
+            40.614,
+            40.567,
+            40.569,
+            40.577,
+            40.602
+          ],
+          "shortNprose": [
+            39.246,
+            40.13,
+            40.4,
+            40.048,
+            40.568,
+            40.559
+          ],
+          "shortDcoding": [
+            97.047,
+            92.203,
+            98.594,
+            99.261,
+            98.982,
+            99.103
+          ],
+          "shortDprose": [
+            48.449,
+            55.335,
+            54.452,
+            53.198,
+            48.902,
+            56.817
+          ],
+          "sampleNcoding": [
+            40.125
+          ],
+          "sampleNprose": [
+            39.013
+          ],
+          "sampleDcoding": [
+            103.338
+          ],
+          "sampleDprose": [
+            42.685
+          ],
+          "crossNcoding": [
+            38.831
+          ],
+          "crossNprose": [
+            39.148
+          ],
+          "concN3": [
+            57.66,
+            60.395
+          ],
+          "concN4": [
+            66.262,
+            64.408
+          ],
+          "concD3": [
+            58.623,
+            66.552
+          ],
+          "concD4": [
+            68.389,
+            69.599
+          ]
+        },
+        "parity": {
+          "short": {
+            "matched": 24,
+            "total": 24,
+            "tokens": 960,
+            "differences": []
+          },
+          "sample": {
+            "matched": 4,
+            "total": 4,
+            "tokens": 128,
+            "differences": []
+          },
+          "cross": {
+            "matched": 2,
+            "total": 2,
+            "tokens": 192,
+            "differences": []
+          },
+          "conc": {
+            "matched": 28,
+            "total": 28,
+            "tokens": 896,
+            "differences": []
+          }
+        },
+        "temps": {
+          "3": {
+            "from": 1797440262.951516,
+            "through": 1797440496.140815,
+            "peak": {
+              "cpu": 81.375,
+              "gpu": 82.0,
+              "nic": 94.0,
+              "ssd": 57.85
+            }
+          },
+          "4": {
+            "from": 1797440262.9637005,
+            "through": 1797440496.195837,
+            "peak": {
+              "cpu": 80.375,
+              "gpu": 82.0,
+              "nic": 94.0,
+              "ssd": 57.85
+            }
+          }
+        }
+      },
+      "pooled": [
+        1626.76,
+        1948.01
+      ],
+      "read_mb": [
+        5797.8,
+        2085.2
+      ],
+      "eviction_mb": [
+        0.0,
+        0.0
+      ],
+      "seconds": 70.993
+    },
+    "C": {
+      "pairs": {
+        "0": {
+          "seq": [
+            [
+              8233,
+              12.74438721,
+              646.01,
+              [
+                11932
+              ]
+            ],
+            [
+              8229,
+              4.138202205,
+              1988.54,
+              [
+                11932
+              ]
+            ]
+          ],
+          "io": {
+            "bytes": [
+              861536256,
+              544579584
+            ],
+            "refault": [
+              0,
+              722
+            ],
+            "steal": [
+              0,
+              0
+            ],
+            "full_us": [
+              1695494,
+              8807218
+            ],
+            "start": [
+              {
+                "host": "strix3",
+                "layer": 1,
+                "weight": [
+                  0.0,
+                  0.0,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.0,
+                  100.0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "host": "strix3",
+                "layer": 14,
+                "weight": [
+                  0.0,
+                  0.0,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.1,
+                  100.0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 1,
+                "weight": [
+                  0.0,
+                  0.0,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.0,
+                  100.0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 14,
+                "weight": [
+                  0.0,
+                  0.0,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.1,
+                  100.0,
+                  0,
+                  0
+                ]
+              }
+            ],
+            "end": [
+              {
+                "host": "strix3",
+                "layer": 1,
+                "weight": [
+                  2.1,
+                  0.0,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.0,
+                  100.0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "host": "strix3",
+                "layer": 14,
+                "weight": [
+                  2.2,
+                  0.0,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.1,
+                  100.0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 1,
+                "weight": [
+                  271.9,
+                  0.55,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.0,
+                  100.0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 14,
+                "weight": [
+                  271.8,
+                  0.55,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.1,
+                  100.0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          }
+        },
+        "1": {
+          "seq": [
+            [
+              8233,
+              5.553528414,
+              1482.48,
+              [
+                11932
+              ]
+            ],
+            [
+              8229,
+              4.139239244,
+              1988.05,
+              [
+                11932
+              ]
+            ]
+          ],
+          "io": {
+            "bytes": [
+              842186752,
+              309227520
+            ],
+            "refault": [
+              0,
+              0
+            ],
+            "steal": [
+              0,
+              0
+            ],
+            "full_us": [
+              1961962,
+              797553
+            ],
+            "start": [
+              {
+                "host": "strix3",
+                "layer": 1,
+                "weight": [
+                  2.1,
+                  0.0,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.0,
+                  100.0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "host": "strix3",
+                "layer": 14,
+                "weight": [
+                  2.2,
+                  0.0,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.1,
+                  100.0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 1,
+                "weight": [
+                  271.9,
+                  0.55,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.0,
+                  100.0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 14,
+                "weight": [
+                  271.8,
+                  0.55,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.1,
+                  100.0,
+                  0,
+                  0
+                ]
+              }
+            ],
+            "end": [
+              {
+                "host": "strix3",
+                "layer": 1,
+                "weight": [
+                  4.1,
+                  0.01,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.0,
+                  100.0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "host": "strix3",
+                "layer": 14,
+                "weight": [
+                  4.2,
+                  0.01,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.1,
+                  100.0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 1,
+                "weight": [
+                  426.3,
+                  0.87,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.0,
+                  100.0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 14,
+                "weight": [
+                  426.6,
+                  0.87,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.1,
+                  100.0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          }
+        },
+        "2": {
+          "seq": [
+            [
+              8233,
+              5.416345023,
+              1520.03,
+              [
+                11932
+              ]
+            ],
+            [
+              8229,
+              4.142692599,
+              1986.39,
+              [
+                11932
+              ]
+            ]
+          ],
+          "io": {
+            "bytes": [
+              832860160,
+              266444800
+            ],
+            "refault": [
+              0,
+              0
+            ],
+            "steal": [
+              0,
+              0
+            ],
+            "full_us": [
+              1829848,
+              398750
+            ],
+            "start": [
+              {
+                "host": "strix3",
+                "layer": 1,
+                "weight": [
+                  4.1,
+                  0.01,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.0,
+                  100.0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "host": "strix3",
+                "layer": 14,
+                "weight": [
+                  4.2,
+                  0.01,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.1,
+                  100.0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 1,
+                "weight": [
+                  426.3,
+                  0.87,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.0,
+                  100.0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 14,
+                "weight": [
+                  426.6,
+                  0.87,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.1,
+                  100.0,
+                  0,
+                  0
+                ]
+              }
+            ],
+            "end": [
+              {
+                "host": "strix3",
+                "layer": 1,
+                "weight": [
+                  6.1,
+                  0.01,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.0,
+                  100.0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "host": "strix3",
+                "layer": 14,
+                "weight": [
+                  6.2,
+                  0.01,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.1,
+                  100.0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 1,
+                "weight": [
+                  559.6,
+                  1.14,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.0,
+                  100.0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 14,
+                "weight": [
+                  559.7,
+                  1.14,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.1,
+                  100.0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          }
+        },
+        "32": {
+          "seq": [
+            [
+              32791,
+              21.068039478,
+              1556.43,
+              [
+                11932
+              ]
+            ],
+            [
+              32787,
+              16.634984517,
+              1970.97,
+              [
+                11932
+              ]
+            ]
+          ],
+          "io": {
+            "bytes": [
+              3255427072,
+              960028672
+            ],
+            "refault": [
+              0,
+              0
+            ],
+            "steal": [
+              0,
+              232393
+            ],
+            "full_us": [
+              7467984,
+              4314140
+            ],
+            "start": [
+              {
+                "host": "strix3",
+                "layer": 1,
+                "weight": [
+                  6.1,
+                  0.01,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.0,
+                  100.0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "host": "strix3",
+                "layer": 14,
+                "weight": [
+                  6.2,
+                  0.01,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.1,
+                  100.0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 1,
+                "weight": [
+                  559.6,
+                  1.14,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.0,
+                  100.0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 14,
+                "weight": [
+                  559.7,
+                  1.14,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.1,
+                  100.0,
+                  0,
+                  0
+                ]
+              }
+            ],
+            "end": [
+              {
+                "host": "strix3",
+                "layer": 1,
+                "weight": [
+                  7.1,
+                  0.01,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.0,
+                  100.0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "host": "strix3",
+                "layer": 14,
+                "weight": [
+                  7.2,
+                  0.01,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.1,
+                  100.0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 1,
+                "weight": [
+                  1039.8,
+                  2.12,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.0,
+                  100.0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 14,
+                "weight": [
+                  1039.6,
+                  2.11,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.1,
+                  100.0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          }
+        },
+        "r": {
+          "seq": [
+            [
+              8233,
+              4.185370525,
+              1967.09,
+              [
+                11932
+              ]
+            ],
+            [
+              8229,
+              4.180319584,
+              1968.51,
+              [
+                11932
+              ]
+            ]
+          ],
+          "io": {
+            "bytes": [
+              110592,
+              0
+            ],
+            "refault": [
+              0,
+              0
+            ],
+            "steal": [
+              0,
+              0
+            ],
+            "full_us": [
+              175,
+              0
+            ],
+            "start": [
+              {
+                "host": "strix3",
+                "layer": 1,
+                "weight": [
+                  7.1,
+                  0.01,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.0,
+                  100.0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "host": "strix3",
+                "layer": 14,
+                "weight": [
+                  7.2,
+                  0.01,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.1,
+                  100.0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 1,
+                "weight": [
+                  1039.8,
+                  2.12,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.0,
+                  100.0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 14,
+                "weight": [
+                  1039.6,
+                  2.11,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.1,
+                  100.0,
+                  0,
+                  0
+                ]
+              }
+            ],
+            "end": [
+              {
+                "host": "strix3",
+                "layer": 1,
+                "weight": [
+                  7.1,
+                  0.01,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.0,
+                  100.0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "host": "strix3",
+                "layer": 14,
+                "weight": [
+                  7.2,
+                  0.01,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.1,
+                  100.0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 1,
+                "weight": [
+                  1039.8,
+                  2.12,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.0,
+                  100.0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "host": "strix4",
+                "layer": 14,
+                "weight": [
+                  1039.6,
+                  2.11,
+                  0,
+                  0
+                ],
+                "scale": [
+                  1536.1,
+                  100.0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "quality": {
+        "values": {
+          "shortNcoding": [
+            40.359,
+            40.581,
+            37.871,
+            40.551,
+            40.533,
+            40.541
+          ],
+          "shortNprose": [
+            39.826,
+            39.588,
+            37.337,
+            40.054,
+            40.569,
+            40.575
+          ],
+          "shortDcoding": [
+            97.918,
+            92.309,
+            99.315,
+            99.514,
+            99.241,
+            99.28
+          ],
+          "shortDprose": [
+            49.543,
+            55.32,
+            55.906,
+            53.929,
+            49.172,
+            56.897
+          ],
+          "sampleNcoding": [
+            40.307
+          ],
+          "sampleNprose": [
+            36.295
+          ],
+          "sampleDcoding": [
+            103.719
+          ],
+          "sampleDprose": [
+            42.037
+          ],
+          "crossNcoding": [
+            38.647
+          ],
+          "crossNprose": [
+            32.783
+          ],
+          "concN3": [
+            53.812,
+            59.944
+          ],
+          "concN4": [
+            65.248,
+            64.443
+          ],
+          "concD3": [
+            63.046,
+            66.339
+          ],
+          "concD4": [
+            67.065,
+            66.781
+          ]
+        },
+        "parity": {
+          "short": {
+            "matched": 24,
+            "total": 24,
+            "tokens": 960,
+            "differences": []
+          },
+          "sample": {
+            "matched": 4,
+            "total": 4,
+            "tokens": 128,
+            "differences": []
+          },
+          "cross": {
+            "matched": 2,
+            "total": 2,
+            "tokens": 192,
+            "differences": []
+          },
+          "conc": {
+            "matched": 28,
+            "total": 28,
+            "tokens": 896,
+            "differences": []
+          }
+        },
+        "temps": {
+          "3": {
+            "from": 1797440502.5394332,
+            "through": 1797440779.534844,
+            "peak": {
+              "cpu": 81.625,
+              "gpu": 83.0,
+              "nic": 96.0,
+              "ssd": 57.85
+            }
+          },
+          "4": {
+            "from": 1797440502.5542593,
+            "through": 1797440779.3006794,
+            "peak": {
+              "cpu": 81.5,
+              "gpu": 82.0,
+              "nic": 96.0,
+              "ssd": 67.85
+            }
+          }
+        }
+      },
+      "pooled": [
+        1041.53,
+        1987.66
+      ],
+      "read_mb": [
+        5792.1,
+        2080.3
+      ],
+      "eviction_mb": [
+        0.0,
+        951.9
+      ],
+      "seconds": 82.203
+    }
+  },
+  "rates": {
+    "A": {
+      "shortNcoding": 40.544,
+      "shortNprose": 40.051,
+      "shortDcoding": 99.646,
+      "shortDprose": 54.139,
+      "sampleNcoding": 40.213,
+      "sampleNprose": 38.922,
+      "sampleDcoding": 104.023,
+      "sampleDprose": 43.384,
+      "crossNcoding": 38.259,
+      "crossNprose": 39.401,
+      "concN3": 59.924,
+      "concN4": 64.468,
+      "concD3": 65.806,
+      "concD4": 68.835,
+      "fresh": 1412.91,
+      "repeat": 1964.71,
+      "first32": 1616.79,
+      "repeat32": 2019.63,
+      "deferred": 1936.69,
+      "total": 1751.226,
+      "fresh_all": 1522.409
+    },
+    "B": {
+      "shortNcoding": 40.573,
+      "shortNprose": 40.265,
+      "shortDcoding": 98.788,
+      "shortDprose": 53.825,
+      "sampleNcoding": 40.125,
+      "sampleNprose": 39.013,
+      "sampleDcoding": 103.338,
+      "sampleDprose": 42.685,
+      "crossNcoding": 38.831,
+      "crossNprose": 39.148,
+      "concN3": 59.028,
+      "concN4": 65.335,
+      "concD3": 62.588,
+      "concD4": 68.994,
+      "fresh": 1626.76,
+      "repeat": 1948.01,
+      "first32": 1770.29,
+      "repeat32": 2018.0,
+      "deferred": 1968.67,
+      "total": 1851.253,
+      "fresh_all": 1705.637
+    },
+    "C": {
+      "shortNcoding": 40.537,
+      "shortNprose": 39.94,
+      "shortDcoding": 99.261,
+      "shortDprose": 54.624,
+      "sampleNcoding": 40.307,
+      "sampleNprose": 36.295,
+      "sampleDcoding": 103.719,
+      "sampleDprose": 42.037,
+      "crossNcoding": 38.647,
+      "crossNprose": 32.783,
+      "concN3": 56.878,
+      "concN4": 64.846,
+      "concD3": 64.692,
+      "concD4": 66.923,
+      "fresh": 1041.53,
+      "repeat": 1987.66,
+      "first32": 1556.43,
+      "repeat32": 1970.97,
+      "deferred": 1967.09,
+      "total": 1598.798,
+      "fresh_all": 1283.766
+    }
+  },
+  "telemetry": {
+    "A": {
+      "3": {
+        "peak": [
+          43.85,
+          60.85
+        ],
+        "initial": [
+          43.85,
+          48.85
+        ],
+        "per_request": {
+          "00": {
+            "samples": 6,
+            "duration": 5.1,
+            "iops": 36124,
+            "io_ms": 1.074,
+            "io_concurrency": 38.79,
+            "model_MB": 798.48,
+            "write_MB": 0.62
+          },
+          "01": {
+            "samples": 5,
+            "duration": 4.14,
+            "iops": 29,
+            "io_ms": 1.025,
+            "io_concurrency": 0.03,
+            "model_MB": 0.88,
+            "write_MB": 3.24
+          },
+          "10": {
+            "samples": 5,
+            "duration": 4.12,
+            "iops": 36113,
+            "io_ms": 0.998,
+            "io_concurrency": 36.05,
+            "model_MB": 651.6,
+            "write_MB": 1.42
+          },
+          "11": {
+            "samples": 4,
+            "duration": 3.1,
+            "iops": 31,
+            "io_ms": 1.708,
+            "io_concurrency": 0.05,
+            "model_MB": 0.43,
+            "write_MB": 0.01
+          },
+          "20": {
+            "samples": 5,
+            "duration": 4.1,
+            "iops": 36013,
+            "io_ms": 1.022,
+            "io_concurrency": 36.82,
+            "model_MB": 655.86,
+            "write_MB": 0.3
+          },
+          "21": {
+            "samples": 4,
+            "duration": 3.1,
+            "iops": 34,
+            "io_ms": 1.726,
+            "io_concurrency": 0.06,
+            "model_MB": 0.45,
+            "write_MB": 0.0
+          },
+          "320": {
+            "samples": 19,
+            "duration": 18.46,
+            "iops": 37844,
+            "io_ms": 0.874,
+            "io_concurrency": 33.09,
+            "model_MB": 3046.97,
+            "write_MB": 5.95
+          },
+          "321": {
+            "samples": 16,
+            "duration": 15.62,
+            "iops": 9,
+            "io_ms": 1.271,
+            "io_concurrency": 0.01,
+            "model_MB": 0.61,
+            "write_MB": 1.96
+          },
+          "r0": {
+            "samples": 5,
+            "duration": 4.13,
+            "iops": 3,
+            "io_ms": 1.545,
+            "io_concurrency": 0.0,
+            "model_MB": 0.05,
+            "write_MB": 2.92
+          },
+          "r1": {
+            "samples": 4,
+            "duration": 3.13,
+            "iops": 2,
+            "io_ms": 2.0,
+            "io_concurrency": 0.0,
+            "model_MB": 0.02,
+            "write_MB": 0.0
+          }
+        },
+        "slow": [
+          {
+            "sec": -0.8,
+            "iops": 17310,
+            "q": 15.1,
+            "latency_ms": 0.87,
+            "temps": [
+              43.85,
+              48.85
+            ]
+          },
+          {
+            "sec": 14.7,
+            "iops": 11302,
+            "q": 28.33,
+            "latency_ms": 2.51,
+            "temps": [
+              40.85,
+              58.85
+            ]
+          }
+        ]
+      },
+      "4": {
+        "peak": [
+          49.85,
+          66.85
+        ],
+        "initial": [
+          48.85,
+          54.85
+        ],
+        "per_request": {
+          "00": {
+            "samples": 6,
+            "duration": 5.17,
+            "iops": 21971,
+            "io_ms": 0.879,
+            "io_concurrency": 19.32,
+            "model_MB": 938.74,
+            "write_MB": 0.07
+          },
+          "01": {
+            "samples": 4,
+            "duration": 3.08,
+            "iops": 72,
+            "io_ms": 4.09,
+            "io_concurrency": 0.29,
+            "model_MB": 5.94,
+            "write_MB": 0.65
+          },
+          "10": {
+            "samples": 6,
+            "duration": 5.13,
+            "iops": 11917,
+            "io_ms": 0.888,
+            "io_concurrency": 10.58,
+            "model_MB": 398.78,
+            "write_MB": 0.01
+          },
+          "11": {
+            "samples": 4,
+            "duration": 3.07,
+            "iops": 296,
+            "io_ms": 1.404,
+            "io_concurrency": 0.42,
+            "model_MB": 15.39,
+            "write_MB": 3.11
+          },
+          "20": {
+            "samples": 6,
+            "duration": 5.14,
+            "iops": 9088,
+            "io_ms": 0.763,
+            "io_concurrency": 6.93,
+            "model_MB": 299.33,
+            "write_MB": 2.15
+          },
+          "21": {
+            "samples": 4,
+            "duration": 3.09,
+            "iops": 49,
+            "io_ms": 0.875,
+            "io_concurrency": 0.04,
+            "model_MB": 3.66,
+            "write_MB": 0.0
+          },
+          "320": {
+            "samples": 20,
+            "duration": 19.65,
+            "iops": 11653,
+            "io_ms": 0.707,
+            "io_concurrency": 8.24,
+            "model_MB": 1765.64,
+            "write_MB": 1.33
+          },
+          "321": {
+            "samples": 16,
+            "duration": 15.5,
+            "iops": 3570,
+            "io_ms": 6.556,
+            "io_concurrency": 23.41,
+            "model_MB": 475.97,
+            "write_MB": 4.56
+          },
+          "r0": {
+            "samples": 4,
+            "duration": 3.12,
+            "iops": 4140,
+            "io_ms": 5.975,
+            "io_concurrency": 24.74,
+            "model_MB": 61.58,
+            "write_MB": 0.0
+          },
+          "r1": {
+            "samples": 4,
+            "duration": 3.15,
+            "iops": 0,
+            "io_ms": 0.0,
+            "io_concurrency": 0.0,
+            "model_MB": 0.0,
+            "write_MB": 0.0
+          }
+        },
+        "slow": [
+          {
+            "sec": 1.8,
+            "iops": 12172,
+            "q": 11.01,
+            "latency_ms": 0.9,
+            "temps": [
+              49.85,
+              66.85
+            ]
+          },
+          {
+            "sec": 6.0,
+            "iops": 12986,
+            "q": 13.53,
+            "latency_ms": 1.04,
+            "temps": [
+              47.85,
+              62.85
+            ]
+          },
+          {
+            "sec": 11.1,
+            "iops": 18310,
+            "q": 16.29,
+            "latency_ms": 0.89,
+            "temps": [
+              45.85,
+              54.85
+            ]
+          },
+          {
+            "sec": 22.4,
+            "iops": 20802,
+            "q": 17.7,
+            "latency_ms": 0.85,
+            "temps": [
+              43.85,
+              51.85
+            ]
+          },
+          {
+            "sec": 34.8,
+            "iops": 15309,
+            "q": 10.52,
+            "latency_ms": 0.69,
+            "temps": [
+              39.85,
+              52.85
+            ]
+          },
+          {
+            "sec": 35.8,
+            "iops": 15146,
+            "q": 10.57,
+            "latency_ms": 0.7,
+            "temps": [
+              39.85,
+              52.85
+            ]
+          },
+          {
+            "sec": 37.8,
+            "iops": 18144,
+            "q": 13.02,
+            "latency_ms": 0.72,
+            "temps": [
+              39.85,
+              52.85
+            ]
+          },
+          {
+            "sec": 38.9,
+            "iops": 16507,
+            "q": 11.44,
+            "latency_ms": 0.69,
+            "temps": [
+              38.85,
+              46.85
+            ]
+          },
+          {
+            "sec": 39.9,
+            "iops": 15447,
+            "q": 12.96,
+            "latency_ms": 0.84,
+            "temps": [
+              38.85,
+              46.85
+            ]
+          },
+          {
+            "sec": 41.0,
+            "iops": 15344,
+            "q": 10.67,
+            "latency_ms": 0.7,
+            "temps": [
+              38.85,
+              47.85
+            ]
+          },
+          {
+            "sec": 42.0,
+            "iops": 15196,
+            "q": 10.43,
+            "latency_ms": 0.69,
+            "temps": [
+              38.85,
+              47.85
+            ]
+          },
+          {
+            "sec": 44.0,
+            "iops": 14755,
+            "q": 10.31,
+            "latency_ms": 0.7,
+            "temps": [
+              37.85,
+              45.85
+            ]
+          },
+          {
+            "sec": 45.1,
+            "iops": 15447,
+            "q": 10.54,
+            "latency_ms": 0.68,
+            "temps": [
+              37.85,
+              45.85
+            ]
+          },
+          {
+            "sec": 46.1,
+            "iops": 15917,
+            "q": 11.15,
+            "latency_ms": 0.7,
+            "temps": [
+              37.85,
+              47.85
+            ]
+          },
+          {
+            "sec": 47.2,
+            "iops": 15512,
+            "q": 10.76,
+            "latency_ms": 0.69,
+            "temps": [
+              37.85,
+              47.85
+            ]
+          },
+          {
+            "sec": 50.3,
+            "iops": 14982,
+            "q": 10.38,
+            "latency_ms": 0.69,
+            "temps": [
+              36.85,
+              48.85
+            ]
+          },
+          {
+            "sec": 51.3,
+            "iops": 17461,
+            "q": 11.56,
+            "latency_ms": 0.66,
+            "temps": [
+              36.85,
+              42.85
+            ]
+          },
+          {
+            "sec": 57.5,
+            "iops": 7826,
+            "q": 54.02,
+            "latency_ms": 6.9,
+            "temps": [
+              36.85,
+              47.85
+            ]
+          },
+          {
+            "sec": 58.5,
+            "iops": 5432,
+            "q": 45.34,
+            "latency_ms": 8.35,
+            "temps": [
+              37.85,
+              54.85
+            ]
+          },
+          {
+            "sec": 59.5,
+            "iops": 3945,
+            "q": 33.17,
+            "latency_ms": 8.41,
+            "temps": [
+              38.85,
+              56.85
+            ]
+          },
+          {
+            "sec": 60.6,
+            "iops": 4603,
+            "q": 40.07,
+            "latency_ms": 8.71,
+            "temps": [
+              39.85,
+              57.85
+            ]
+          },
+          {
+            "sec": 61.6,
+            "iops": 3432,
+            "q": 26.81,
+            "latency_ms": 7.81,
+            "temps": [
+              40.85,
+              57.85
+            ]
+          },
+          {
+            "sec": 62.6,
+            "iops": 3592,
+            "q": 28.61,
+            "latency_ms": 7.96,
+            "temps": [
+              40.85,
+              54.85
+            ]
+          },
+          {
+            "sec": 63.7,
+            "iops": 3435,
+            "q": 26.66,
+            "latency_ms": 7.76,
+            "temps": [
+              40.85,
+              54.85
+            ]
+          },
+          {
+            "sec": 64.7,
+            "iops": 4206,
+            "q": 32.68,
+            "latency_ms": 7.77,
+            "temps": [
+              40.85,
+              55.85
+            ]
+          },
+          {
+            "sec": 65.7,
+            "iops": 3950,
+            "q": 30.08,
+            "latency_ms": 7.62,
+            "temps": [
+              41.85,
+              55.85
+            ]
+          },
+          {
+            "sec": 66.8,
+            "iops": 2940,
+            "q": 22.0,
+            "latency_ms": 7.48,
+            "temps": [
+              41.85,
+              56.85
+            ]
+          },
+          {
+            "sec": 72.0,
+            "iops": 5485,
+            "q": 34.01,
+            "latency_ms": 6.2,
+            "temps": [
+              43.85,
+              53.85
+            ]
+          },
+          {
+            "sec": 73.1,
+            "iops": 7151,
+            "q": 41.67,
+            "latency_ms": 5.83,
+            "temps": [
+              42.85,
+              60.85
+            ]
+          },
+          {
+            "sec": 74.1,
+            "iops": 5194,
+            "q": 32.03,
+            "latency_ms": 6.17,
+            "temps": [
+              42.85,
+              62.85
+            ]
+          }
+        ]
+      },
+      "spec": {
+        "coding": {
+          "drafted": 197,
+          "accepted": 191,
+          "rounds": 48,
+          "acceptance": 0.9695,
+          "tpr": 5.0
+        },
+        "prose": {
+          "drafted": 208,
+          "accepted": 125,
+          "rounds": 111,
+          "acceptance": 0.601,
+          "tpr": 2.16
+        }
+      }
+    },
+    "B": {
+      "3": {
+        "peak": [
+          41.85,
+          57.85
+        ],
+        "initial": [
+          40.85,
+          45.85
+        ],
+        "per_request": {
+          "00": {
+            "samples": 5,
+            "duration": 4.09,
+            "iops": 47152,
+            "io_ms": 1.462,
+            "io_concurrency": 68.92,
+            "model_MB": 835.15,
+            "write_MB": 4.34
+          },
+          "01": {
+            "samples": 4,
+            "duration": 3.09,
+            "iops": 34,
+            "io_ms": 0.894,
+            "io_concurrency": 0.03,
+            "model_MB": 0.46,
+            "write_MB": 1.59
+          },
+          "10": {
+            "samples": 5,
+            "duration": 4.08,
+            "iops": 38526,
+            "io_ms": 1.584,
+            "io_concurrency": 61.01,
+            "model_MB": 679.79,
+            "write_MB": 0.0
+          },
+          "11": {
+            "samples": 4,
+            "duration": 3.1,
+            "iops": 32,
+            "io_ms": 1.684,
+            "io_concurrency": 0.05,
+            "model_MB": 0.44,
+            "write_MB": 0.0
+          },
+          "20": {
+            "samples": 4,
+            "duration": 3.07,
+            "iops": 42338,
+            "io_ms": 1.458,
+            "io_concurrency": 61.75,
+            "model_MB": 561.9,
+            "write_MB": 0.0
+          },
+          "21": {
+            "samples": 5,
+            "duration": 4.13,
+            "iops": 27,
+            "io_ms": 1.18,
+            "io_concurrency": 0.03,
+            "model_MB": 0.47,
+            "write_MB": 1.29
+          },
+          "320": {
+            "samples": 18,
+            "duration": 17.47,
+            "iops": 40148,
+            "io_ms": 1.439,
+            "io_concurrency": 57.76,
+            "model_MB": 3052.02,
+            "write_MB": 5.63
+          },
+          "321": {
+            "samples": 16,
+            "duration": 15.62,
+            "iops": 8,
+            "io_ms": 0.833,
+            "io_concurrency": 0.01,
+            "model_MB": 0.59,
+            "write_MB": 1.29
+          },
+          "r0": {
+            "samples": 4,
+            "duration": 3.09,
+            "iops": 3,
+            "io_ms": 1.125,
+            "io_concurrency": 0.0,
+            "model_MB": 0.03,
+            "write_MB": 0.49
+          },
+          "r1": {
+            "samples": 4,
+            "duration": 3.1,
+            "iops": 3,
+            "io_ms": 1.333,
+            "io_concurrency": 0.0,
+            "model_MB": 0.04,
+            "write_MB": 0.0
+          }
+        },
+        "slow": [
+          {
+            "sec": 13.4,
+            "iops": 22295,
+            "q": 53.94,
+            "latency_ms": 2.42,
+            "temps": [
+              39.85,
+              54.85
+            ]
+          },
+          {
+            "sec": 49.4,
+            "iops": 6499,
+            "q": 10.61,
+            "latency_ms": 1.63,
+            "temps": [
+              39.85,
+              52.85
+            ]
+          }
+        ]
+      },
+      "4": {
+        "peak": [
+          48.85,
+          63.85
+        ],
+        "initial": [
+          48.85,
+          53.85
+        ],
+        "per_request": {
+          "00": {
+            "samples": 5,
+            "duration": 4.17,
+            "iops": 11769,
+            "io_ms": 1.385,
+            "io_concurrency": 16.3,
+            "model_MB": 214.79,
+            "write_MB": 0.0
+          },
+          "01": {
+            "samples": 4,
+            "duration": 3.11,
+            "iops": 0,
+            "io_ms": 0.0,
+            "io_concurrency": 0.0,
+            "model_MB": 0.0,
+            "write_MB": 0.62
+          },
+          "10": {
+            "samples": 5,
+            "duration": 4.11,
+            "iops": 11505,
+            "io_ms": 1.376,
+            "io_concurrency": 15.84,
+            "model_MB": 201.46,
+            "write_MB": 0.01
+          },
+          "11": {
+            "samples": 4,
+            "duration": 3.12,
+            "iops": 200,
+            "io_ms": 1.032,
+            "io_concurrency": 0.21,
+            "model_MB": 0.0,
+            "write_MB": 0.07
+          },
+          "20": {
+            "samples": 4,
+            "duration": 3.07,
+            "iops": 9423,
+            "io_ms": 1.217,
+            "io_concurrency": 11.47,
+            "model_MB": 122.83,
+            "write_MB": 0.08
+          },
+          "21": {
+            "samples": 4,
+            "duration": 3.09,
+            "iops": 0,
+            "io_ms": 3.0,
+            "io_concurrency": 0.0,
+            "model_MB": 0.0,
+            "write_MB": 2.21
+          },
+          "320": {
+            "samples": 18,
+            "duration": 17.58,
+            "iops": 10850,
+            "io_ms": 1.379,
+            "io_concurrency": 14.96,
+            "model_MB": 834.13,
+            "write_MB": 0.8
+          },
+          "321": {
+            "samples": 15,
+            "duration": 14.63,
+            "iops": 4,
+            "io_ms": 3.446,
+            "io_concurrency": 0.02,
+            "model_MB": 0.0,
+            "write_MB": 4.01
+          },
+          "r0": {
+            "samples": 4,
+            "duration": 3.1,
+            "iops": 0,
+            "io_ms": 0.0,
+            "io_concurrency": 0.0,
+            "model_MB": 0.0,
+            "write_MB": 0.0
+          },
+          "r1": {
+            "samples": 4,
+            "duration": 3.14,
+            "iops": 0,
+            "io_ms": 0.0,
+            "io_concurrency": 0.0,
+            "model_MB": 0.0,
+            "write_MB": 0.49
+          }
+        },
+        "slow": [
+          {
+            "sec": 1.9,
+            "iops": 20627,
+            "q": 28.83,
+            "latency_ms": 1.4,
+            "temps": [
+              48.85,
+              63.85
+            ]
+          },
+          {
+            "sec": 10.2,
+            "iops": 23470,
+            "q": 32.61,
+            "latency_ms": 1.39,
+            "temps": [
+              46.85,
+              54.85
+            ]
+          },
+          {
+            "sec": 12.2,
+            "iops": 15788,
+            "q": 21.01,
+            "latency_ms": 1.33,
+            "temps": [
+              44.85,
+              58.85
+            ]
+          },
+          {
+            "sec": 22.5,
+            "iops": 13702,
+            "q": 17.54,
+            "latency_ms": 1.28,
+            "temps": [
+              41.85,
+              54.85
+            ]
+          },
+          {
+            "sec": 23.5,
+            "iops": 14236,
+            "q": 16.43,
+            "latency_ms": 1.15,
+            "temps": [
+              41.85,
+              54.85
+            ]
+          },
+          {
+            "sec": 32.8,
+            "iops": 13883,
+            "q": 16.08,
+            "latency_ms": 1.16,
+            "temps": [
+              40.85,
+              45.85
+            ]
+          },
+          {
+            "sec": 33.9,
+            "iops": 13714,
+            "q": 15.56,
+            "latency_ms": 1.13,
+            "temps": [
+              39.85,
+              48.85
+            ]
+          },
+          {
+            "sec": 34.9,
+            "iops": 13784,
+            "q": 16.01,
+            "latency_ms": 1.16,
+            "temps": [
+              39.85,
+              48.85
+            ]
+          },
+          {
+            "sec": 35.9,
+            "iops": 13372,
+            "q": 50.25,
+            "latency_ms": 3.76,
+            "temps": [
+              39.85,
+              48.85
+            ]
+          },
+          {
+            "sec": 37.0,
+            "iops": 13610,
+            "q": 15.71,
+            "latency_ms": 1.15,
+            "temps": [
+              38.85,
+              44.85
+            ]
+          },
+          {
+            "sec": 38.0,
+            "iops": 13358,
+            "q": 15.56,
+            "latency_ms": 1.17,
+            "temps": [
+              38.85,
+              48.85
+            ]
+          },
+          {
+            "sec": 39.0,
+            "iops": 13349,
+            "q": 15.45,
+            "latency_ms": 1.16,
+            "temps": [
+              38.85,
+              48.85
+            ]
+          },
+          {
+            "sec": 42.1,
+            "iops": 12887,
+            "q": 14.99,
+            "latency_ms": 1.16,
+            "temps": [
+              38.85,
+              48.85
+            ]
+          },
+          {
+            "sec": 43.2,
+            "iops": 13007,
+            "q": 14.95,
+            "latency_ms": 1.15,
+            "temps": [
+              38.85,
+              48.85
+            ]
+          },
+          {
+            "sec": 44.2,
+            "iops": 12738,
+            "q": 14.64,
+            "latency_ms": 1.15,
+            "temps": [
+              37.85,
+              47.85
+            ]
+          },
+          {
+            "sec": 45.2,
+            "iops": 12413,
+            "q": 18.95,
+            "latency_ms": 1.53,
+            "temps": [
+              37.85,
+              47.85
+            ]
+          },
+          {
+            "sec": 46.3,
+            "iops": 12398,
+            "q": 14.42,
+            "latency_ms": 1.16,
+            "temps": [
+              37.85,
+              47.85
+            ]
+          },
+          {
+            "sec": 47.3,
+            "iops": 12547,
+            "q": 14.5,
+            "latency_ms": 1.16,
+            "temps": [
+              37.85,
+              48.85
+            ]
+          }
+        ]
+      },
+      "spec": {
+        "coding": {
+          "drafted": 197,
+          "accepted": 191,
+          "rounds": 48,
+          "acceptance": 0.9695,
+          "tpr": 5.0
+        },
+        "prose": {
+          "drafted": 209,
+          "accepted": 125,
+          "rounds": 111,
+          "acceptance": 0.5981,
+          "tpr": 2.16
+        }
+      }
+    },
+    "C": {
+      "3": {
+        "peak": [
+          39.85,
+          60.85
+        ],
+        "initial": [
+          37.85,
+          42.85
+        ],
+        "per_request": {
+          "00": {
+            "samples": 13,
+            "duration": 12.37,
+            "iops": 14399,
+            "io_ms": 0.878,
+            "io_concurrency": 12.65,
+            "model_MB": 774.24,
+            "write_MB": 0.07
+          },
+          "01": {
+            "samples": 4,
+            "duration": 3.11,
+            "iops": 33,
+            "io_ms": 0.932,
+            "io_concurrency": 0.03,
+            "model_MB": 0.45,
+            "write_MB": 1.36
+          },
+          "10": {
+            "samples": 5,
+            "duration": 4.09,
+            "iops": 39454,
+            "io_ms": 0.935,
+            "io_concurrency": 36.9,
+            "model_MB": 698.72,
+            "write_MB": 0.3
+          },
+          "11": {
+            "samples": 4,
+            "duration": 3.12,
+            "iops": 30,
+            "io_ms": 1.849,
+            "io_concurrency": 0.06,
+            "model_MB": 0.42,
+            "write_MB": 0.0
+          },
+          "20": {
+            "samples": 5,
+            "duration": 4.1,
+            "iops": 35201,
+            "io_ms": 0.91,
+            "io_concurrency": 32.03,
+            "model_MB": 625.89,
+            "write_MB": 0.0
+          },
+          "21": {
+            "samples": 4,
+            "duration": 3.1,
+            "iops": 35,
+            "io_ms": 0.787,
+            "io_concurrency": 0.03,
+            "model_MB": 0.47,
+            "write_MB": 0.0
+          },
+          "320": {
+            "samples": 20,
+            "duration": 19.49,
+            "iops": 35766,
+            "io_ms": 0.928,
+            "io_concurrency": 33.2,
+            "model_MB": 3031.73,
+            "write_MB": 5.91
+          },
+          "321": {
+            "samples": 16,
+            "duration": 15.64,
+            "iops": 9,
+            "io_ms": 0.892,
+            "io_concurrency": 0.01,
+            "model_MB": 0.61,
+            "write_MB": 1.3
+          },
+          "r0": {
+            "samples": 4,
+            "duration": 3.1,
+            "iops": 2,
+            "io_ms": 2.167,
+            "io_concurrency": 0.0,
+            "model_MB": 0.02,
+            "write_MB": 0.3
+          },
+          "r1": {
+            "samples": 4,
+            "duration": 3.12,
+            "iops": 2,
+            "io_ms": 2.333,
+            "io_concurrency": 0.0,
+            "model_MB": 0.02,
+            "write_MB": 0.02
+          }
+        },
+        "slow": [
+          {
+            "sec": -0.8,
+            "iops": 17810,
+            "q": 15.34,
+            "latency_ms": 0.86,
+            "temps": [
+              37.85,
+              42.85
+            ]
+          },
+          {
+            "sec": 50.7,
+            "iops": 13985,
+            "q": 29.45,
+            "latency_ms": 2.11,
+            "temps": [
+              38.85,
+              57.85
+            ]
+          },
+          {
+            "sec": 53.8,
+            "iops": 23003,
+            "q": 35.88,
+            "latency_ms": 1.56,
+            "temps": [
+              38.85,
+              53.85
+            ]
+          }
+        ]
+      },
+      "4": {
+        "peak": [
+          54.85,
+          76.85
+        ],
+        "initial": [
+          47.85,
+          52.85
+        ],
+        "per_request": {
+          "00": {
+            "samples": 12,
+            "duration": 11.19,
+            "iops": 8568,
+            "io_ms": 7.147,
+            "io_concurrency": 61.24,
+            "model_MB": 416.26,
+            "write_MB": 2.93
+          },
+          "01": {
+            "samples": 4,
+            "duration": 3.14,
+            "iops": 89,
+            "io_ms": 7.513,
+            "io_concurrency": 0.67,
+            "model_MB": 0.33,
+            "write_MB": 0.55
+          },
+          "10": {
+            "samples": 5,
+            "duration": 4.13,
+            "iops": 8175,
+            "io_ms": 0.824,
+            "io_concurrency": 6.74,
+            "model_MB": 146.92,
+            "write_MB": 0.29
+          },
+          "11": {
+            "samples": 4,
+            "duration": 3.14,
+            "iops": 18,
+            "io_ms": 3.873,
+            "io_concurrency": 0.07,
+            "model_MB": 0.0,
+            "write_MB": 0.0
+          },
+          "20": {
+            "samples": 6,
+            "duration": 5.15,
+            "iops": 10614,
+            "io_ms": 0.708,
+            "io_concurrency": 7.51,
+            "model_MB": 235.13,
+            "write_MB": 3.19
+          },
+          "21": {
+            "samples": 4,
+            "duration": 3.11,
+            "iops": 3,
+            "io_ms": 0.625,
+            "io_concurrency": 0.0,
+            "model_MB": 0.0,
+            "write_MB": 3.29
+          },
+          "320": {
+            "samples": 20,
+            "duration": 19.66,
+            "iops": 9706,
+            "io_ms": 2.014,
+            "io_concurrency": 19.54,
+            "model_MB": 834.13,
+            "write_MB": 0.83
+          },
+          "321": {
+            "samples": 15,
+            "duration": 14.81,
+            "iops": 2,
+            "io_ms": 7.792,
+            "io_concurrency": 0.01,
+            "model_MB": 0.0,
+            "write_MB": 4.95
+          },
+          "r0": {
+            "samples": 4,
+            "duration": 3.09,
+            "iops": 30,
+            "io_ms": 0.851,
+            "io_concurrency": 0.03,
+            "model_MB": 0.0,
+            "write_MB": 0.5
+          },
+          "r1": {
+            "samples": 4,
+            "duration": 3.14,
+            "iops": 0,
+            "io_ms": 0.0,
+            "io_concurrency": 0.0,
+            "model_MB": 0.0,
+            "write_MB": 0.0
+          }
+        },
+        "slow": [
+          {
+            "sec": 0.7,
+            "iops": 8847,
+            "q": 64.66,
+            "latency_ms": 7.31,
+            "temps": [
+              47.85,
+              61.85
+            ]
+          },
+          {
+            "sec": 1.7,
+            "iops": 8098,
+            "q": 64.13,
+            "latency_ms": 7.92,
+            "temps": [
+              49.85,
+              65.85
+            ]
+          },
+          {
+            "sec": 2.7,
+            "iops": 8072,
+            "q": 64.59,
+            "latency_ms": 8.0,
+            "temps": [
+              50.85,
+              67.85
+            ]
+          },
+          {
+            "sec": 3.7,
+            "iops": 8226,
+            "q": 64.08,
+            "latency_ms": 7.79,
+            "temps": [
+              50.85,
+              68.85
+            ]
+          },
+          {
+            "sec": 4.7,
+            "iops": 9427,
+            "q": 64.95,
+            "latency_ms": 6.89,
+            "temps": [
+              51.85,
+              70.85
+            ]
+          },
+          {
+            "sec": 5.8,
+            "iops": 9091,
+            "q": 63.65,
+            "latency_ms": 7.0,
+            "temps": [
+              51.85,
+              72.85
+            ]
+          },
+          {
+            "sec": 6.8,
+            "iops": 9794,
+            "q": 64.32,
+            "latency_ms": 6.57,
+            "temps": [
+              51.85,
+              72.85
+            ]
+          },
+          {
+            "sec": 7.8,
+            "iops": 9484,
+            "q": 64.7,
+            "latency_ms": 6.82,
+            "temps": [
+              52.85,
+              73.85
+            ]
+          },
+          {
+            "sec": 8.8,
+            "iops": 9527,
+            "q": 63.62,
+            "latency_ms": 6.68,
+            "temps": [
+              52.85,
+              74.85
+            ]
+          },
+          {
+            "sec": 9.8,
+            "iops": 9288,
+            "q": 63.48,
+            "latency_ms": 6.83,
+            "temps": [
+              52.85,
+              75.85
+            ]
+          },
+          {
+            "sec": 10.9,
+            "iops": 4393,
+            "q": 31.44,
+            "latency_ms": 7.16,
+            "temps": [
+              52.85,
+              75.85
+            ]
+          },
+          {
+            "sec": 19.2,
+            "iops": 16694,
+            "q": 13.82,
+            "latency_ms": 0.83,
+            "temps": [
+              54.85,
+              73.85
+            ]
+          },
+          {
+            "sec": 20.2,
+            "iops": 15753,
+            "q": 12.77,
+            "latency_ms": 0.81,
+            "temps": [
+              54.85,
+              73.85
+            ]
+          },
+          {
+            "sec": 55.5,
+            "iops": 10169,
+            "q": 43.87,
+            "latency_ms": 4.31,
+            "temps": [
+              40.85,
+              50.85
+            ]
+          },
+          {
+            "sec": 56.5,
+            "iops": 6147,
+            "q": 48.69,
+            "latency_ms": 7.92,
+            "temps": [
+              40.85,
+              53.85
+            ]
+          },
+          {
+            "sec": 57.5,
+            "iops": 7823,
+            "q": 63.98,
+            "latency_ms": 8.18,
+            "temps": [
+              41.85,
+              58.85
+            ]
+          },
+          {
+            "sec": 58.6,
+            "iops": 7538,
+            "q": 63.43,
+            "latency_ms": 8.42,
+            "temps": [
+              42.85,
+              61.85
+            ]
+          },
+          {
+            "sec": 59.6,
+            "iops": 5946,
+            "q": 51.41,
+            "latency_ms": 8.65,
+            "temps": [
+              43.85,
+              62.85
+            ]
+          }
+        ]
+      },
+      "spec": {
+        "coding": {
+          "drafted": 197,
+          "accepted": 191,
+          "rounds": 48,
+          "acceptance": 0.9695,
+          "tpr": 5.0
+        },
+        "prose": {
+          "drafted": 207,
+          "accepted": 125,
+          "rounds": 111,
+          "acceptance": 0.6039,
+          "tpr": 2.16
+        }
+      }
+    }
+  },
+  "layout_estimate": {
+    "3": {
+      "rank": 1,
+      "row_bytes": 101379720816,
+      "packed_bytes": 104861450240,
+      "warm_scale_mib": 2929.8,
+      "unchanged_bytes": 3303841792,
+      "pages_avoidable_warm": 45862,
+      "pages_avoidable_cold": 527906,
+      "cold_page_pct": 40.97,
+      "warm_page_pct": 5.69
+    },
+    "4": {
+      "rank": 0,
+      "row_bytes": 101378311584,
+      "packed_bytes": 104859992064,
+      "warm_scale_mib": 2929.75,
+      "unchanged_bytes": 1367166976,
+      "pages_avoidable_warm": 18917,
+      "pages_avoidable_cold": 242156,
+      "cold_page_pct": 43.47,
+      "warm_page_pct": 5.67
+    }
+  },
+  "focus": {
+    "E": {
+      "values": [
+        59.847,
+        60.836,
+        76.781,
+        68.842,
+        68.698,
+        68.982,
+        76.399,
+        68.851,
+        66.643,
+        71.749,
+        78.128,
+        67.701
+      ],
+      "median": 68.846,
+      "pooled": 69.015,
+      "overlap_s_min": 0.541,
+      "acceptance": 0.7546,
+      "short": {
+        "Dcoding": 99.353,
+        "Dprose": 53.568,
+        "Ncoding": 40.543,
+        "Nprose": 38.703
+      },
+      "temps": {
+        "3": {
+          "from": 1797441336.8449755,
+          "through": 1797441392.4436717,
+          "peak": {
+            "cpu": 65.75,
+            "gpu": 68.0,
+            "nic": 96.0,
+            "ssd": 30.85
+          }
+        },
+        "4": {
+          "from": 1797441336.873368,
+          "through": 1797441392.0457895,
+          "peak": {
+            "cpu": 67.625,
+            "gpu": 69.0,
+            "nic": 96.0,
+            "ssd": 57.85
+          }
+        }
+      },
+      "ids": {
+        "three": {
+          "matched": 36,
+          "total": 36,
+          "tokens": 1152,
+          "differences": []
+        },
+        "short": {
+          "matched": 24,
+          "total": 24,
+          "tokens": 960,
+          "differences": []
+        }
+      }
+    },
+    "D": {
+      "values": [
+        48.887,
+        53.451,
+        75.939,
+        62.746,
+        62.517,
+        64.788,
+        69.623,
+        64.698,
+        63.739,
+        67.346,
+        76.103,
+        65.428
+      ],
+      "median": 64.743,
+      "pooled": 63.667,
+      "overlap_s_min": 0.534,
+      "acceptance": 0.7417,
+      "short": {
+        "Dcoding": 98.388,
+        "Dprose": 52.953,
+        "Ncoding": 40.514,
+        "Nprose": 38.042
+      },
+      "temps": {
+        "3": {
+          "from": 1797441407.0450153,
+          "through": 1797441534.485589,
+          "peak": {
+            "cpu": 69.375,
+            "gpu": 73.0,
+            "nic": 96.0,
+            "ssd": 61.85
+          }
+        },
+        "4": {
+          "from": 1797441407.1002004,
+          "through": 1797441534.460132,
+          "peak": {
+            "cpu": 70.625,
+            "gpu": 72.0,
+            "nic": 96.0,
+            "ssd": 63.85
+          }
+        }
+      },
+      "ids": {
+        "three": {
+          "matched": 36,
+          "total": 36,
+          "tokens": 1152,
+          "differences": []
+        },
+        "short": {
+          "matched": 24,
+          "total": 24,
+          "tokens": 960,
+          "differences": []
+        }
+      }
+    },
+    "F": {
+      "values": [
+        65.822,
+        68.036,
+        77.631,
+        69.019,
+        68.2,
+        70.068,
+        74.229,
+        70.008,
+        68.298,
+        72.845,
+        78.481,
+        69.094
+      ],
+      "median": 69.551,
+      "pooled": 70.782,
+      "overlap_s_min": 0.557,
+      "acceptance": 0.7586,
+      "short": {
+        "Dcoding": 99.823,
+        "Dprose": 53.411,
+        "Ncoding": 40.537,
+        "Nprose": 40.587
+      },
+      "temps": {
+        "3": {
+          "from": 1797441568.5891237,
+          "through": 1797441618.5737252,
+          "peak": {
+            "cpu": 71.125,
+            "gpu": 73.0,
+            "nic": 95.0,
+            "ssd": 46.85
+          }
+        },
+        "4": {
+          "from": 1797441568.6334155,
+          "through": 1797441618.667414,
+          "peak": {
+            "cpu": 72.0,
+            "gpu": 74.0,
+            "nic": 96.0,
+            "ssd": 57.85
+          }
+        }
+      },
+      "ids": {
+        "three": {
+          "matched": 36,
+          "total": 36,
+          "tokens": 1152,
+          "differences": []
+        },
+        "short": {
+          "matched": 24,
+          "total": 24,
+          "tokens": 960,
+          "differences": []
+        }
+      }
+    }
+  },
+  "id_check": "A/B/A (A,B,C). Control 64 background workers plus calling thread. B has 128 readers including caller for >=4096 buffered lookups, unchanged regular readers for other requests. A: fresh clone with partial head scale residency. B,C: nearly all scales resident. Separate repeat control E and candidate D for 12 mixed DSpark C3 batches. First pass means fresh Engram prompt, not empty SSD cache.",
+  "extra_method": "E: baseline private port. No extra long-prompt replays: Strix4 failed idle cold-start gate twice before sending any prompts. D: 128 candidate public port. Both use same tunnel, identical short mixed C3 DSpark and C1 native and speculative sets, no long prefill; full 8K/32K data in A/B/C.",
+  "cooldown": {
+    "runE": {
+      "3": {
+        "from": 1797440802.1928847,
+        "through": 1797441080.8540807,
+        "peak": {
+          "cpu": 50.625,
+          "gpu": 44.0,
+          "nic": 96.0,
+          "ssd": 61.85
+        }
+      },
+      "4": {
+        "from": 1797440802.2235227,
+        "through": 1797441081.6830757,
+        "peak": {
+          "cpu": 60.125,
+          "gpu": 44.0,
+          "nic": 97.0,
+          "ssd": 65.85
+        }
+      }
+    },
+    "runE2": {
+      "3": {
+        "from": 1797441113.974988,
+        "through": 1797441314.7244143,
+        "peak": {
+          "cpu": 35.0,
+          "gpu": 34.0,
+          "nic": 96.0,
+          "ssd": 30.85
+        }
+      },
+      "4": {
+        "from": 1797441114.006204,
+        "through": 1797441314.9449365,
+        "peak": {
+          "cpu": 36.75,
+          "gpu": 35.0,
+          "nic": 96.0,
+          "ssd": 57.85
+        }
+      }
+    }
+  },
+  "references": {
+    "upstream": "https://github.com/christopherowen/spark-ds41f#performance",
+    "coalescing": "https://github.com/christopherowen/spark-ds41f/blob/main/experiments/2026-10-02-nvme-coalescing/README.md",
+    "apst": "https://github.com/christopherowen/spark-ds41f/blob/main/docs/setup.md#nvme-power-states-apst"
+  },
+  "hardware": {
+    "free_home_GiB": {
+      "3": 696,
+      "4": 469
+    },
+    "home_percent": {
+      "3": 64,
+      "4": 76
+    },
+    "apst_ms": [
+      100,
+      2000
+    ],
+    "latency_tolerance_us": 100000,
+    "interrupt_coalescing": "Unverified: nvme get-feature 0x08 requires sudo. No change made.",
+    "strain": "Strix4 reached 56.85-57.85 composite with very little block I/O after repeated model reloads; no SMART critical or warning time. 312.99 GiB additional discard since prior experiments, timing unknown."
+  },
+  "decode_disk_windows": {
+    "E": [
+      [
+        0,
+        59.8,
+        [
+          [
+            30,
+            1688,
+            0.94
+          ],
+          [
+            58,
+            1640,
+            6.03
+          ]
+        ],
+        [
+          8,
+          16,
+          10
+        ]
+      ],
+      [
+        1,
+        60.8,
+        [
+          [
+            30,
+            1280,
+            0.98
+          ],
+          [
+            57,
+            1071,
+            4.14
+          ]
+        ],
+        [
+          17,
+          9,
+          10
+        ]
+      ],
+      [
+        2,
+        76.8,
+        [
+          [
+            30,
+            24,
+            1.79
+          ],
+          [
+            57,
+            26,
+            7.19
+          ]
+        ],
+        [
+          11,
+          10,
+          6
+        ]
+      ],
+      [
+        3,
+        68.8,
+        [
+          [
+            30,
+            432,
+            1.45
+          ],
+          [
+            57,
+            361,
+            3.98
+          ]
+        ],
+        [
+          9,
+          8,
+          16
+        ]
+      ],
+      [
+        4,
+        68.7,
+        [
+          [
+            31,
+            144,
+            1.49
+          ],
+          [
+            57,
+            141,
+            3.01
+          ]
+        ],
+        [
+          7,
+          16,
+          10
+        ]
+      ],
+      [
+        5,
+        69.0,
+        [
+          [
+            30,
+            112,
+            1.27
+          ],
+          [
+            58,
+            183,
+            3.43
+          ]
+        ],
+        [
+          17,
+          8,
+          10
+        ]
+      ],
+      [
+        6,
+        76.4,
+        [
+          [
+            30,
+            768,
+            1.48
+          ],
+          [
+            57,
+            162,
+            4.07
+          ]
+        ],
+        [
+          10,
+          10,
+          8
+        ]
+      ],
+      [
+        7,
+        68.9,
+        [
+          [
+            31,
+            0,
+            0.0
+          ],
+          [
+            57,
+            21,
+            1.76
+          ]
+        ],
+        [
+          9,
+          7,
+          16
+        ]
+      ],
+      [
+        8,
+        66.6,
+        [
+          [
+            31,
+            317,
+            1.85
+          ],
+          [
+            57,
+            184,
+            3.79
+          ]
+        ],
+        [
+          8,
+          16,
+          11
+        ]
+      ],
+      [
+        9,
+        71.7,
+        [
+          [
+            31,
+            91,
+            2.1
+          ],
+          [
+            57,
+            34,
+            3.15
+          ]
+        ],
+        [
+          16,
+          8,
+          9
+        ]
+      ],
+      [
+        10,
+        78.1,
+        [
+          [
+            31,
+            280,
+            1.79
+          ],
+          [
+            57,
+            170,
+            3.15
+          ]
+        ],
+        [
+          10,
+          10,
+          8
+        ]
+      ],
+      [
+        11,
+        67.7,
+        [
+          [
+            31,
+            0,
+            0.0
+          ],
+          [
+            58,
+            0,
+            0.0
+          ]
+        ],
+        [
+          9,
+          8,
+          16
+        ]
+      ]
+    ],
+    "D": [
+      [
+        0,
+        48.9,
+        [
+          [
+            57,
+            1715,
+            10.1
+          ],
+          [
+            57,
+            1086,
+            5.96
+          ]
+        ],
+        [
+          7,
+          15,
+          10
+        ]
+      ],
+      [
+        1,
+        53.5,
+        [
+          [
+            57,
+            1225,
+            8.72
+          ],
+          [
+            58,
+            1072,
+            3.09
+          ]
+        ],
+        [
+          17,
+          9,
+          10
+        ]
+      ],
+      [
+        2,
+        75.9,
+        [
+          [
+            57,
+            584,
+            10.13
+          ],
+          [
+            58,
+            21,
+            1.33
+          ]
+        ],
+        [
+          11,
+          10,
+          6
+        ]
+      ],
+      [
+        3,
+        62.7,
+        [
+          [
+            57,
+            384,
+            15.1
+          ],
+          [
+            58,
+            232,
+            3.87
+          ]
+        ],
+        [
+          9,
+          8,
+          16
+        ]
+      ],
+      [
+        4,
+        62.5,
+        [
+          [
+            57,
+            168,
+            15.58
+          ],
+          [
+            58,
+            257,
+            3.14
+          ]
+        ],
+        [
+          7,
+          16,
+          9
+        ]
+      ],
+      [
+        5,
+        64.8,
+        [
+          [
+            57,
+            280,
+            14.22
+          ],
+          [
+            58,
+            150,
+            4.95
+          ]
+        ],
+        [
+          17,
+          8,
+          10
+        ]
+      ],
+      [
+        6,
+        69.6,
+        [
+          [
+            57,
+            268,
+            16.59
+          ],
+          [
+            57,
+            352,
+            6.33
+          ]
+        ],
+        [
+          10,
+          10,
+          8
+        ]
+      ],
+      [
+        7,
+        64.7,
+        [
+          [
+            58,
+            0,
+            0.0
+          ],
+          [
+            57,
+            260,
+            4.78
+          ]
+        ],
+        [
+          9,
+          7,
+          16
+        ]
+      ],
+      [
+        8,
+        63.7,
+        [
+          [
+            58,
+            304,
+            19.85
+          ],
+          [
+            58,
+            121,
+            4.86
+          ]
+        ],
+        [
+          8,
+          16,
+          11
+        ]
+      ],
+      [
+        9,
+        67.3,
+        [
+          [
+            58,
+            104,
+            16.77
+          ],
+          [
+            58,
+            33,
+            4.42
+          ]
+        ],
+        [
+          16,
+          8,
+          9
+        ]
+      ],
+      [
+        10,
+        76.1,
+        [
+          [
+            58,
+            88,
+            21.24
+          ],
+          [
+            57,
+            153,
+            3.94
+          ]
+        ],
+        [
+          10,
+          10,
+          8
+        ]
+      ],
+      [
+        11,
+        65.4,
+        [
+          [
+            58,
+            40,
+            11.93
+          ],
+          [
+            57,
+            8,
+            2.62
+          ]
+        ],
+        [
+          9,
+          8,
+          16
+        ]
+      ]
+    ],
+    "F": [
+      [
+        0,
+        65.8,
+        [
+          [
+            45,
+            0,
+            0.0
+          ],
+          [
+            57,
+            0,
+            0.0
+          ]
+        ],
+        [
+          8,
+          17,
+          11
+        ]
+      ],
+      [
+        1,
+        68.0,
+        [
+          [
+            46,
+            0,
+            0.0
+          ],
+          [
+            57,
+            0,
+            0.0
+          ]
+        ],
+        [
+          17,
+          10,
+          10
+        ]
+      ],
+      [
+        2,
+        77.6,
+        [
+          [
+            46,
+            0,
+            0.0
+          ],
+          [
+            57,
+            0,
+            0.0
+          ]
+        ],
+        [
+          11,
+          11,
+          8
+        ]
+      ],
+      [
+        3,
+        69.0,
+        [
+          [
+            47,
+            0,
+            0.0
+          ],
+          [
+            57,
+            0,
+            0.0
+          ]
+        ],
+        [
+          9,
+          8,
+          16
+        ]
+      ],
+      [
+        4,
+        68.2,
+        [
+          [
+            47,
+            48,
+            3.12
+          ],
+          [
+            57,
+            33,
+            2.48
+          ]
+        ],
+        [
+          7,
+          16,
+          10
+        ]
+      ],
+      [
+        5,
+        70.1,
+        [
+          [
+            47,
+            0,
+            0.0
+          ],
+          [
+            57,
+            7,
+            0.86
+          ]
+        ],
+        [
+          17,
+          9,
+          10
+        ]
+      ],
+      [
+        6,
+        74.2,
+        [
+          [
+            47,
+            0,
+            0.0
+          ],
+          [
+            56,
+            0,
+            0.0
+          ]
+        ],
+        [
+          10,
+          10,
+          8
+        ]
+      ],
+      [
+        7,
+        70.0,
+        [
+          [
+            47,
+            0,
+            0.0
+          ],
+          [
+            57,
+            0,
+            0.0
+          ]
+        ],
+        [
+          9,
+          7,
+          16
+        ]
+      ],
+      [
+        8,
+        68.3,
+        [
+          [
+            47,
+            0,
+            0.0
+          ],
+          [
+            56,
+            0,
+            0.0
+          ]
+        ],
+        [
+          8,
+          16,
+          11
+        ]
+      ],
+      [
+        9,
+        72.8,
+        [
+          [
+            47,
+            0,
+            0.0
+          ],
+          [
+            57,
+            0,
+            0.0
+          ]
+        ],
+        [
+          16,
+          8,
+          9
+        ]
+      ],
+      [
+        10,
+        78.5,
+        [
+          [
+            43,
+            0,
+            0.0
+          ],
+          [
+            58,
+            0,
+            0.0
+          ]
+        ],
+        [
+          10,
+          10,
+          8
+        ]
+      ],
+      [
+        11,
+        69.1,
+        [
+          [
+            43,
+            0,
+            0.0
+          ],
+          [
+            57,
+            0,
+            0.0
+          ]
+        ],
+        [
+          9,
+          8,
+          16
+        ]
+      ]
+    ]
+  },
+  "deployed": {
+    "model": "dsv41-1214-loom",
+    "port": 18089,
+    "head": "strix4",
+    "worker": "strix3",
+    "rollback": "build/readers-20261216T164940Z/old",
+    "build": "96/96 tests, 10/10 build; original regular reader count; up to 128 total for >=4096 buffered lookups, no change to AIO or decode admission",
+    "limits": "The 12-batch follow-up compares E (after idle) and D (immediately after startup). F repeats D with file data resident. E and D have different post-load temperatures; neither D nor F concludes a concurrency speedup. No firmware or tuning changes. No new 64K, 128K, or full-capacity claim."
+  },
+  "decode_window_columns": "rep, aggregate_tps, [(SSD_C, physical_reads, avg_read_ms) for Strix3,Strix4] nearest 1s samples, speculative rounds per request",
+  "result": "First 32K exceeded both controls with matching IDs. Earliest 8K in C had high Strix4 latency. A started with partial head scale residency. Report fresh and warmed results separately. Repeat C3 after post-load storage episode recovered, no demonstrated improvement in concurrency."
+}

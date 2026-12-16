@@ -4,6 +4,10 @@ The Loom workspace for DeepSeek-V4.1-Flash EXL3 on the Strix pair: the TP2 kit, 
 
 **1214 snapshot, 2026-12-16:** Strix4 runs rank 0 (API and scheduler) and Strix3 runs rank 1 (worker). `dsv41-1214-loom.service` starts `pair.sh --serve-compact` on port `18089` with DSpark, native vision and four request slots sharing a 1M-token pool. Two 512K allocations fill the pool. The independent Strix1/2 **1017** kit and engine snapshot are unchanged.
 
+**Optimized baseline without loop adapters:** use the kit tagged `1214-no-adapters-20261216` with engine branch `agent/loom-dsv41-1214-2026-12-16-no-adapters` (tag `1214-no-adapters-engine-20261216`). Large buffered gathers of at least 4,096 lookups use up to 128 readers including the caller. Smaller gathers, AIO and native decode admission retain their existing policy.
+
+The [128-reader comparison](docs/DS41_1214/readers-20261216T164940Z/results.json) records the source and executable SHA-256s under `versions.candidate_delta`. Arm B measured 40.57/40.27 tok/s native short coding/prose, 98.79/53.83 with DSpark and 1,770/2,018 tok/s for first/repeat 32K prefill. The first 32K run beat both controls; scale residency and SSD latency varied. This is not a general concurrency gain or a 512K performance measurement.
+
 The [buffered Engram results](docs/DS41_1214/buffered-20261216T125555Z/results.json) include the deployed hashes, native and speculative comparisons, and token parity. The [NVMe comparison](docs/DS41_1214/nvme-fleet-20261216T140511Z/results.json) records the remaining intermittent cold-read stalls. A repeated prompt can reuse weight rows even with zero prefix-cache hits.
 
 ## Layout
@@ -23,7 +27,7 @@ The [buffered Engram results](docs/DS41_1214/buffered-20261216T125555Z/results.j
 
 `main` holds both kits, transport, docs and recipe. Each kit expects its matching engine branch at `host/` within the deployed kit.
 
-For 1214, copy `kit-1214/` to `~/loom/deepseek-v4.1-flash-1214/` on each rank and check out `agent/loom-dsv41-1214-2026-12-16` there as `host/`. Install `loom-rdma/1.0.0/` under `~/loom/loom-rdma/1.0.0/` and run `sha256sum -c SHA256SUMS` in that directory. The supplied configuration is specific to the Strix pair. It requires the separately verified 1214 bundle, per-rank caches, Engram shards, vision tower and HIP deployment.
+For the optimized 1214 baseline, copy `kit-1214/` to `~/loom/deepseek-v4.1-flash-1214/` on each rank and check out `1214-no-adapters-engine-20261216` there as `host/`. The earlier engine branch `agent/loom-dsv41-1214-2026-12-16` remains the pre-128-reader control. Install `loom-rdma/1.0.0/` under `~/loom/loom-rdma/1.0.0/` and run `sha256sum -c SHA256SUMS` in that directory. The supplied configuration is specific to the Strix pair. It requires the separately verified 1214 bundle, per-rank caches, Engram shards, vision tower and HIP deployment.
 
 `agent/loom-dsv41-1017-2026-12-14` carries the StrixFold lineage (`Shoestring-dev/Strixfold`, base `0145d7f`) with a single commit on top: the working tree as it stood on 2026-12-14 — 22 modified files, 2 deleted (`rdma_core.zig`, `rdma_nic.zig`), 3 new (`zig/build/loom_rdma.zig`, `zig/src/families/dsv41/loom.zig`, `loom_head.zig`). Diff it against `0145d7f` to review the delta. The tree it was taken from is still being edited; this is a snapshot, not a handover.
 
