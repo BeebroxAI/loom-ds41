@@ -212,10 +212,21 @@ pub const RdmaProxy = struct {
             const rx_base = t.dev + t.rx_off;
             const start = rx_base + t.nslot * t.slot_bytes;
             if (recv >= start and recv < start + coll.Coll.mapped_bytes) {
-                const offset = (recv - start) % (2 * coll.Coll.rank_bytes);
-                if ((site.phase != .prompt_attn and site.phase != .prompt_moe) or
-                    stride > coll.Coll.rank_bytes or offset > stride or bytes > stride - offset or
-                    send != recv + t.rank * stride) return t.misuse("invalid registered activation slice");
+                const rel = recv - start;
+                if (rel >= coll.Coll.prompt_bytes) {
+                    const base: u64 = switch (site.phase) {
+                        .round_attn => coll.Coll.prompt_bytes,
+                        .round_moe => coll.Coll.prompt_bytes + 2 * coll.Coll.round_rank_bytes,
+                        else => return t.misuse("invalid registered round phase"),
+                    };
+                    if (rel != base or bytes != stride or stride > coll.Coll.round_rank_bytes or
+                        send != recv + t.rank * stride) return t.misuse("invalid registered round slice");
+                } else {
+                    const offset = rel % (2 * coll.Coll.rank_bytes);
+                    if ((site.phase != .prompt_attn and site.phase != .prompt_moe) or
+                        stride > coll.Coll.rank_bytes or offset > stride or bytes > stride - offset or
+                        send != recv + t.rank * stride) return t.misuse("invalid registered activation slice");
+                }
                 t.begun.?.direct = true;
                 kernel.launch(stream, .{ .grid = .{ .x = 1 }, .block = .{ .x = 32 } }, .{
                     .s = t.dev, .bytes = bytes, .offset = recv - rx_base, .stride = stride,
@@ -305,7 +316,7 @@ pub fn open(gpa: std.mem.Allocator, io: std.Io, ctx: *const gpu.Context, kit: *c
     // the device name is this rank's own (the two boxes may differ), so it is logged, not compared
     var extra_buf: [128]u8 = undefined;
     const direct = slot_bytes >= nic.wireLen(coll.Coll.rank_bytes) and kit.find("loom.direct_stage", &.{}) != null;
-    const extra = try std.fmt.bufPrint(&extra_buf, "kind=rdma gid={d} tc=0 slots={d} slot_kib={d} stripe=0 moe_quarter=1 attn_front=256 direct_rows={d}", .{ gid_index, nslot, slot_kib, @intFromBool(direct) });
+    const extra = try std.fmt.bufPrint(&extra_buf, "kind=rdma gid={d} tc=0 slots={d} slot_kib={d} stripe=0 moe_quarter=1 attn_front=256 direct_rows={d} round_bytes={d}", .{ gid_index, nslot, slot_kib, @intFromBool(direct), coll.Coll.round_rank_bytes });
     const se = try tcp_coll.handshake(fan, id, extra);
     const host = try tcp_coll.openHost(gpa, d, id.rank, se, 0);
     errdefer host.coll_().vtable.close(host);

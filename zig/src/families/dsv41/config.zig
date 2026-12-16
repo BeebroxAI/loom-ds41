@@ -39,6 +39,8 @@ pub const Ids = struct {
 };
 
 pub const Config = struct {
+    /// The two EXL3 layouts have identical text dimensions but different projection formats and DSpark names.
+    pack: enum { legacy, flash_1214 } = .legacy,
     layers: usize,
     draft_layers: usize,
     hidden: usize,
@@ -95,6 +97,14 @@ pub const Config = struct {
     eos: u32,
     image_token: ?u32 = null,
     vision: bool = false,
+
+    /// In lookup, logits order. The embedding is BF16; the vocabulary projection is FP16.
+    pub fn markovNames(c: *const Config) [2][]const u8 {
+        return switch (c.pack) {
+            .legacy => .{ "embed", "head" },
+            .flash_1214 => .{ "markov_w1", "markov_w2" },
+        };
+    }
 
     /// `dir`/config.json.
     pub fn read(gpa: std.mem.Allocator, io: std.Io, dir: []const u8) !Config {
@@ -216,6 +226,19 @@ pub fn parse(gpa: std.mem.Allocator, text: []const u8, why: *Why) !Config {
         .bos = @intCast(try int(top, "bos_token_id")),
         .eos = @intCast(try int(top, "eos_token_id")),
     };
+    const quant = top.get("quantization_config").?.object;
+    if (quant.get("version")) |v| {
+        if (v == .string and std.mem.eql(u8, v.string, "1.7.1")) {
+            const scales = try field(quant, "out_scales");
+            if (scales != .string or !std.mem.eql(u8, scales.string, "auto") or
+                try int(quant, "head_bits") != 6 or try int(quant, "mtp_bits") != 4)
+            {
+                why.set("unsupported EXL3 1.7.1 pack: expected auto scales and 6-bit head / 4-bit DSpark", .{});
+                return error.UnsupportedQuantization;
+            }
+            c.pack = .flash_1214;
+        }
+    }
     const ratios_v = try field(o, "compress_ratios");
     if (ratios_v != .array) return error.BadConfig;
     const ratios = ratios_v.array.items;
@@ -270,6 +293,23 @@ pub fn checkShapes(c: Config, why: *Why) !void {
     if (!ok) {
         why.set("these DeepSeek-V4.1 shapes differ from the ones the served kernels and the TP2 split were built for", .{});
         return error.UnsupportedShapes;
+    }
+    if (c.pack == .flash_1214) {
+        if (!std.mem.eql(u16, c.kv_sources.slice(), &.{ 2, 8, 14, 20 }) or
+            !std.mem.eql(u16, c.index_sources.slice(), &.{ 2, 8, 14, 20, 24, 28, 32, 36 }) or
+            !std.mem.eql(u16, c.engram_layers.slice(), &.{ 1, 14 }) or c.engram_ngram != 4 or
+            !std.mem.eql(u16, c.dspark_taps.slice(), &.{ 37, 38, 39 }))
+        {
+            why.set("unexpected 1214 attention, Engram or DSpark source layers", .{});
+            return error.UnsupportedShapes;
+        }
+        for (c.ratios[0 .. c.layers + c.draft_layers], 0..) |ratio, i| {
+            const expected: u8 = if (i < 2 or i >= c.layers) 0 else if (i < 20) 2 else 1;
+            if (ratio != expected) {
+                why.set("unexpected 1214 compress_ratio {d} at layer {d}", .{ ratio, i });
+                return error.UnsupportedShapes;
+            }
+        }
     }
 }
 

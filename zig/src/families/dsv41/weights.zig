@@ -20,7 +20,8 @@ const span_piece = 64 << 20;
 /// plan (linear.py pinned plans), so its columns sum in the slice's K order.
 /// dense: a projection the checkpoint stores as a bf16 weight [N, K] (a fine-tuned pack's wo_b and shared
 /// w2; checkpoint.zig part "dense"): its rows on the device, words / suh / svh / k2 zero; dense.zig runs it.
-pub const Linear = struct { words: u64, suh: u64, svh: u64, k: u32, n: u32, k2: u32, plan_n: u32 = 0, dense: u64 = 0 };
+/// dense_f16: 1214's row-major FP16 [N, K] in the same split; distinct from the BF16 pointer.
+pub const Linear = struct { words: u64, suh: u64, svh: u64, k: u32, n: u32, k2: u32, plan_n: u32 = 0, dense: u64 = 0, dense_f16: u64 = 0 };
 
 /// A block's shared expert run alone (its w2 dense, or EXL3 with an edit of its output: not in the grouped experts'
 /// table): gate and up EXL3 by output columns as the table's entries are split, down by input rows.
@@ -134,6 +135,19 @@ pub const Source = union(enum) {
             .cache => |c| (c.index.get(key) orelse return error.MissingEntry).bytes,
             .shards => |sh| (try checkpoint.describe(sh, key)).bytes,
         };
+    }
+
+    fn matrix(s: Source, key: []const u8, dtype: rank_cache.DType, n: usize, k: usize) !void {
+        switch (s) {
+            .cache => |c| {
+                const e = c.index.get(key) orelse return error.MissingEntry;
+                if (e.rank != 2 or e.dtype != dtype or e.shape[0] != n or e.shape[1] != k) return error.UnexpectedTensor;
+            },
+            .shards => |sh| {
+                const e = try checkpoint.describe(sh, key);
+                if (e.rank != 2 or e.dtype != dtype or e.shape[0] != n or e.shape[1] != k) return error.UnexpectedTensor;
+            },
+        }
     }
 
     pub fn read(s: Source, key: []const u8, out: []u8) !void {
@@ -317,25 +331,27 @@ const Loader = struct {
         };
     }
 
-    /// A dense projection's slice (plan.zig Builder.dense: `prefix|cols|rows|dense`, bf16 [N, K]) as it is.
-    fn dense(L: *Loader, prefix: []const u8, cols: ?[2]usize, rows: ?[2]usize) !Linear {
+    /// One dense slice in the source precision, checked against the split rather than inferred from the byte count.
+    fn dense(L: *Loader, prefix: []const u8, cols: ?[2]usize, rows: ?[2]usize, dtype: rank_cache.DType, n: usize, k: usize) !Linear {
         var kb: [256]u8 = undefined;
         var nb: [256]u8 = undefined;
         const key = try plan.partKey(&kb, prefix, cols, rows, "dense");
-        const nk: [2]usize = switch (L.src) {
-            .cache => |c| blk: {
-                const e = c.index.get(key) orelse return error.MissingEntry;
-                if (e.rank != 2 or e.dtype != .bf16) return error.UnexpectedTensor;
-                break :blk .{ e.shape[0], e.shape[1] };
-            },
-            .shards => |sh| blk: {
-                const d = try checkpoint.describe(sh, key);
-                if (d.rank != 2 or d.dtype != .bf16) return error.UnexpectedTensor;
-                break :blk .{ d.shape[0], d.shape[1] };
-            },
-        };
+        const local_n = if (cols) |r| r[1] - r[0] else n;
+        const local_k = if (rows) |r| r[1] - r[0] else k;
+        try L.src.matrix(key, dtype, local_n, local_k);
         const ptr = try L.upload(try std.fmt.bufPrint(&nb, "{s}.dense", .{prefix}), try L.entry(key));
-        return .{ .words = 0, .suh = 0, .svh = 0, .k = @intCast(nk[1]), .n = @intCast(nk[0]), .k2 = 0, .dense = ptr };
+        var result: Linear = .{ .words = 0, .suh = 0, .svh = 0, .k = @intCast(local_k), .n = @intCast(local_n), .k2 = 0 };
+        switch (dtype) {
+            .bf16 => result.dense = ptr,
+            .f16 => result.dense_f16 = ptr,
+            else => unreachable,
+        }
+        return result;
+    }
+
+    fn auxiliary(L: *Loader, c: *const Config, prefix: []const u8, cols: ?[2]usize, rows: ?[2]usize, n: usize, k: usize) !Linear {
+        if (c.pack == .flash_1214) return L.dense(prefix, cols, rows, .f16, n, k);
+        return L.linear(prefix, cols, rows);
     }
 
     /// A trellis entry's [kt, nt, w16].
@@ -412,6 +428,8 @@ const Loader = struct {
             const tr = try L.entry(key);
             try buf.upload(at, tr);
             const t = try L.shape(key);
+            if (t[0] * 16 != (if (j == 2) down_k else d) or t[1] * 16 != (if (j == 2) down_n else width) or
+                t[2] % 8 != 0 or t[2] < 16 or t[2] > 128) return error.UnexpectedTensor;
             ptrs[j * e_count + e] = buf.ptr + at;
             k2s[j * e_count + e] = @intCast(t[2] / 8);
             at += sizes[j * e_count + e];
@@ -505,7 +523,7 @@ const Loader = struct {
             const wp = try std.fmt.bufPrint(&nb, "{s}.attn.wo_b", .{p});
             var kb: [256]u8 = undefined;
             lay.wo_b = if (L.has(try plan.partKey(&kb, wp, s.woBCols(c), s.range(gl * c.o_lora), "dense")))
-                try L.dense(wp, s.woBCols(c), s.range(gl * c.o_lora))
+                try L.dense(wp, s.woBCols(c), s.range(gl * c.o_lora), .bf16, c.hidden, c.o_groups * c.o_lora)
             else
                 try L.linear(wp, s.woBCols(c), s.range(gl * c.o_lora));
             // an edit applies to the EXL3 weights it was made from, never to a dense pack's
@@ -518,9 +536,9 @@ const Loader = struct {
             lay.wo_b.plan_n = @intCast(c.hidden);
         }
         if (c.kv_sources.has(i)) {
-            lay.comp_wkv = try L.linear(try std.fmt.bufPrint(&nb, "{s}.attn.compressor.wkv", .{p}), null, null);
+            lay.comp_wkv = try L.auxiliary(&c, try std.fmt.bufPrint(&nb, "{s}.attn.compressor.wkv", .{p}), null, null, c.head_dim, c.hidden);
             lay.comp_norm = try L.plain(try std.fmt.bufPrint(&nb, "{s}.attn.compressor.norm.weight", .{p}), null);
-            if (c.ratios[i] > 1) lay.comp_wgate = try L.linear(try std.fmt.bufPrint(&nb, "{s}.attn.compressor.wgate", .{p}), null, null);
+            if (c.ratios[i] > 1) lay.comp_wgate = try L.auxiliary(&c, try std.fmt.bufPrint(&nb, "{s}.attn.compressor.wgate", .{p}), null, null, c.head_dim, c.hidden);
         }
         if (c.index_sources.has(i)) {
             lay.idx_wq_b = try L.linear(try std.fmt.bufPrint(&nb, "{s}.attn.indexer.wq_b", .{p}), null, null);
@@ -536,7 +554,7 @@ const Loader = struct {
             }
             lay.idx_proj_h = try L.upload(try std.fmt.bufPrint(&nb, "{s}.attn.indexer.weights_proj_h", .{p}), L.aux.items);
             if (c.kv_sources.has(i)) {
-                lay.idx_wk = try L.linear(try std.fmt.bufPrint(&nb, "{s}.attn.indexer.wk", .{p}), null, null);
+                lay.idx_wk = try L.auxiliary(&c, try std.fmt.bufPrint(&nb, "{s}.attn.indexer.wk", .{p}), null, null, c.index_head_dim, c.head_dim);
                 lay.idx_k_norm = try L.plain(try std.fmt.bufPrint(&nb, "{s}.attn.indexer.k_norm.weight", .{p}), null);
             }
         }
@@ -557,20 +575,23 @@ const Loader = struct {
                 .w1 = try L.linear(try std.fmt.bufPrint(&pb, "{s}.ffn.shared_experts.w1", .{p}), xp.gu, null),
                 .w3 = try L.linear(try std.fmt.bufPrint(&pb, "{s}.ffn.shared_experts.w3", .{p}), xp.gu, null),
                 .w2 = if (dense_w2)
-                    try L.dense(try std.fmt.bufPrint(&pb, "{s}.ffn.shared_experts.w2", .{p}), xp.dcols, xp.half)
+                    try L.dense(try std.fmt.bufPrint(&pb, "{s}.ffn.shared_experts.w2", .{p}), xp.dcols, xp.half, .bf16, c.hidden, c.expert_width)
                 else
                     try L.linear(try std.fmt.bufPrint(&pb, "{s}.ffn.shared_experts.w2", .{p}), xp.dcols, xp.half),
                 .edit = w2_edit,
             };
         }
         if (c.engram_layers.has(i)) {
-            lay.engram_wkv = try L.linear(try std.fmt.bufPrint(&nb, "{s}.engram.wkv", .{p}), s.engramCols(c), s.range(s.engramRows(c)));
+            lay.engram_wkv = try L.auxiliary(&c, try std.fmt.bufPrint(&nb, "{s}.engram.wkv", .{p}), s.engramCols(c), s.range(s.engramRows(c)), (c.hc + 1) * c.hidden, s.engramRows(c) * s.world);
             if (s.pair != null) lay.engram_wkv.?.plan_n = @intCast((c.hc + 1) * c.hidden);
             var kb: [256]u8 = undefined;
-            const q = try L.gpa.dupe(u8, try L.entry(try plan.plainKey(&kb, try std.fmt.bufPrint(&nb, "{s}.engram.q_weight", .{p}), .f32)));
+            const q_key = try plan.plainKey(&kb, try std.fmt.bufPrint(&nb, "{s}.engram.q_weight", .{p}), .f32);
+            try L.src.matrix(q_key, .f32, c.hc, c.hidden);
+            const q = try L.gpa.dupe(u8, try L.entry(q_key));
             defer L.gpa.free(q);
-            const k = try L.entry(try plan.plainKey(&kb, try std.fmt.bufPrint(&nb, "{s}.engram.k_weight", .{p}), .f32));
-            if (q.len != k.len) return error.UnexpectedTensor;
+            const k_key = try plan.plainKey(&kb, try std.fmt.bufPrint(&nb, "{s}.engram.k_weight", .{p}), .f32);
+            try L.src.matrix(k_key, .f32, c.hc, c.hidden);
+            const k = try L.entry(k_key);
             // q * k on the GPU in f32: one rounding a product, the same on the host
             for (0..q.len / 4) |j| {
                 const a: f32 = @bitCast(std.mem.readInt(u32, q[4 * j ..][0..4], .little));
@@ -585,6 +606,31 @@ const Loader = struct {
 
 /// Every tensor of rank `s` on device `d`, from `src` (weights.py _load, in its order); `edits`: edit.zig's file.
 pub fn load(gpa: std.mem.Allocator, d: *const gpu.Driver, src: Source, c: Config, s: plan.Split, dspark: bool, edits: ?*const edit_mod.File) !Weights {
+    if (c.pack == .flash_1214) {
+        switch (src) {
+            .shards => |sh| try checkpoint.validate1214(sh, c),
+            .cache => {
+                // Refuse a legacy cache before uploading the model. The MTP lookup and logits tables have
+                // identical dimensions and byte counts, so verify their distinct precisions as well.
+                var kb: [192]u8 = undefined;
+                var tb: [128]u8 = undefined;
+                for (c.engram_layers.slice()) |i| {
+                    const prefix = try std.fmt.bufPrint(&tb, "layers.{d}.engram.wkv", .{i});
+                    const cols = s.engramCols(c);
+                    const key = try plan.partKey(&kb, prefix, cols, s.range(s.engramRows(c)), "dense");
+                    try src.matrix(key, .f16, if (cols) |r| r[1] - r[0] else (c.hc + 1) * c.hidden, s.engramRows(c));
+                }
+                if (dspark) {
+                    for (c.markovNames(), [_]rank_cache.DType{ .bf16, .f16 }) |name, dtype| {
+                        const tensor = try std.fmt.bufPrint(&tb, "mtp.{d}.markov_head.{s}.weight", .{ c.draft_layers - 1, name });
+                        try src.matrix(try plan.plainKey(&kb, tensor, null), dtype, c.vocab, c.markov_rank);
+                    }
+                    const conf = try std.fmt.bufPrint(&tb, "mtp.{d}.confidence_head.proj.weight", .{c.draft_layers - 1});
+                    try src.matrix(try plan.plainKey(&kb, conf, null), .f16, 1, c.hidden + c.markov_rank);
+                }
+            },
+        }
+    }
     var w: Weights = .{ .gpa = gpa };
     errdefer w.deinit();
     var L: Loader = .{ .gpa = gpa, .d = d, .src = src, .w = &w, .edits = edits };
@@ -608,13 +654,14 @@ pub fn load(gpa: std.mem.Allocator, d: *const gpu.Driver, src: Source, c: Config
         var lb: [64]u8 = undefined;
         const last = try std.fmt.bufPrint(&lb, "mtp.{d}", .{c.draft_layers - 1});
         var tb: [128]u8 = undefined;
+        const markov = c.markovNames();
         w.dspark = .{
             .blocks = blocks,
             .main_proj = try L.linear("mtp.0.main_proj", null, null),
             .main_norm = try L.plain("mtp.0.main_norm.weight", null),
             .norm = try L.plain(try std.fmt.bufPrint(&tb, "{s}.norm.weight", .{last}), null),
-            .markov_embed = try L.plain(try std.fmt.bufPrint(&tb, "{s}.markov_head.embed.weight", .{last}), null),
-            .markov_head = try L.plain(try std.fmt.bufPrint(&tb, "{s}.markov_head.head.weight", .{last}), null),
+            .markov_embed = try L.plain(try std.fmt.bufPrint(&tb, "{s}.markov_head.{s}.weight", .{ last, markov[0] }), null),
+            .markov_head = try L.plain(try std.fmt.bufPrint(&tb, "{s}.markov_head.{s}.weight", .{ last, markov[1] }), null),
             .conf = try L.plain(try std.fmt.bufPrint(&tb, "{s}.confidence_head.proj.weight", .{last}), null),
         };
     }

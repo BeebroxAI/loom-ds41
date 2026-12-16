@@ -64,9 +64,10 @@ pub const Kernels = struct {
     cp: [3][2]?gpu.Function = @splat(@splat(null)), // grouped_cp_kernel<CB, 8, 4, 3, LO, HI, EPI> by range(), EPI - 1
     // A matched pair per trellis range: unlike grouped_cp, these kernels
     // order Xd through the HIP stream, not the per-expert ready words.
-    single: ?[2][2]gpu.Function = null,
-    batch: ?[2][2]gpu.Function = null,
-    wide: ?[2][2]gpu.Function = null,
+    // Indexed by the low K2 minus 4: 4..8, {5,10}, 6..10.
+    single: [3]?[2]gpu.Function = @splat(null),
+    batch: [3]?[2]gpu.Function = @splat(null),
+    wide: [3]?[2]gpu.Function = @splat(null),
     draft: ?[2]gpu.Function = null,
     /// The AMD kit's prompt experts (exl3.pf_experts.*, hip_load.zig); null in a CUDA build or a kit without them.
     pf: ?Pf = null,
@@ -150,6 +151,18 @@ pub const Pf = struct {
         place: gpu.Function,
         gate: [2]gpu.Function, // K2 4, 6
     } = null,
+
+    /// Check every specialization before committing scratch to sorted jobs.
+    pub fn covers(pf: *const Pf, masks: [2]u32, nm: usize) bool {
+        inline for (.{ &pf.gu[nm], &pf.down[nm] }, masks) |table, bits| {
+            var mask = bits;
+            while (mask != 0) : (mask &= mask - 1) {
+                const k2 = @ctz(mask);
+                if (k2 >= table.len or table[k2] == null) return false;
+            }
+        }
+        return true;
+    }
 };
 
 /// exl3.pf_experts' one by-value argument (abi.h tf_ds_exl3_pf_args).
@@ -422,7 +435,9 @@ pub fn prompt(k: *const Kernels, s: gpu.Stream, ex: weights.Experts, sc: Scratch
     const e: usize = ex.count;
     const slots = sc.slots;
     if (r < exact_rows or r > sc.rows) return error.NotAPromptChunk;
-    if (k.pf) |*pf| if (pfPlan(ex, sc, x, x_stride, pick, wts, out, r, limit)) |plan| return promptPf(pf, s, plan);
+    if (k.pf) |*pf| if (pfPlan(ex, sc, x, x_stride, pick, wts, out, r, limit)) |plan| {
+        if (pf.covers(ex.k2_masks.?, plan.nm)) return promptPf(pf, s, plan);
+    };
     if (slots > 32 or i % 128 != 0 or d % 128 != 0) return error.UnsupportedShape;
     const cgu = try config(d, i, true);
     const cd = try config(i, d, false);
@@ -573,6 +588,18 @@ pub const DecodeLaunch = struct {
     args: gpu.Args = .{},
 };
 
+fn mainRange(ex: weights.Experts) ?usize {
+    const lo = @min(ex.k2_gu[0], ex.k2_d[0]);
+    const hi = @max(ex.k2_gu[1], ex.k2_d[1]);
+    if (lo >= 6 and hi <= 10) return 2;
+    if (lo >= 4 and hi <= 8) return 0;
+    // The mixed 1214 kernels compile only these two strip decoders. A
+    // different set with the same extrema must stay on grouped_cp.
+    const masks = ex.k2_masks orelse return null;
+    if (masks[0] | masks[1] == (1 << 5 | 1 << 10)) return 1;
+    return null;
+}
+
 /// routed(x, pick, wts, ex, s, None, R, limit, ACT_F32, before_down=None, shared_slot=slots - 1) on a decode window
 /// (R < 64), the served Model.moe's one call a layer: out fp32 [R, D] = each row's slots' expert outputs weighted by
 /// wts, summed in slot order. x bf16 [R, D] (row stride x_stride elements), pick int32 and wts fp32 [R, slots]
@@ -592,21 +619,18 @@ pub fn decode(k: *const Kernels, s: gpu.Stream, ex: weights.Experts, sc: DecodeS
             return;
         }
     }
-    if (gpu.backend == .hip and sc.slots == 7 and ex.dims == 5120 and ex.width == 1152) {
+    if (gpu.backend == .hip and sc.slots == 7 and ex.dims == 5120 and ex.width == 1152 and r * sc.slots <= ex.count) {
         // Fast gate counters are per slot; the kit only reserves min(slots*r, E).
         // The shared expert can have r members, so never truncate to a smaller tile.
-        const kernels = if (r * sc.slots > ex.count) null else switch (r) {
-            1 => k.single,
-            2...4 => k.batch,
-            5...12 => k.wide,
-            else => null,
-        };
-        if (kernels) |pair| {
-            const lo = @min(ex.k2_gu[0], ex.k2_d[0]);
-            const hi = @max(ex.k2_gu[1], ex.k2_d[1]);
-            const index: ?usize = if (lo >= 6 and hi <= 10) 1 else if (lo >= 4 and hi <= 8) 0 else null;
-            if (index) |i| {
-                const fast = [_]gpu.Function{ k.decode_prep, pair[i][0], pair[i][1] };
+        if (mainRange(ex)) |i| {
+            const kernels = switch (r) {
+                1 => k.single[i],
+                2...4 => k.batch[i],
+                5...12 => k.wide[i],
+                else => null,
+            };
+            if (kernels) |pair| {
+                const fast = [_]gpu.Function{ k.decode_prep, pair[0], pair[1] };
                 for (&ls, fast) |*l, f| try gpu.launch.launch(f, l.cfg, s, &l.args);
                 return;
             }
@@ -729,6 +753,20 @@ test "a TP2 DeepSeek-V4.1 rank's prompt experts on the AMD kit" {
     const sz = Scratch.sizes(2048, 7, 5120, 1152, 385);
     try std.testing.expect(sz[12] >= 12 * plan.args.maxjobs and sz[13] == 8 * 1025 and sz[11] == 4 * 14336);
     try std.testing.expect(sz[3] >= 4 * 2048 * 7 * 5120);
+    // 1214 layers 18..25. Both plans must include routed and shared jobs,
+    // even when the shared jobs are issued independently for split prefill.
+    ex.k2_gu = .{ 5, 10 };
+    ex.k2_d = .{ 5, 10 };
+    ex.k2_masks = .{ 1 << 5 | 1 << 10, 1 << 5 | 1 << 10 };
+    try std.testing.expectEqual(@as(?usize, 1), mainRange(ex));
+    for ([_]usize{ 2048, 4096 }, 0..) |rows, nm| {
+        const mixed = pfPlan(ex, sc, 0x100, 5120, 0x200, 0x300, 0x400, rows, 10).?;
+        try std.testing.expectEqual(nm, mixed.nm);
+        try std.testing.expectEqualSlices(u32, &.{ 5, 10 }, mixed.k2_gu[0..mixed.n_gu]);
+        try std.testing.expectEqualSlices(u32, &.{ 5, 10 }, mixed.k2_d[0..mixed.n_d]);
+    }
+    ex.k2_masks.?[1] |= 1 << 6;
+    try std.testing.expect(mainRange(ex) == null);
     // a 2D node's halves stay on exl3_experts2d
     ex.width = 640;
     try std.testing.expect(pfPlan(ex, sc, 0x100, 5120, 0x200, 0x300, 0x400, 2048, 10) == null);

@@ -825,6 +825,7 @@ const Fill = struct {
     replay: usize,
     last_end: usize,
     start: usize,
+    slice_rows: usize = model.chunk_rows,
     keyed: bool, // its states are kept: a text prompt, or one with images and the host's key for them
     head: bool = false,
     paused: bool = false,
@@ -882,9 +883,16 @@ pub const Lanes = struct {
     fill: ?Fill = null, // the prompt pass in progress across prefill_slice calls (one at a time)
     held: ?Fill = null, // the paused pass a cut-in set aside, the pass in progress again when the cut-in ends
     fill_images: bool = false, // rank 0, TF_DS_FILL_IMAGES=1: a pass with images reads in slices too (false: whole)
+    trace_widths: bool = false,
+    mixed_rows: usize = model.chunk_rows,
 
     pub fn init(gpa: std.mem.Allocator, m: *Model) Lanes {
         var ln: Lanes = .{ .gpa = gpa, .m = m, .peer = if (m.world > 1) m.peer() else null };
+        ln.trace_widths = std.c.getenv("TF_DS_TRACE_WIDTHS") != null;
+        if (std.c.getenv("TF_DS_FILL_SLICE_ROWS")) |v| {
+            const rows = std.fmt.parseInt(usize, std.mem.span(v), 10) catch 0;
+            if (rows == 512 or rows == 1024) ln.mixed_rows = rows;
+        }
         // the round costs by rows: ROUND_MS[min(rows, len) - 1] (the served table, or TF_DS_ROUND_MS)
         const t = m.round_ms;
         for (&ln.wc, 0..) |*c, i| c.* = .{ .width = @intCast(i + 1), .ms = t[@min(i, t.len - 1)] };
@@ -1232,6 +1240,11 @@ pub const Lanes = struct {
         m.fill_seq = seq.items;
         const own: []Span = if (spans.items.len > 0) try gpa.dupe(Span, spans.items) else &.{};
         self.fill = .{ .s = s, .slot = slot, .base = base, .len = len, .replay = replay, .last_end = last_end, .start = start, .keyed = keyed, .cut = cut, .spans = own };
+        // Only a competing decoder benefits from shorter frames. Never
+        // change the chunk geometry of a saved state, image or cut-in.
+        if (nt != 0 and !cut and s.reuse.hook == null and self.disk == null and start == 0 and s.images.len == 0) {
+            self.fill.?.slice_rows = self.mixed_rows;
+        }
     }
 
     /// A pass's fill_begin to rank 1; from then on a paused pass set aside is away (its next chunk resumes it).
@@ -1287,7 +1300,8 @@ pub const Lanes = struct {
             const blocks = !f.cut and f.start <= f.last_end and f.start % model.chunk_rows == 0;
             if (self.disk) |d| if (d.streaming and blocks) try self.diskStream(d, f.slot, f.base, f.start, f.last_end);
             if (f.keyed) if (s.reuse.hook) |k| if (f.start < len and f.start <= f.replay and (f.start == f.last_end or markEnds(s.reuse.marks, f.start))) k.at(k.ptr, s, @intCast(f.start));
-            if (f.start < len and m.now() - t0 >= budget_ns) {
+            const sliced = f.slice_rows < model.chunk_rows and budget_ns != std.math.maxInt(u64);
+            if (f.start < len and (sliced or m.now() - t0 >= budget_ns)) {
                 m.joinAhead(); // as rank 1 does at fill_pause: the next chunk reads its Engram rows (pre_read false)
                 try m.stream.synchronize(); // the slice's chunks done, so the round's measured time is the round's own
                 try self.send(.fill_pause);
@@ -1326,7 +1340,12 @@ pub const Lanes = struct {
     fn chunkBegin(self: *Lanes) !ChunkFrame {
         const f = &self.fill.?;
         if (f.away) try self.fillResume();
-        const n = @min(model.chunk_rows, f.len - f.start);
+        // Subdivide complete blocks only; leave the last partial block's
+        // replay cut, compressor alignment and decoder rows unchanged.
+        const n = if (f.start < f.len / model.chunk_rows * model.chunk_rows)
+            f.slice_rows
+        else
+            f.len - f.start;
         const cf: ChunkFrame = .{ .start = f.start, .n = n, .replay = f.replay, .pre_read = self.m.preRead(f.start, n) };
         if (try self.begin(.fill_chunk)) {
             try cf.write(&self.wire, self.gpa);
@@ -1460,6 +1479,7 @@ pub const Lanes = struct {
             .sampled => logits,
         };
         const t3 = m.now();
+        if (self.trace_widths) std.debug.print("verify_ns {d} {d} {d}\n", .{ windows.len, rows.ids.len, t3 - t0 });
         if (m.coll.timer) |t| t.round_count += 1; // TF_DS_COLL_TIME: a decode round
         defer if (self.prof) |*p| {
             p.send += t1 - t0;

@@ -152,10 +152,16 @@ const Builder = struct {
         }
     }
 
-    /// A dense projection's slice: `prefix|cols|rows|dense`, bf16 [N, K] of its output columns (N) and input rows (K).
-    fn dense(b: *Builder, prefix: []const u8, cols: ?[2]usize, rows: ?[2]usize) !void {
+    /// A dense projection's slice: `prefix|cols|rows|dense`, [N, K] in its checkpoint dtype.
+    fn dense(b: *Builder, prefix: []const u8, cols: ?[2]usize, rows: ?[2]usize, dtype: DType) !void {
         var buf: [256]u8 = undefined;
-        try b.out.append(b.a, .{ .key = try b.a.dupe(u8, try partKey(&buf, prefix, cols, rows, "dense")), .dtype = .bf16 });
+        try b.out.append(b.a, .{ .key = try b.a.dupe(u8, try partKey(&buf, prefix, cols, rows, "dense")), .dtype = dtype });
+    }
+
+    /// The compressor, indexer key and Engram WKV keep their split but are stored as FP16 in 1214.
+    fn auxiliary(b: *Builder, c: *const Config, prefix: []const u8, cols: ?[2]usize, rows: ?[2]usize, k: ?usize, n: ?usize) !void {
+        if (c.pack == .flash_1214) return b.dense(prefix, cols, rows, .f16);
+        return b.exl3(prefix, cols, rows, k, n);
     }
 
     fn fmt(b: *Builder, comptime f: []const u8, args: anytype) ![]const u8 {
@@ -184,18 +190,18 @@ fn block(b: *Builder, c: Config, s: Split, p: []const u8, i: usize, experts: usi
         try b.exl3(try b.fmt("{s}.attn.wo_a.slice.{d}", .{ p, g }), null, null, c.heads / c.o_groups * c.head_dim, c.o_lora);
     }
     if (Dense.has(dn.wo_b, i)) {
-        try b.dense(try b.fmt("{s}.attn.wo_b", .{p}), s.woBCols(c), s.range(gl * c.o_lora));
+        try b.dense(try b.fmt("{s}.attn.wo_b", .{p}), s.woBCols(c), s.range(gl * c.o_lora), .bf16);
     } else try b.exl3(try b.fmt("{s}.attn.wo_b", .{p}), s.woBCols(c), s.range(gl * c.o_lora), null, d);
     if (c.kv_sources.has(i)) {
-        try b.exl3(try b.fmt("{s}.attn.compressor.wkv", .{p}), null, null, d, null);
+        try b.auxiliary(&c, try b.fmt("{s}.attn.compressor.wkv", .{p}), null, null, d, c.head_dim);
         try b.plain(try b.fmt("{s}.attn.compressor.norm.weight", .{p}), null);
-        if (c.ratios[i] > 1) try b.exl3(try b.fmt("{s}.attn.compressor.wgate", .{p}), null, null, d, null);
+        if (c.ratios[i] > 1) try b.auxiliary(&c, try b.fmt("{s}.attn.compressor.wgate", .{p}), null, null, d, c.head_dim);
     }
     if (c.index_sources.has(i)) {
         try b.exl3(try b.fmt("{s}.attn.indexer.wq_b", .{p}), null, null, c.q_lora, null);
         try b.plain(try b.fmt("{s}.attn.indexer.weights_proj.weight", .{p}), .f32);
         if (c.kv_sources.has(i)) {
-            try b.exl3(try b.fmt("{s}.attn.indexer.wk", .{p}), null, null, c.head_dim, c.index_head_dim);
+            try b.auxiliary(&c, try b.fmt("{s}.attn.indexer.wk", .{p}), null, null, c.head_dim, c.index_head_dim);
             try b.plain(try b.fmt("{s}.attn.indexer.k_norm.weight", .{p}), null);
         }
     }
@@ -208,11 +214,11 @@ fn block(b: *Builder, c: Config, s: Split, p: []const u8, i: usize, experts: usi
         try b.exl3(try b.fmt("{s}.w1", .{ep}), xp.gu, null, d, null);
         try b.exl3(try b.fmt("{s}.w3", .{ep}), xp.gu, null, d, null);
         if (e == experts and Dense.has(dn.shared_w2, i)) {
-            try b.dense(try b.fmt("{s}.w2", .{ep}), xp.dcols, xp.half);
+            try b.dense(try b.fmt("{s}.w2", .{ep}), xp.dcols, xp.half, .bf16);
         } else try b.exl3(try b.fmt("{s}.w2", .{ep}), xp.dcols, xp.half, null, d);
     }
     if (c.engram_layers.has(i)) {
-        try b.exl3(try b.fmt("{s}.engram.wkv", .{p}), s.engramCols(c), s.range(s.engramRows(c)), null, null);
+        try b.auxiliary(&c, try b.fmt("{s}.engram.wkv", .{p}), s.engramCols(c), s.range(s.engramRows(c)), null, (c.hc + 1) * d);
         try b.plain(try b.fmt("{s}.engram.q_weight", .{p}), .f32);
         try b.plain(try b.fmt("{s}.engram.k_weight", .{p}), .f32);
     }
@@ -234,8 +240,7 @@ pub fn wants(a: std.mem.Allocator, c: Config, s: Split, dspark: bool, dn: Dense)
         try b.exl3("mtp.0.main_proj", null, null, c.dspark_taps.len * c.hidden, c.hidden);
         try b.plain("mtp.0.main_norm.weight", null);
         try b.plain(try b.fmt("{s}.norm.weight", .{last}), null);
-        try b.plain(try b.fmt("{s}.markov_head.embed.weight", .{last}), null);
-        try b.plain(try b.fmt("{s}.markov_head.head.weight", .{last}), null);
+        for (c.markovNames()) |name| try b.plain(try b.fmt("{s}.markov_head.{s}.weight", .{ last, name }), null);
         try b.plain(try b.fmt("{s}.confidence_head.proj.weight", .{last}), null);
     }
     return b.out.items;
@@ -359,4 +364,30 @@ test "dense blocks: wo_b and the shared expert's w2 as one bf16 slice each, by t
     }
     try std.testing.expect(other and routed);
     try std.testing.expect(Dense.has(dn.wo_b, 3) and !Dense.has(dn.wo_b, 4) and !Dense.has(dn.wo_b, 70));
+}
+
+test "1214 TP2: Engram takes rank 1's K half, compressor and indexer stay replicated, Markov keeps lookup first" {
+    var arena: std.heap.ArenaAllocator = .init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const config = @import("config.zig");
+    var why: config.Why = .{};
+    const json = try std.mem.replaceOwned(u8, a, config.test_config, "\"mul1\"", "\"mul1\", \"version\":\"1.7.1\", \"out_scales\":\"auto\", \"head_bits\":6, \"mtp_bits\":4");
+    const c = try config.parse(a, json, &why);
+    try config.checkShapes(c, &why);
+    const w = try wants(a, c, .{ .rank = 1, .world = 2 }, true, .{});
+    var eng: usize = 0;
+    var comp: usize = 0;
+    var idx: usize = 0;
+    for (w) |x| {
+        if (!std.mem.endsWith(u8, x.key, "|dense")) continue;
+        try std.testing.expectEqual(DType.f16, x.dtype.?);
+        if (std.mem.endsWith(u8, x.key, ".engram.wkv|None|(3072, 6144)|dense")) eng += 1;
+        if (std.mem.endsWith(u8, x.key, ".compressor.wkv|None|None|dense") or
+            std.mem.endsWith(u8, x.key, ".compressor.wgate|None|None|dense")) comp += 1;
+        if (std.mem.endsWith(u8, x.key, ".indexer.wk|None|None|dense")) idx += 1;
+    }
+    try std.testing.expect(eng == 2 and comp == 7 and idx == 4);
+    try std.testing.expectEqualStrings("mtp.2.markov_head.markov_w1.weight|None", w[w.len - 3].key);
+    try std.testing.expectEqualStrings("mtp.2.markov_head.markov_w2.weight|None", w[w.len - 2].key);
 }

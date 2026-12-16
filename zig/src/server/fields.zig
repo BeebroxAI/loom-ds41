@@ -194,10 +194,10 @@ fn thinkingSwitch(v: ?Value) ?bool {
     return null;
 }
 
-pub const Thinking = struct { effort: ?[]const u8 = null, enable: ?bool = null };
+pub const Thinking = struct { effort: ?[]const u8 = null, enable: ?bool = null, drop_thinking: bool = true };
 
 /// ``thinking_fields``: a request's effort and thinking switch where it sets them.
-pub fn thinkingFields(cx: *Cx, body: Value, levels: []const []const u8) errors.Refused!Thinking {
+pub fn thinkingFields(cx: *Cx, body: Value, levels: []const []const u8, deepseek: bool) errors.Refused!Thinking {
     var out: Thinking = .{};
     const raw = body.get("chat_template_kwargs");
     const kwargs: ?Value = if (raw != null and raw.?.truthy()) raw.? else null;
@@ -207,6 +207,19 @@ pub fn thinkingFields(cx: *Cx, body: Value, levels: []const []const u8) errors.R
     if (kw_object and !has_enable) if (thinkingSwitch(if (kwargs) |k| k.get("thinking") else null)) |sw| {
         enable = .{ .bool = sw };
     };
+    if (deepseek) {
+        const mode = (if (kwargs) |k| k.field("thinking_mode") else null) orelse body.field("thinking_mode");
+        if (mode) |m| {
+            if (m != .string or (!std.mem.eql(u8, m.string, "thinking") and !std.mem.eql(u8, m.string, "chat")))
+                return cx.refuse("thinking_mode must be thinking or chat");
+            enable = .{ .bool = std.mem.eql(u8, m.string, "thinking") };
+        }
+        const drop = (if (kwargs) |k| k.field("drop_thinking") else null) orelse body.field("drop_thinking");
+        if (drop) |d| {
+            if (d != .bool) return cx.refuse("drop_thinking must be a boolean");
+            out.drop_thinking = d.bool;
+        }
+    }
     // DeepSeek's own API (and GLM's and Kimi's) switches thinking with a top-level ``thinking``; the kwargs win.
     const top: ?bool = if (enable == null) thinkingSwitch(body.get("thinking")) else null;
     var effort = body.field("reasoning_effort");
@@ -214,9 +227,16 @@ pub fn thinkingFields(cx: *Cx, body: Value, levels: []const []const u8) errors.R
         effort = k.field("reasoning_effort");
     };
     if (effort) |e| {
-        if (e != .string or !isEffort(e.string)) return cx.refuse("reasoning_effort must be none, minimal, low, medium, high, xhigh or max");
-        out.effort = coerceEffort(e.string, levels);
-        out.enable = !std.mem.eql(u8, e.string, "none");
+        if (deepseek and e == .int) {
+            const n = e.int64() orelse 0;
+            if (n < 1 or n > 100) return cx.refuse("reasoning_effort must be an integer from 1 to 100 or a named effort");
+            out.effort = e.int;
+            out.enable = true;
+        } else {
+            if (e != .string or !isEffort(e.string)) return cx.refuse("reasoning_effort must be none, minimal, low, medium, high, xhigh or max");
+            out.effort = coerceEffort(e.string, levels);
+            out.enable = !std.mem.eql(u8, e.string, "none");
+        }
     }
     if (kw_object) if (enable) |on| {
         out.enable = on.truthy();
@@ -338,7 +358,7 @@ test "a top-level thinking switch, as DeepSeek's API sends it; chat_template_kwa
     };
     for (cases) |c| {
         const body = (try json.parse(a, c[0])).ok;
-        const got = try thinkingFields(&cx, body, &.{});
+        const got = try thinkingFields(&cx, body, &.{}, false);
         try std.testing.expectEqual(c[1], got.enable);
         if (c[2]) |e| try std.testing.expectEqualStrings(e, got.effort.?) else try std.testing.expect(got.effort == null);
     }

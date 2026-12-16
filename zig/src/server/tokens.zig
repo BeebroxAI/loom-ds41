@@ -36,11 +36,11 @@ fn tokenize(srv: *Server, cx: *Cx, body: Value) errors.Refused!Value {
             error.Refused => return cx.refuse(cx.message), // a ValueError here is a RequestError
             else => |x| return x,
         };
-        const thinking = try fields.thinkingFields(cx, body, srv.effort_levels);
+        const thinking = try fields.thinkingFields(cx, body, srv.effort_levels, srv.dialect == .deepseek_v41);
         const on = thinking.enable orelse srv.config.enable_thinking;
         ids = (if (images.list.items.len > 0)
             (try prompt.renderImages(srv, cx, msgs, tools, on, srv.effortFor(thinking.effort), generation, images.list.items)).ids
-        else prompt.renderIds(srv, cx, msgs, tools, on, srv.effortFor(thinking.effort), generation)) catch |e| switch (e) {
+        else prompt.renderText(srv, cx, msgs, tools, on, srv.effortFor(thinking.effort), generation, thinking.drop_thinking)) catch |e| switch (e) {
             error.Refused => return cx.other(cx.message),
             else => |x| return x,
         };

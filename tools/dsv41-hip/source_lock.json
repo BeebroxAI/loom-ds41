@@ -23,26 +23,26 @@
     "transport_reference": {"repository": "https://github.com/kyuz0/ds4", "commit": "f46631e483e19d13f23d3c4bced7ade0d086a3ad", "license": "verify donor LICENSE before copying"}
   },
   "checkpoint": {
-    "repository": "LibertAIDAI/DeepSeek-V4.1-Flash-1017-EXL3-2.9bpw",
-    "revision": "c178a01284fc5c0e859d8668cffaac81ca8f4042",
+    "repository": "Mia-AiLab/DeepSeek-V4.1-Flash-1214-EXL3-v3-2.9bpw",
+    "revision": "8aa45ea4118eefed38765e226634c1ea4e34279a",
     "license": "MIT",
     "model_type": "deepseek_v41",
     "codebook": "mul1",
-    "expected_k2_counts": {"4": 5760, "6": 40320, "8": 1209, "10": 558, "12": 49, "16": 4},
-    "expected_tensors": 192495,
-    "file_manifest": {"path": "assets/checkpoint_files.json", "sha256": "e7ffca9022e774c43bc772ac27218cc8eec6836457fa6f73b6d69cb0a83c2199"}
+    "expected_k2_counts": {"5": 9216, "6": 36864, "8": 1198, "10": 600, "12": 9},
+    "expected_tensors": 192457,
+    "file_manifest": {"path": "assets/checkpoint_files.json", "sha256": "21fd6e79e2ab6134918ed3f75d044de8894db783049f037b3529ad0ea01be9d0"}
   },
   "original": {
-    "repository": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
-    "revision": "1bae0e1088993b9b82de08f59de5be5a34e42170",
+    "repository": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+    "revision": "1589ebaad349c28fa53ee02584ff0b48c1728522",
     "license": "MIT",
     "engram_shard_numbers": [47, 48],
-    "file_manifest": {"path": "assets/original_files.json", "sha256": "db4ce7fe585d315038e46430813570f56c0531f2400decfb23d186e80cb7180c"}
+    "file_manifest": {"path": "assets/original_files.json", "sha256": "251335a72f5dd04cf69332cb91e494119843227896d9be85f1bd533fd9a54967"}
   },
   "chat_template": {
-    "recipe_path": "runs/2026-10-17-1017-tensorfold/launch/chat_template.jinja",
+    "checkpoint_path": "chat_template.jinja",
     "bundled_path": "assets/chat_template.jinja",
-    "sha256": "c282975e81949382a878e06060d1ef3e6e7b22628f9b51ee2188b2dfbcc7e217"
+    "sha256": "fdcec095c496ddd4f7bf5272d906814a2f59c781a9a5075feefa6eae337b9910"
   },
   "limits": {"header_bytes": 67108864, "io_chunk_bytes": 4194304},
   "qualification": {

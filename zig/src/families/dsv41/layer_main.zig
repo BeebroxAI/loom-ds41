@@ -631,7 +631,11 @@ pub fn main(init: std.process.Init) !u8 {
     var kit: HipKit = undefined;
     if (gpu.backend == .hip) {
         const caps = try ctx.caps();
-        kit = try gpu.Kit.open(gpa, io, &driver, hip_kit orelse return error.NoHipKit, caps.archName(), .{ .drafts = budgets.len > 0, .engram = cfg.engram_layers.slice().len > 0 });
+        kit = try gpu.Kit.open(gpa, io, &driver, hip_kit orelse return error.NoHipKit, caps.archName(), .{
+            .embedded = &dsv41.loom.images,
+            .drafts = budgets.len > 0,
+            .engram = cfg.engram_layers.slice().len > 0,
+        });
     }
     defer if (gpu.backend == .hip) kit.deinit();
     // HIP: which Triton launches take w-tri's kernels (TF_DS_AUX, as the server reads it: the A/B of the two paths)
@@ -676,7 +680,7 @@ pub fn main(init: std.process.Init) !u8 {
             .rank = rank,
             .world = world,
             .kit_abi = gpu.kit.abi_version,
-            .kit_sha256 = kit.manifest_sha256,
+            .kit_sha256 = dsv41.loom.identity(kit.manifest_sha256),
             .modalities = 0, // text: the gate runs no vision tower
             .plan = try std.fmt.bufPrint(&plan, "gate=tf-dsv41-layer layers={d} chunks={d} check_from={d} rounds={d} drafts={d} anchor={} light={} replay_cut={} aux={s}{s}", .{ layers, chunks, check_from, rounds, budgets.len, anchor, light, !no_replay_cut, aux_which.name(&aux_name), if (dsv41.tri_hc.inline_mix) " hc_inline=1" else "" }),
         };
@@ -713,6 +717,7 @@ pub fn main(init: std.process.Init) !u8 {
         ex = try dsv41.hip_load.exact(kit);
         pf = try dsv41.hip_load.exl3Prefill(kit);
         lg = try dsv41.hip_load.exl3Linear(kit);
+        lg.loom = try dsv41.loom.Kernels.load(kit);
         exk = try dsv41.hip_load.exl3Experts(kit);
         try dsv41.hip_load.coverage(&w, &pf, &lg, &exk);
         aux = try dsv41.hip_load.aux(kit, aux_which);

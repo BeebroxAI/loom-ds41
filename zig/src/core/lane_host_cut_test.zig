@@ -31,6 +31,7 @@ const Seen = struct {
     then: Then = .nothing,
     acted: bool = false,
     long_chunks: usize = 0,
+    first_long_slice: api.Status = .{},
     short_chunks: usize = 0,
     long_at_short: ?usize = null, // the long pass's chunks read when the short's pass began
     long_at_short_done: ?usize = null, // and when the short request ended
@@ -45,6 +46,7 @@ const Seen = struct {
         var submit = false;
         var cancel = false;
         if (s.prompt_len == long.len) {
+            if (q.long_chunks == 0) q.e.status(&q.first_long_slice, &.{});
             q.long_chunks += 1;
             submit = chunk == 1;
         } else if (s.prompt_len == short.len) {
@@ -196,6 +198,10 @@ test "a short request cuts in between a paused pass's slices and reads whole; th
     try std.testing.expectEqual(@as(?Reason, Reason.length), r.seen.waitDone(2));
     try std.testing.expectEqualSlices(u32, &fakeReply(&long, 6), r.seen.tokens[2].items);
     const q = &r.seen;
+    // The existing decoder remains admitted while the long prompt gets its slice.
+    try std.testing.expectEqual(@as(u32, 2), q.first_long_slice.running);
+    try std.testing.expectEqual(@as(?u32, 1), q.first_long_slice.prefilling);
+    try std.testing.expectEqual(@as(u32, 0), q.first_long_slice.waiting);
     // the short pass began after the long pass's second chunk, and the short request ended before that pass was in
     try std.testing.expectEqual(@as(?usize, 2), q.long_at_short);
     try std.testing.expect(q.long_at_short_done.? < chunks);

@@ -1,6 +1,6 @@
 //! The checkpoint's tensors as the split takes them, by the loader's keys (plan.zig): whole, by input rows or by
 //! output columns, in the dtypes the Python loader keeps, so each entry's bytes equal the lane's rank cache entry.
-//! A dense projection (part "dense": the `.weight` tensor, bf16 [N, K]) is sliced the same way: its input rows are the
+//! A dense projection (part "dense": the `.weight` tensor, bf16 or fp16 [N, K]) is sliced the same way: its input rows are the
 //! weight's columns, its output columns the weight's rows.
 const std = @import("std");
 const core = @import("core");
@@ -51,7 +51,11 @@ pub const Shards = struct {
             sh.files[n] = try st.File.open(gpa, io, p);
             n += 1;
             var names = sh.files[n - 1].names.iterator();
-            while (names.next()) |kv| try sh.names.put(gpa, kv.key_ptr.*, @intCast(n - 1));
+            while (names.next()) |kv| {
+                const slot = try sh.names.getOrPut(gpa, kv.key_ptr.*);
+                if (slot.found_existing) return error.DuplicateTensor;
+                slot.value_ptr.* = @intCast(n - 1);
+            }
         }
         return sh;
     }
@@ -67,11 +71,95 @@ pub const Shards = struct {
         const i = sh.names.get(name) orelse return null;
         return sh.files[i].get(name);
     }
+
+    fn require(sh: *const Shards, name: []const u8, dtype: st.DType, shape: []const usize) !st.Tensor {
+        const t = sh.get(name) orelse {
+            std.log.err("missing tensor {s}", .{name});
+            return error.MissingTensor;
+        };
+        if (!t.is(dtype, shape)) {
+            std.log.err("{s}: expected {t} {any}, got {t} {any}", .{ name, dtype, shape, t.dtype, t.shape[0..t.rank] });
+            return error.UnexpectedTensor;
+        }
+        return t;
+    }
 };
+
+/// No APE term is applied by the compressor. Accept either sign of zero, never subnormals, infinities or NaNs.
+fn checkApe(bytes: []const u8) !void {
+    for (0..bytes.len / 4) |i| {
+        if (std.mem.readInt(u32, bytes[4 * i ..][0..4], .little) & 0x7fff_ffff != 0) return error.NonzeroCompressorApe;
+    }
+}
+
+/// Check the complete source, not a rank's subset of wo_a or a --no-dspark plan.
+/// The application also authenticates the pinned shards; geometry alone is not checkpoint identity.
+pub fn validate1214(sh: *const Shards, c: Config) !void {
+    if (sh.names.count() != 192457) return error.UnexpectedTensorCount;
+    var counts: [13]usize = @splat(0);
+    for (sh.files) |*file| {
+        var it = file.names.iterator();
+        while (it.next()) |kv| {
+            const name = kv.key_ptr.*;
+            if (!std.mem.endsWith(u8, name, ".trellis")) continue;
+            const t = kv.value_ptr;
+            if (t.dtype != .i16 or t.rank != 3 or t.shape[2] % 8 != 0) return error.UnexpectedTensor;
+            const k2 = t.shape[2] / 8;
+            const expected: usize = if (std.mem.startsWith(u8, name, "mtp.")) 8 else if (std.mem.eql(u8, name, "head.trellis") or
+                std.mem.endsWith(u8, name, ".attn.indexer.wq_b.trellis")) 12 else if (std.mem.indexOf(u8, name, ".ffn.experts.") != null) blk: {
+                var parts = std.mem.splitScalar(u8, name, '.');
+                _ = parts.next();
+                const i = try std.fmt.parseInt(usize, parts.next().?, 10);
+                break :blk if (i >= 18 and i <= 25) 5 else 6;
+            } else 10;
+            if (k2 != expected) {
+                std.log.err("{s}: expected K2={d}, got {d}", .{ name, expected, k2 });
+                return error.UnexpectedK2;
+            }
+            counts[k2] += 1;
+        }
+    }
+    if (counts[5] != 9216 or counts[6] != 36864 or counts[8] != 1198 or counts[10] != 600 or counts[12] != 9)
+        return error.UnexpectedK2Inventory;
+
+    var buf: [128]u8 = undefined;
+    for (c.kv_sources.slice()) |i| {
+        const ape = try sh.require(try std.fmt.bufPrint(&buf, "layers.{d}.attn.compressor.ape", .{i}), .f32, &.{ c.ratios[i], c.head_dim });
+        checkApe(ape.bytes) catch |err| {
+            std.log.err("layers.{d}.attn.compressor.ape is not zero", .{i});
+            return err;
+        };
+        _ = try sh.require(try std.fmt.bufPrint(&buf, "layers.{d}.attn.compressor.wkv.weight", .{i}), .f16, &.{ c.head_dim, c.hidden });
+        if (c.ratios[i] > 1) {
+            _ = try sh.require(try std.fmt.bufPrint(&buf, "layers.{d}.attn.compressor.wgate.weight", .{i}), .f16, &.{ c.head_dim, c.hidden });
+        }
+        _ = try sh.require(try std.fmt.bufPrint(&buf, "layers.{d}.attn.indexer.wk.weight", .{i}), .f16, &.{ c.index_head_dim, c.head_dim });
+    }
+    const inputs = (c.engram_ngram - 1) * c.engram_heads * c.engram_head_dim;
+    for (c.engram_layers.slice()) |i| {
+        _ = try sh.require(try std.fmt.bufPrint(&buf, "layers.{d}.engram.wkv.weight", .{i}), .f16, &.{ (c.hc + 1) * c.hidden, inputs });
+        for ([_]u8{ 'q', 'k' }) |part| {
+            _ = try sh.require(try std.fmt.bufPrint(&buf, "layers.{d}.engram.{c}_weight", .{ i, part }), .bf16, &.{ c.hc, c.hidden });
+        }
+    }
+    // Text routing still needs every MTP bias, not the image-only bias_vl absent from this pack.
+    for (0..c.draft_layers) |j| {
+        _ = try sh.require(try std.fmt.bufPrint(&buf, "mtp.{d}.ffn.gate.bias", .{j}), .f16, &.{c.draft_experts});
+    }
+    const last = c.draft_layers - 1;
+    for (c.markovNames(), [_]st.DType{ .bf16, .f16 }) |name, dtype| {
+        _ = try sh.require(try std.fmt.bufPrint(&buf, "mtp.{d}.markov_head.{s}.weight", .{ last, name }), dtype, &.{ c.vocab, c.markov_rank });
+    }
+    _ = try sh.require(try std.fmt.bufPrint(&buf, "mtp.{d}.confidence_head.proj.weight", .{last}), .f16, &.{ 1, c.hidden + c.markov_rank });
+}
 
 /// The blocks whose wo_b and shared expert's w2 the shards hold dense (`.weight` in place of `.trellis`; plan.Dense),
 /// the target layers' and, with `dspark`, the DSpark stages'.
 pub fn denseOf(sh: *const Shards, c: Config, dspark: bool) !plan.Dense {
+    if (c.pack == .flash_1214) {
+        try validate1214(sh, c);
+        return .{};
+    }
     var dn: plan.Dense = .{};
     const blocks = c.layers + if (dspark and c.dspark_block > 0) c.draft_layers else 0;
     if (blocks > 64) return error.TooManyBlocks;
@@ -152,19 +240,37 @@ pub fn describe(sh: *const Shards, key: []const u8) !Slice {
     var buf: [256]u8 = undefined;
     const s = try source(sh, k, &buf);
     var out: Slice = .{ .dtype = try dtypeOf(s.t.dtype), .rank = s.t.rank, .shape = s.t.shape, .bytes = 0 };
-    if (k.dtype) |d| out.dtype = d;
+    if (k.dtype) |d| {
+        if (d != out.dtype and !(d == .f32 and (out.dtype == .f16 or out.dtype == .bf16))) return error.UnsupportedConversion;
+        out.dtype = d;
+    }
     if (k.exl3) {
         if (std.mem.eql(u8, k.part, "dense")) {
             // [N, K]: output columns are the weight's rows, input rows its columns
             if (s.t.rank != 2) return error.UnexpectedTensor;
+            if (k.cols) |c| if (c[1] > s.t.dim(0)) return error.BadSlice;
+            if (k.rows) |r| if (r[1] > s.t.dim(1)) return error.BadSlice;
             if (k.cols) |c| out.shape[0] = c[1] - c[0];
             if (k.rows) |r| out.shape[1] = r[1] - r[0];
         } else if (std.mem.eql(u8, k.part, "tr")) {
+            if (s.t.rank != 3) return error.UnexpectedTensor;
+            if (k.rows) |r| if (r[1] / 16 > s.t.dim(0)) return error.BadSlice;
+            if (k.cols) |c| if (c[1] / 16 > s.t.dim(1)) return error.BadSlice;
             if (k.rows) |r| out.shape[0] = (r[1] - r[0]) / 16;
             if (k.cols) |c| out.shape[1] = (c[1] - c[0]) / 16;
         } else if (std.mem.eql(u8, k.part, "suh")) {
-            if (k.rows) |r| out.shape[0] = r[1] - r[0];
-        } else if (k.cols) |c| out.shape[0] = c[1] - c[0];
+            if (s.t.rank != 1) return error.UnexpectedTensor;
+            if (k.rows) |r| {
+                if (r[1] > s.t.dim(0)) return error.BadSlice;
+                out.shape[0] = r[1] - r[0];
+            }
+        } else {
+            if (s.t.rank != 1) return error.UnexpectedTensor;
+            if (k.cols) |c| {
+                if (c[1] > s.t.dim(0)) return error.BadSlice;
+                out.shape[0] = c[1] - c[0];
+            }
+        }
     }
     var n: usize = out.dtype.size();
     for (out.shape[0..out.rank]) |d| n *= d;
@@ -205,6 +311,7 @@ pub fn readFrom(sh: *const Shards, key: []const u8, bytes: ?[]const u8, out: []u
         const from = try dtypeOf(t.dtype);
         if (k.dtype == null or k.dtype.? == from) return @memcpy(out, t.bytes);
         if (from == .f16 and k.dtype.? == .f32) return widenHalf(t.bytes, out);
+        if (from == .bf16 and k.dtype.? == .f32) return widenBfloat(t.bytes, out);
         return error.UnsupportedConversion;
     }
     const es = (try dtypeOf(t.dtype)).size();
@@ -214,7 +321,7 @@ pub fn readFrom(sh: *const Shards, key: []const u8, bytes: ?[]const u8, out: []u
         const n0 = if (k.cols) |c| c[0] else 0;
         const k0 = if (k.rows) |r| r[0] else 0;
         const w = want.shape[1] * es;
-        if (n0 + want.shape[0] > t.dim(0) or k0 * es + w > kk * es) return error.BadSlice;
+        if (w == kk * es) return @memcpy(out, t.bytes[n0 * w ..][0..out.len]);
         for (0..want.shape[0]) |i| @memcpy(out[i * w ..][0..w], t.bytes[((n0 + i) * kk + k0) * es ..][0..w]);
         return;
     }
@@ -244,6 +351,20 @@ fn widenHalf(src: []const u8, out: []u8) void {
         const h: f16 = @bitCast(std.mem.readInt(u16, src[2 * i ..][0..2], .little));
         std.mem.writeInt(u32, out[4 * i ..][0..4], @bitCast(@as(f32, h)), .little);
     }
+}
+
+/// Engram Q/K: BF16 is the high 16 bits of F32. Do not round through FP16 before the F32 product.
+fn widenBfloat(src: []const u8, out: []u8) void {
+    for (0..src.len / 2) |i| {
+        const bits: u32 = std.mem.readInt(u16, src[2 * i ..][0..2], .little);
+        std.mem.writeInt(u32, out[4 * i ..][0..4], bits << 16, .little);
+    }
+}
+
+test "compressor APE accepts only zero, including signed zero" {
+    try checkApe(&.{ 0, 0, 0, 0, 0, 0, 0, 128 });
+    try std.testing.expectError(error.NonzeroCompressorApe, checkApe(&.{ 0, 0, 0, 0, 1, 0, 0, 0 }));
+    try std.testing.expectError(error.NonzeroCompressorApe, checkApe(&.{ 0, 0, 192, 127 }));
 }
 
 test "loader keys parse as Python prints them" {
@@ -354,4 +475,33 @@ test "a dense weight's slices: input rows are its columns, output columns its ro
     var whole: [64]u8 = undefined;
     try read(&sh, "w|None|None|dense", &whole);
     try std.testing.expectEqualSlices(u8, &body, &whole);
+    // Engram uses exact BF16 widening even for values outside the FP16 range.
+    var wide: [128]u8 = undefined;
+    try read(&sh, "w.weight|torch.float32", &wide);
+    for (0..32) |i| try std.testing.expectEqual(@as(u32, @intCast(i)) << 16, std.mem.readInt(u32, wide[i * 4 ..][0..4], .little));
+}
+
+test "FP16 Engram cache conversion preserves both TP2 halves of every output row bit for bit" {
+    const a = std.testing.allocator;
+    const io = std.testing.io;
+    var tmp = std.testing.tmpDir(.{ .iterate = true });
+    defer tmp.cleanup();
+    const json = "{\"w.weight\":{\"dtype\":\"F16\",\"shape\":[2,4],\"data_offsets\":[0,16]}}";
+    const values = [16]u8{ 0x01, 0x00, 0xff, 0x7b, 0, 0x80, 0x01, 0xbc, 0x12, 0x34, 0x56, 0x78, 0, 0x3c, 0xff, 0xfb };
+    var file: [8 + json.len + values.len]u8 = undefined;
+    std.mem.writeInt(u64, file[0..8], json.len, .little);
+    @memcpy(file[8..][0..json.len], json);
+    @memcpy(file[8 + json.len ..], &values);
+    try tmp.dir.writeFile(io, .{ .sub_path = "model.safetensors", .data = &file });
+    const dir = try std.fs.path.join(a, &.{ ".zig-cache", "tmp", &tmp.sub_path });
+    defer a.free(dir);
+    var sh = try Shards.open(a, io, dir);
+    defer sh.close(io);
+    for ([_][]const u8{ "w|None|(0, 2)|dense", "w|None|(2, 4)|dense" }, 0..) |key, rank| {
+        const layout = try describe(&sh, key);
+        try std.testing.expect(layout.dtype == .f16 and layout.bytes == 8);
+        var out: [8]u8 = undefined;
+        try readFrom(&sh, key, &values, &out);
+        for (0..2) |row| try std.testing.expectEqualSlices(u8, values[row * 8 + rank * 4 ..][0..4], out[row * 4 ..][0..4]);
+    }
 }

@@ -238,8 +238,15 @@ pub const Rule = struct {
         return best.ms;
     }
 
+    // A confidence-scored solo window reuses one stream's experts; the
+    // same physical width spread over several streams costs more.
+    pub fn prices(r: *const Rule, streams: usize) *const Table {
+        if (streams == 1 and r.node_probabilities and !r.family_costs.empty()) return r.family_costs;
+        return r.shared_costs;
+    }
+
     pub fn observeOverhead(r: *Rule, streams: u32, rows: u64, ms: f64) !void {
-        const forward = r.shared_costs.get(@intCast(rows)) orelse return;
+        const forward = r.prices(streams).get(@intCast(rows)) orelse return;
         const extra = if (ms - forward > 0.0) ms - forward else 0.0;
         for (r.overhead.items) |*o| {
             if (o.streams == streams) {
@@ -254,6 +261,22 @@ pub const Rule = struct {
 fn distance(a: u32, b: usize) usize {
     const x: usize = a;
     return if (x > b) x - b else b - x;
+}
+
+test "solo and shared verification price the same width independently" {
+    const gpa = std.testing.allocator;
+    var solo: Table = .{};
+    defer solo.deinit(gpa);
+    var shared: Table = .{};
+    defer shared.deinit(gpa);
+    try solo.put(gpa, 4, 41);
+    try shared.put(gpa, 4, 51);
+    var rule: Rule = .{ .gpa = gpa, .prior = &.{}, .most_drafts = 3, .family_costs = &solo, .shared_costs = &shared, .mtp_step_ms = 0, .plain_guard = false, .node_probabilities = true, .batch_rows = 8 };
+    defer rule.deinit();
+    try rule.observeOverhead(1, 4, 46);
+    try rule.observeOverhead(2, 4, 58);
+    try std.testing.expectEqual(@as(f64, 5), rule.overheadMs(1));
+    try std.testing.expectEqual(@as(f64, 7), rule.overheadMs(2));
 }
 
 test "depth picks the most tokens a ms and probes deeper" {

@@ -17,18 +17,23 @@ pub const isTitle = messages_mod.isTitleRequest;
 
 /// ``render_prompt_ids``: messages normalized for this template, rendered, and a dangling ``<think>`` closed.
 pub fn renderIds(srv: *Server, cx: *Cx, messages: Value, tools: []const Value, thinking: bool, effort: ?[]const u8, generation: bool) errors.Refused![]const u32 {
+    return renderText(srv, cx, messages, tools, thinking, effort, generation, true);
+}
+
+pub fn renderText(srv: *Server, cx: *Cx, messages: Value, tools: []const Value, thinking: bool, effort: ?[]const u8, generation: bool, drop_thinking: bool) errors.Refused![]const u32 {
     const normalized = try messages_mod.normalize(cx, messages, srv.late_system, srv.needs_user_after_tool, srv.dialect);
-    return renderNormalizedIds(srv, cx, normalized, tools, thinking, effort, generation);
+    return renderNormalizedIds(srv, cx, normalized, tools, thinking, effort, generation, drop_thinking);
 }
 
 /// Render normalized messages without rejecting authenticated image placeholders a second time.
-fn renderNormalizedIds(srv: *Server, cx: *Cx, messages: Value, tools: []const Value, thinking: bool, effort: ?[]const u8, generation: bool) errors.Refused![]const u32 {
+fn renderNormalizedIds(srv: *Server, cx: *Cx, messages: Value, tools: []const Value, thinking: bool, effort: ?[]const u8, generation: bool, drop_thinking: bool) errors.Refused![]const u32 {
     const normalized = try messages_mod.toolArguments(cx, messages, srv.dialect);
     var problem: []const u8 = "";
     const options: model_text.RenderOptions = .{
         .tools = if (tools.len > 0) Value{ .array = @constCast(tools) } else null,
         .add_generation_prompt = generation,
         .enable_thinking = thinking,
+        .drop_thinking = drop_thinking,
         .reasoning_effort = if (thinking) effort else null,
         .reasoning_effort_value = if (thinking) srv.effortValue(effort) else null,
     };
@@ -61,14 +66,16 @@ pub fn prepare(srv: *Server, cx: *Cx, input: chat.Input, thinking: bool, effort:
     if (input.images.len > 0) {
         const vision = srv.info.vision orelse return cx.refuse("image input: this engine has no vision hook");
         const tagged = try imageIdentities(cx, input.messages, vision.placeholder, input.images.len);
-        const raw = try renderNormalizedIds(srv, cx, tagged, input.tools, thinking, effort, true);
-        const raw_history = try renderNormalizedIds(srv, cx, tagged, input.tools, thinking, effort, false);
+        const raw = try renderNormalizedIds(srv, cx, tagged, input.tools, thinking, effort, true, true);
+        const raw_history = try renderNormalizedIds(srv, cx, tagged, input.tools, thinking, effort, false, true);
         var r = try spans(srv, cx, raw, input.images);
         r.history_len = expandedAt(raw, historyLen(raw, raw_history), vision.token, r.images);
         return r;
     }
-    const prompt = try renderIds(srv, cx, input.messages, input.tools, thinking, effort, true);
-    const history = try renderIds(srv, cx, input.messages, input.tools, thinking, effort, false);
+    const drop = (input.fields.get("drop_thinking") orelse Value{ .bool = true }).truthy();
+    const normalized = try messages_mod.normalize(cx, input.messages, srv.late_system, srv.needs_user_after_tool, srv.dialect);
+    const prompt = try renderNormalizedIds(srv, cx, normalized, input.tools, thinking, effort, true, drop);
+    const history = try renderNormalizedIds(srv, cx, normalized, input.tools, thinking, effort, false, drop);
     return .{ .ids = prompt, .history_len = historyLen(prompt, history) };
 }
 
@@ -115,7 +122,7 @@ test "an image prompt's history length moves past the spans before it" {
 pub fn renderImages(srv: *Server, cx: *Cx, messages: Value, tools: []const Value, thinking: bool, effort: ?[]const u8, generation: bool, images: []const []const u8) errors.Refused!Rendered {
     const vision = srv.info.vision orelse return cx.refuse("image input: this engine has no vision hook");
     const tagged = try imageIdentities(cx, messages, vision.placeholder, images.len);
-    const ids = try renderNormalizedIds(srv, cx, tagged, tools, thinking, effort, generation);
+    const ids = try renderNormalizedIds(srv, cx, tagged, tools, thinking, effort, generation, true);
     return spans(srv, cx, ids, images);
 }
 

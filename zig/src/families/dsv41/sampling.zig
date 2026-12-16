@@ -75,10 +75,29 @@ fn before(va: f32, ia: i64, vb: f32, ib: i64) bool {
 /// orders it.
 pub fn topCandidates(row: []const f32, count: usize, values: []f32, ids: []i64) usize {
     const k = @min(count, row.len);
+    if (k == 0) return 0;
     var n: usize = 0;
-    for (row, 0..) |v, i| {
+    var i: usize = 0;
+    while (i < row.len) : (i += 1) {
+        // IDs increase, so a later tie cannot displace the current cutoff.
+        // Skip blocks until the first strict improvement, then recheck the
+        // updated cutoff after insertion. Never round or reorder logits.
+        if (n == k) {
+            const cutoff = values[k - 1];
+            const threshold: @Vector(16, f32) = @splat(cutoff);
+            while (row.len - i >= 16) : (i += 16) {
+                const block: @Vector(16, f32) = row[i..][0..16].*;
+                const mask: u16 = @bitCast(block > threshold);
+                if (mask != 0) {
+                    i += @ctz(mask);
+                    break;
+                }
+            }
+            if (i == row.len) break;
+            if (!(row[i] > cutoff)) continue;
+        }
+        const v = row[i];
         const id: i64 = @intCast(i);
-        if (n == k and !before(v, id, values[k - 1], ids[k - 1])) continue;
         // insert in order, dropping the last when full
         var j: usize = if (n < k) n else k - 1;
         while (j > 0 and before(v, id, values[j - 1], ids[j - 1])) : (j -= 1) {
@@ -178,4 +197,16 @@ test "top candidates by value, then id" {
     try std.testing.expectEqual(@as(usize, 4), topCandidates(&row, 4, &v, &ids));
     try std.testing.expectEqualSlices(i64, &.{ 1, 3, 5, 2 }, &ids);
     try std.testing.expectEqualSlices(f32, &.{ 5, 5, 5, 3 }, &v);
+}
+
+test "top candidates preserve earlier ties across full blocks and a partial tail" {
+    var row: [69]f32 = @splat(1);
+    row[18] = 4;
+    row[34] = 4;
+    row[68] = 5;
+    var v: [4]f32 = undefined;
+    var ids: [4]i64 = undefined;
+    try std.testing.expectEqual(@as(usize, 4), topCandidates(&row, 4, &v, &ids));
+    try std.testing.expectEqualSlices(i64, &.{ 68, 18, 34, 0 }, &ids);
+    try std.testing.expectEqualSlices(f32, &.{ 5, 4, 4, 1 }, &v);
 }

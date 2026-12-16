@@ -102,7 +102,10 @@ pub const Coll = struct {
     /// Optional TP2 registered outputs: attention and MoE per half, two ranks per output.
     mapped_rows: u64 = 0,
     pub const rank_bytes = 1024 * 5120 * @sizeOf(f32);
-    pub const mapped_bytes = 2 * 2 * 2 * rank_bytes;
+    pub const prompt_bytes = 2 * 2 * 2 * rank_bytes;
+    // Keep decode independent of the two prefill halves during cut-ins.
+    pub const round_rank_bytes = 16 * 5120 * @sizeOf(f32);
+    pub const mapped_bytes = prompt_bytes + 2 * 2 * round_rank_bytes;
 
     pub const VTable = struct {
         /// recv[r * bytes .. (r + 1) * bytes] = rank r's send, for every rank in rank order. Stream-ordered: reads `send`

@@ -14,6 +14,7 @@
 //!                                               they need, the pool's caches by the context)
 //!   TF_DS_ROUND_MS                              the lane core's round costs by rows (ms, comma separated; the
 //!                                               served ROUND_MS unless set: a four-node lane's rounds cost less)
+//!   TF_DS_SOLO_MS                               optional six solo DSpark window costs; shared batches keep ROUND_MS
 //!   TF_DS_DRAFT_MS                              the same profile's drafter pass cost (ms; GB10's 3.5 unless set)
 //!   TF_DS_ROUND_ROWS, TF_DS_STREAMS             a round's rows at most (16; the four-node lane's 48) and the pool's
 //!                                               streams (4; its 16): --parallel at most the streams
@@ -181,6 +182,9 @@ pub fn open(gpa: std.mem.Allocator, io: std.Io, ctx: *const gpu.Context, dir: []
     // the scheduler's cost profile, measured on this backend (the model keeps its own copy)
     const round_costs = if (getenv("TF_DS_ROUND_MS")) |v| lanes_mod.parseMs(gpa, v) catch return error.BadRoundMs else null;
     defer if (round_costs) |v| gpa.free(v);
+    const solo = if (getenv("TF_DS_SOLO_MS")) |v| lanes_mod.parseMs(gpa, v) catch return error.BadSoloMs else null;
+    defer if (solo) |v| gpa.free(v);
+    if (solo) |v| if (v.len != lanes_mod.window_rows) return error.BadSoloMs;
     const draft_cost = if (getenv("TF_DS_DRAFT_MS")) |v| draft_mod.scheduler_costs.parseDraft(v) catch return error.BadDraftMs else draft_mod.draft_ms;
     const mods = try modalities(o);
     const image_rows = try model.imageRowsFrom(nonEmpty(getenv("TF_DS_IMAGE_TOKENS")), gpu.backend == .hip);
@@ -221,6 +225,9 @@ pub fn open(gpa: std.mem.Allocator, io: std.Io, ctx: *const gpu.Context, dir: []
     });
     errdefer st.m.close();
     st.lanes = lanes_mod.Lanes.init(gpa, st.m);
+    if (solo) |v| {
+        for (v, 0..) |ms, i| st.lanes.wc[i].ms = ms;
+    }
     // sf-disk: this rank's tier, reconciled with rank 1's before the server takes a request (off: nothing changes)
     try st.lanes.attachDisk();
     if (getenv("TF_DS_FIX_K")) |t| st.lanes.fix_k = std.fmt.parseInt(usize, t, 10) catch return error.BadFixK;
@@ -334,6 +341,7 @@ pub fn explain(_: ?*anyopaque, err: anyerror) ?[]const u8 {
         error.BadImageRowsCache => "TF_DS_IMAGE_ROWS_CACHE_MIB: the encoded pictures' rows kept on rank 0, in MiB (empty or 0: none)",
         error.BadImageRowsBudget => "TF_DS_IMAGE_ROWS_BUDGET_MIB: the rows rank 0's encoder jobs may hold together, in MiB (empty or 0: no budget)",
         error.BadRoundMs => "TF_DS_ROUND_MS: a round's cost in ms by its rows from 1, comma separated, each finite and above 0 (at most 48)",
+        error.BadSoloMs => "TF_DS_SOLO_MS: expected six positive finite window costs (ms), comma separated",
         error.BadDraftMs => "TF_DS_DRAFT_MS: a drafter pass's cost in ms, finite and not negative",
         error.BadStreams => "TF_DS_STREAMS: the pool's streams, 1 .. 16",
         error.BadPool => "TF_DS_POOL: the streams' shared pool in positions, at least --context (unset: --context)",

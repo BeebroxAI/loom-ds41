@@ -52,6 +52,21 @@ pub fn bucketFor(n: usize, cap: usize) usize {
     return @min(b, @max(cap, bucket_min));
 }
 
+// A distinct capture is needed: the next token past top-k must score keys
+// again. Keep storing index keys even when no query needs to rank them yet.
+const prefix_bucket = 512;
+fn decodeBucket(rows: usize, deepest: usize, cap: usize, topk: usize, pool: usize) usize {
+    if (rows == 1 and topk == prefix_bucket and pool >= topk and deepest <= topk) return prefix_bucket;
+    return bucketFor(deepest, cap);
+}
+
+fn indexWidth(bucket: usize, ratio: usize) usize {
+    if (ratio == 0) return 0;
+    // Both ratios used 512 picks in the original 1024 bucket. Keep the
+    // split reduction identical: iotaVis pads the shorter prefix with -1.
+    return if (bucket == prefix_bucket) prefix_bucket else bucket / ratio;
+}
+
 /// The points a round exchanges or ends with, in the order the served build's recorder sees them (a checker's hook).
 /// (route_in: the gate's chunk sums the routing read, fp32 [R, kc, E] (kc = tri_norm.gateParts; 0: logits [R, E]);
 /// route_pick / route_wts: its picks (int32) and weights (fp32), [R, slots] with the shared expert last)
@@ -189,6 +204,7 @@ pub const Round = struct {
     u: u64, // bf16 [R, groups * o_lora]
     pa: u64, // fp32 [R, D]
     ga: u64, // fp32 [world, R, D]
+    local_ga: u64,
     // MoE
     gl: u64, // fp32 [R, D / 256, experts]: the gate's chunk sums
     pick: u64, // int32 [R, slots]
@@ -203,6 +219,7 @@ pub const Round = struct {
     sh_y: u64 = 0, // an edited shared down's rows before their edit (fp32 [R, D]; zero when no block is edited)
     pm: u64, // fp32 [R, D]
     gm: u64, // fp32 [world, R, D]
+    local_gm: u64,
     // Engram
     e_in: u64, // bf16 [R, cols * engram_head_dim]: the rows read for this rank's hash columns
     ek: u64, // fp32 [R, engram_wkv.n]
@@ -334,11 +351,13 @@ pub const Round = struct {
         rd.u = try a.take(R * l0.groups * l0.wo_a[0].n * 2);
         rd.pa = try a.take(R * d * 4);
         rd.ga = try a.take(e.world * R * d * 4);
+        rd.local_ga = rd.ga;
         rd.gl = try a.take(R * (d / 256) * c.experts * 4);
         rd.pick = try a.take(R * e.slots() * 4);
         rd.mw = try a.take(R * e.slots() * 4);
         rd.pm = try a.take(R * d * 4);
         rd.gm = try a.take(e.world * R * d * 4);
+        rd.local_gm = rd.gm;
         rd.pick_r = 0;
         rd.mw_r = 0;
         rd.sh_g = 0;
@@ -480,7 +499,8 @@ pub const Round = struct {
         rd.pf_out = false;
     }
 
-    pub const max_clocks = 512;
+    // Phase marks plus graph boundaries exceed 512 before layer 40.
+    pub const max_clocks = 1024;
     pub const clock_start = 250; // the forward's start
     pub const clock_wait = 251; // before a stretch: the GPU waiting on the host since the last clock
     pub const clock_tail = 252; // after a stretch: its work past its last phase
@@ -626,7 +646,7 @@ fn attention(e: *const Engine, rd: *Round, ch: *const Chunk, cs: *const Caches, 
     try rd.mark(e, .a_in);
     // the indexer's top-k takes every entry it scans (short contexts): its selection needs no scores
     const has_idx = ratio != 0 and lay.idx_wq_b != null;
-    const nb: usize = if (ratio != 0) rd.bucket / ratio else 0;
+    const nb = indexWidth(rd.bucket, ratio);
     // At the candidate source a full-width selection needs no pool either:
     // all subsequent ratio-one layers also take the entire bucket.
     const idx_all = has_idx and nb <= c.index_topk and (li != c.candidate_source or rd.bucket <= c.index_topk);
@@ -876,9 +896,10 @@ fn moe(e: *const Engine, rd: *Round, ch: *const Chunk, li: usize) !void {
     } else try rd.prefetch(e, &.{linearBytes(e.w.head)}, prefetch_budget);
 }
 
-/// An EXL3 linear's words: their first byte and length (k * n values of k2 / 2 bits); a dense one's bf16 weight.
+/// An EXL3 linear's words or a dense one's BF16 / FP16 weight: first byte and length.
 fn linearBytes(l: weights.Linear) [2]u64 {
     if (l.dense != 0) return .{ l.dense, @as(u64, l.k) * l.n * 2 };
+    if (l.dense_f16 != 0) return .{ l.dense_f16, @as(u64, l.k) * l.n * 2 };
     return .{ l.words, @as(u64, l.k) * l.n * l.k2 / 16 };
 }
 
@@ -1029,6 +1050,18 @@ pub fn forward(e: *const Engine, rd: *Round, ch: *const Chunk, cs: *const Caches
     const R = rows.ids.len;
     if (R == 0 or R > e.round_rows or rows.pos.len != R) return error.BadRound;
     rd.r = R;
+    // The graph key includes R. Keep solo native decode on its inline
+    // gather; wider TP2 rounds can write their rank slice directly.
+    const Coll = @import("coll.zig").Coll;
+    if (gpu.backend == .hip and e.world == 2 and e.comm.mapped_rows != 0 and
+        R > 1 and R * e.c.hidden * @sizeOf(f32) <= Coll.round_rank_bytes)
+    {
+        rd.ga = e.comm.mapped_rows + Coll.prompt_bytes;
+        rd.gm = rd.ga + 2 * Coll.round_rank_bytes;
+    } else {
+        rd.ga = rd.local_ga;
+        rd.gm = rd.local_gm;
+    }
     rd.token_only = gpu.backend == .hip and rows.token_only and e.world == 2 and e.lin.loom != null and
         two2d(e) == null and probe == null and w.head.n >= @import("loom.zig").Kernels.candidate_words;
     // kernels.round_rows(): up to the round's bound its rows take the row-invariant decode kernels
@@ -1037,7 +1070,10 @@ pub fn forward(e: *const Engine, rd: *Round, ch: *const Chunk, cs: *const Caches
     defer tri.decode_rows = bound;
     var deepest: usize = 0;
     for (rows.pos) |p| deepest = @max(deepest, @as(usize, @intCast(p)) + 1);
-    rd.bucket = bucketFor(deepest, context_cap);
+    rd.bucket = if (gpu.backend == .hip)
+        decodeBucket(R, deepest, context_cap, e.c.index_topk, e.c.candidate_blocks * e.c.candidate_block)
+    else
+        bucketFor(deepest, context_cap);
     rd.has_cand = false;
     rd.has_cblk = false;
     rd.kk = 0;
@@ -1303,6 +1339,21 @@ test "context buckets as graph.py makes them" {
     try std.testing.expectEqual(@as(usize, 4096), bucketFor(4096, 1 << 20));
     try std.testing.expectEqual(@as(usize, 8192), bucketFor(4097, 1 << 20));
     try std.testing.expectEqual(@as(usize, 4096), bucketFor(5000, 4096));
+}
+
+test "solo prefix ranks again at key 513 without changing attention width" {
+    const cap = 524288;
+    const early = decodeBucket(1, 512, cap, 512, 16384);
+    const next = decodeBucket(1, 513, cap, 512, 16384);
+    try std.testing.expectEqual(@as(usize, 512), early);
+    try std.testing.expectEqual(@as(usize, 1024), next);
+    for (1..3) |ratio| {
+        try std.testing.expectEqual(@min(indexWidth(next, ratio), 512), indexWidth(early, ratio));
+    }
+    try std.testing.expectEqual(next, decodeBucket(2, 512, cap, 512, 16384));
+    try std.testing.expectEqual(next, decodeBucket(1, 512, cap, 256, 16384));
+    try std.testing.expectEqual(next, decodeBucket(1, 512, cap, 512, 256));
+    try std.testing.expectEqual(@as(usize, cap), decodeBucket(1, cap, cap, 512, 16384));
 }
 
 /// error.NotPortedYet with its site on stderr (a request that reaches a path the port lacks names it in the log).

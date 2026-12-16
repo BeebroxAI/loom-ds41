@@ -9,6 +9,7 @@ pub const RenderOptions = struct {
     add_generation_prompt: bool = true,
     /// Also ``thinking_mode`` ("thinking" or "chat") for templates that read that switch.
     enable_thinking: bool = false,
+    drop_thinking: bool = true,
     reasoning_effort: ?[]const u8 = null,
     /// The family's number for that effort (Info.efforts): the template hears the number instead of the name.
     reasoning_effort_value: ?i64 = null,
@@ -19,6 +20,9 @@ pub const Error = error{ Template, OutOfMemory };
 pub const Text = struct {
     ctx: *anyopaque,
     vtable: *const VTable,
+    /// A protocol that distinguishes rendered controls from literal input must tokenize
+    /// before flattening its chat to text.
+    render_ids: ?*const fn (ctx: *anyopaque, a: Allocator, messages: json.Value, options: RenderOptions, problem: *[]const u8) Error![]u32 = null,
 
     pub const VTable = struct {
         /// Ids of ``text``, special-token text included as its token; ``add_special`` adds what the tokenizer prepends.
@@ -70,6 +74,7 @@ pub const Text = struct {
 
     /// The chat template's ids, as ``apply_chat_template(tokenize=True)`` gives them.
     pub fn renderIds(t: Text, a: Allocator, messages: json.Value, options: RenderOptions, problem: *[]const u8) Error![]u32 {
+        if (t.render_ids) |render_ids| return render_ids(t.ctx, a, messages, options, problem);
         const text = try t.render(a, messages, options, problem);
         return t.encode(a, text, false);
     }

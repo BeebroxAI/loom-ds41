@@ -24,6 +24,7 @@ pub const tri_basic = @import("tri_basic.zig");
 pub const cublas = @import("cublas.zig");
 pub const elf = @import("elf.zig");
 pub const exl3_linear = @import("exl3_linear.zig");
+pub const loom = @import("loom.zig");
 pub const tri_norm = @import("tri_norm.zig");
 pub const tri_index = @import("tri_index.zig");
 pub const tri_attn = @import("tri_attn.zig");

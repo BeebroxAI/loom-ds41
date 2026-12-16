@@ -141,7 +141,7 @@ pub const Engine = struct {
     staging: ?*gpu.Staging = null, // host bytes to the device (upload); required on HIP, where pageable copies are not staged
     dk: ?*const dense.Kernels = null, // dense.hip's GEMV and swiglu (weights with a dense projection need them)
     // engramHalves' rows exchange (engramPeerLoad), by Engram layer: the peer rank's projection of this rank's column
-    // half (colHalf of its linear: its strips' words and svh, and its suh); null: the fp32 projections exchange
+    // half (colHalf's EXL3 strips and scales or FP16 rows); null: the fp32 projections exchange
     engram_peer: [2]?weights.Linear = .{ null, null },
 
     /// A decode-size all-gather of `count` fp32 a rank into `dst`, rank after rank, at `site`: the RDMA ring when the
@@ -584,7 +584,7 @@ pub const Chunk = struct {
             }
             for (ls) |ol| {
                 const l = ol orelse continue;
-                if (l.dense != 0) continue; // (hipBLAS reads it as it is)
+                if (l.dense != 0 or l.dense_f16 != 0) continue; // dense projections use no EXL3 workspace
                 max_xk = @max(max_xk, l.k);
                 max_kn = @max(max_kn, @as(usize, l.k) * l.n);
             }
@@ -670,7 +670,7 @@ fn layerLinears(e: *const Engine, ch: *Chunk, a: *Arena, lay: weights.Layer, max
 /// One linear alone at 128 rows in the chunk's grouped-linear sizes, and its split-K counters (int32 [8 N / 128], zeros,
 /// left zero by each launch).
 fn addLinear(e: *const Engine, ch: *Chunk, a: *Arena, l: weights.Linear, max_gk: *usize, max_gz: *usize) !void {
-    if (l.dense != 0) return; // dense.zig's: no rotated rows, no split-K counters
+    if (l.dense != 0 or l.dense_f16 != 0) return; // no rotated rows, no split-K counters
     max_gk.* = @max(max_gk.*, l.k);
     max_gz.* = @max(max_gz.*, exl3_linear.zFloats(&[_]weights.Linear{l}, 128));
     if (ch.n_counters == ch.counters.len) return error.TooManyLinears;
@@ -729,16 +729,24 @@ pub fn counterOf(ch: *const Chunk, l: weights.Linear) !u64 {
 /// row stride ldxs[i]) into the group's buffer, then a glinear launch for each (bits, warps) set, outputs into outs[i]
 /// (row stride ldos[i], dtype types[i]); programmatic dependent launches, split-K partials dropped from L2 (the served
 /// TF_EXL3_PDL and TF_EXL3_L2_DISCARD).
+/// FP16 projections (including the compressor in a mixed attention group) read xs directly.
 pub fn grouped(e: *const Engine, ch: *const Chunk, m: usize, ls: []const weights.Linear, xs: []const u64, ldxs: []const usize, outs: []const u64, ldos: []const usize, types: []const exl3_linear.DType) !void {
     if (m == 0 or m > 128 or ls.len > 8) return error.NotADecodeWindow;
     var calls: [8]exl3_linear.Call = undefined;
     var off: usize = 0;
+    var n: usize = 0;
     for (ls, 0..) |l, i| {
-        calls[i] = .{ .layer = l, .x = xs[i], .ldx = @intCast(ldxs[i]), .x_dtype = .bf16, .xh = ch.gxh + off * 2, .y = outs[i], .ldy = @intCast(ldos[i]), .y_dtype = types[i], .counters = try counterOf(ch, l) };
+        if (l.dense_f16 != 0) {
+            try dense.projectF16(e.lin, e.s, l, xs[i], ldxs[i], outs[i], ldos[i], m, types[i]);
+            continue;
+        }
+        calls[n] = .{ .layer = l, .x = xs[i], .ldx = @intCast(ldxs[i]), .x_dtype = .bf16, .xh = ch.gxh + off * 2, .y = outs[i], .ldy = @intCast(ldos[i]), .y_dtype = types[i], .counters = try counterOf(ch, l) };
+        n += 1;
         off += m * l.k;
     }
-    try exl3_linear.rotMany(e.lin, e.s, calls[0..ls.len], m, true);
-    try exl3_linear.glinear(e.lin, e.s, calls[0..ls.len], m, ch.gz, true, true);
+    if (n == 0) return;
+    try exl3_linear.rotMany(e.lin, e.s, calls[0..n], m, true);
+    try exl3_linear.glinear(e.lin, e.s, calls[0..n], m, ch.gz, true, true);
 }
 
 /// Exl3Group.rotated on m rows already rotated into each call's xh (a kernel that folds the rotation in wrote them):
@@ -908,11 +916,12 @@ fn mmRows(e: *const Engine, ch: *const Chunk, m: usize, l: weights.Linear, x: u6
         if (out_type != .fp32) return error.UnsupportedDType;
         return dense.gemm(e.blas, l, x, ldx, out, os, m, false);
     }
-    if (m > 128) return exl3_prefill.matmul(e.pf, e.t, ch.ws, l, x, .bf16, ldx, out, out_type, os, m);
     const dt: exl3_linear.DType = switch (out_type) {
         .bf16 => .bf16,
         .fp32 => .f32,
     };
+    if (l.dense_f16 != 0) return dense.projectF16(e.lin, e.s, l, x, ldx, out, os, m, dt);
+    if (m > 128) return exl3_prefill.matmul(e.pf, e.t, ch.ws, l, x, .bf16, ldx, out, out_type, os, m);
     try grouped(e, ch, m, &.{l}, &.{x}, &.{ldx}, &.{out}, &.{os}, &.{dt});
 }
 
@@ -1725,11 +1734,10 @@ fn engramPeer(e: *const Engine, li: usize) ?weights.Linear {
 }
 
 /// engramHalves' rows exchange (model.zig, TF_DS_ENGRAM_ROWS): each rank keeps the peer's projection of its own column
-/// half, gathered once here: the peer's strips of these columns, their svh and the peer's suh (and k, n, k2, plan_n), so
-/// a half's phase 0 moves its n x K bf16 rows instead of n x en / 2 fp32 projections. Both ranks reach the same choice:
-/// a layer whose linears differ in K or K2, has a dense copy or whose rows and projection do not fit phase 0's space
-/// keeps the projections exchange.
-pub fn engramPeerLoad(e: *Engine, a: *Arena) !void {
+/// half, gathered once here (EXL3 strips and scales or dense FP16 rows). Phase 0 then moves n x K bf16
+/// rows instead of n x en / 2 fp32 projections. Incompatible layouts or insufficient phase-0 space
+/// keep the projections exchange on both ranks.
+pub fn engramPeerLoad(e: *Engine, a: *Arena, ch: *const Chunk) !void {
     const r: usize = e.comm.rank;
     const ne = @min(2, e.c.engram_layers.slice().len);
     for (e.c.engram_layers.slice()[0..ne], 0..) |li16, j| {
@@ -1743,8 +1751,9 @@ pub fn engramPeerLoad(e: *Engine, a: *Arena) !void {
         // the headers first: k, n, k2, plan_n, dense, the block's bytes
         const Hdr = extern struct { k: u32, n: u32, k2: u32, plan_n: u32, dense: u32, bytes: u32, pad: [58]u32 = @splat(0) };
         const hb = @sizeOf(Hdr);
-        const bytes = hb + wb + vb + ub;
-        const hdr: Hdr = .{ .k = ew.k, .n = mine.n, .k2 = ew.k2, .plan_n = mine.plan_n, .dense = @intFromBool(ew.dense != 0), .bytes = @intCast(bytes) };
+        const fp16 = ew.dense_f16 != 0;
+        const bytes = if (fp16) @as(usize, mine.n) * ew.k * 2 else hb + wb + vb + ub;
+        const hdr: Hdr = .{ .k = ew.k, .n = mine.n, .k2 = ew.k2, .plan_n = mine.plan_n, .dense = if (fp16) 2 else @intFromBool(ew.dense != 0), .bytes = @intCast(bytes) };
         const hbuf = try a.take(2 * hb);
         try upload(e, hbuf + r * hb, &hdr, hb);
         try e.comm.allGather(.at(.prompt_engram, li), hbuf + r * hb, hbuf, hb / 4, .u32, e.s);
@@ -1752,10 +1761,27 @@ pub fn engramPeerLoad(e: *Engine, a: *Arena) !void {
         var hs: [2]Hdr = undefined;
         try gpu.copyD2H(e.d, std.mem.asBytes(&hs), hbuf);
         const ph = hs[1 - r];
-        if (ph.k != hdr.k or ph.k2 != hdr.k2 or ph.n != hdr.n or ph.bytes != hdr.bytes or ph.dense != 0 or hdr.dense != 0) continue;
+        if (ph.k != hdr.k or ph.k2 != hdr.k2 or ph.n != hdr.n or ph.bytes != hdr.bytes or ph.dense != hdr.dense or hdr.dense == 1) continue;
         // a row's rows (world x K bf16) and peer projection (en / 2 fp32) within phase 0's en fp32, the alignment's 256
         // bytes spare
         if (2 * @as(usize, ew.k) * 2 + @as(usize, ew.n) / 2 * 4 + 256 > @as(usize, ew.n) * 4) continue;
+        if (fp16) {
+            // Borrow the unused prompt gather buffer during startup. Only the peer's
+            // half stays resident; the rank's own 75 MiB half already lives in ew.
+            const dst = try a.take(bytes);
+            const piece = @min(ch.cap * ew.n * 4, coll.Coll.rank_bytes);
+            var off: usize = 0;
+            while (off < bytes) : (off += piece) {
+                const len = @min(bytes - off, piece);
+                try e.comm.allGather(.at(.prompt_engram, li), mine.dense_f16 + off, ch.ekg, len / 4, .u32, e.s);
+                try gpu.copyD2DAsync(e.d, e.s.handle, dst + off, ch.ekg + (1 - r) * len, len);
+            }
+            try e.s.synchronize();
+            var peer = mine;
+            peer.dense_f16 = dst;
+            e.engram_peer[j] = peer;
+            continue;
+        }
         const buf = try a.take(2 * bytes);
         const own = buf + r * bytes;
         try gpu.copyD2DAsync(e.d, e.s.handle, own, hbuf + r * hb, hb);
@@ -1769,17 +1795,31 @@ pub fn engramPeerLoad(e: *Engine, a: *Arena) !void {
     }
 }
 
-/// Column half `half` of a linear (N a multiple of 256): its 128-column strips' words and its svh, with the whole
-/// linear's decode plan (plan_n), so each column is computed exactly as by the whole.
+/// Column half `half` of a linear (N a multiple of 256): contiguous FP16 rows or EXL3 strips and svh,
+/// keeping the whole linear's decode plan so each column is computed exactly as by the whole.
 fn colHalf(l: weights.Linear, half: usize) weights.Linear {
-    const s = exl3_linear.strides(l);
     const hn = l.n / 2;
     var p = l;
-    p.words = l.words + half * (hn / 128) * @as(u64, @intCast(s[1])) * 4;
-    p.svh = l.svh + half * hn * 2;
     p.n = hn;
     p.plan_n = if (l.plan_n != 0) l.plan_n else l.n;
+    if (l.dense_f16 != 0) {
+        p.dense_f16 += half * hn * l.k * 2;
+    } else {
+        const s = exl3_linear.strides(l);
+        p.words = l.words + half * (hn / 128) * @as(u64, @intCast(s[1])) * 4;
+        p.svh = l.svh + half * hn * 2;
+    }
     return p;
+}
+
+test "Engram FP16 column halves partition the local input slice by output row" {
+    const l: weights.Linear = .{ .k = 3072, .n = 25600, .dense_f16 = 0x10000, .k2 = 0, .words = 0, .suh = 0, .svh = 0 };
+    const first = colHalf(l, 0);
+    const second = colHalf(l, 1);
+    try std.testing.expectEqual(l.dense_f16, first.dense_f16);
+    try std.testing.expectEqual(first.dense_f16 + 75 * 1024 * 1024, second.dense_f16);
+    try std.testing.expectEqual(l.n, first.n + second.n);
+    try std.testing.expectEqual(l.dense_f16 + 150 * 1024 * 1024, second.dense_f16 + second.k * second.n * 2);
 }
 
 /// A profile's clock after the stream drains (prompt Engram split).

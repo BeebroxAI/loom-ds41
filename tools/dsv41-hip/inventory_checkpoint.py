@@ -183,7 +183,7 @@ def rank_plan(raw: dict, tensors: dict, rank: int, world: int = 2, dspark=True) 
         out_dtype = dtype or t["dtype"]
         if out_dtype not in RANK_DTYPES:
             raise InputError(f"unsupported rank dtype {out_dtype}: {name}")
-        if out_dtype != t["dtype"] and (t["dtype"], out_dtype) != ("F16", "F32"):
+        if out_dtype != t["dtype"] and (out_dtype != "F32" or t["dtype"] not in ("F16", "BF16")):
             raise InputError(f"pinned loader does not support {t['dtype']} -> {out_dtype}: {name}")
         key = name + "|" + ("torch." + RANK_DTYPES[dtype] if dtype else "None")
         size = math.prod(t["shape"]) * DTYPE_BYTES[out_dtype]
@@ -218,6 +218,18 @@ def rank_plan(raw: dict, tensors: dict, rank: int, world: int = 2, dspark=True) 
             entries.append([key, RANK_DTYPES[dtype], out_shape, offset, size])
             offset += size
 
+    def dense(prefix, n, k, rows=None):
+        nonlocal offset
+        t = tensors.get(prefix + ".weight")
+        if not t or t["dtype"] != "F16" or t["shape"] != [n, k]:
+            raise InputError(f"expected FP16 [{n}, {k}] projection: {prefix}")
+        if rows and not 0 <= rows[0] < rows[1] <= k:
+            raise InputError(f"invalid input slice {rows} for {prefix}")
+        local_k = rows[1] - rows[0] if rows else k
+        size = n * local_k * DTYPE_BYTES["F16"]
+        entries.append([f"{prefix}|None|{rows}|dense", "float16", [n, local_k], offset, size])
+        offset += size
+
     span = lambda per: (rank * per, (rank + 1) * per)
     def block(prefix, layer, expert_count):
         for hc in ("hc_attn", "hc_ffn"):
@@ -235,17 +247,17 @@ def rank_plan(raw: dict, tensors: dict, rank: int, world: int = 2, dspark=True) 
             exl3(f"{prefix}.attn.wo_a.slice.{g}", k=heads // groups * hd, n=olora)
         exl3(prefix + ".attn.wo_b", rows=span(groups // world * olora), n=d)
         if layer in kv:
-            exl3(prefix + ".attn.compressor.wkv", k=d)
+            dense(prefix + ".attn.compressor.wkv", hd, d)
             plain(prefix + ".attn.compressor.norm.weight")
             if layer >= len(ratios):
                 raise InputError("missing compression ratio")
             if ratios[layer] > 1:
-                exl3(prefix + ".attn.compressor.wgate", k=d)
+                dense(prefix + ".attn.compressor.wgate", hd, d)
         if layer in ix:
             exl3(prefix + ".attn.indexer.wq_b", k=qlora)
             plain(prefix + ".attn.indexer.weights_proj.weight", "F32")
             if layer in kv:
-                exl3(prefix + ".attn.indexer.wk", k=hd, n=need("index_head_dim"))
+                dense(prefix + ".attn.indexer.wk", need("index_head_dim"), hd)
                 plain(prefix + ".attn.indexer.k_norm.weight")
         plain(prefix + ".ffn.gate.weight", "F16")
         plain(prefix + ".ffn.gate.bias", "F32")
@@ -258,7 +270,9 @@ def rank_plan(raw: dict, tensors: dict, rank: int, world: int = 2, dspark=True) 
             rows = (need("engram_max_ngram_size") - 1) * need("engram_n_heads")
             if rows % world:
                 raise InputError("Engram hash columns not divisible by world")
-            exl3(prefix + ".engram.wkv", rows=span(rows // world * need("engram_head_dim")))
+            in_dim = rows * need("engram_head_dim")
+            dense(prefix + ".engram.wkv", (need("hc_mult") + 1) * d, in_dim,
+                  rows=span(in_dim // world))
             plain(prefix + ".engram.q_weight", "F32")
             plain(prefix + ".engram.k_weight", "F32")
 
@@ -275,7 +289,7 @@ def rank_plan(raw: dict, tensors: dict, rank: int, world: int = 2, dspark=True) 
         exl3("mtp.0.main_proj", k=len(c.get("dspark_target_layer_ids", [])) * d, n=d)
         plain("mtp.0.main_norm.weight")
         last = f"mtp.{drafts - 1}"
-        for suffix in ("norm.weight", "markov_head.embed.weight", "markov_head.head.weight", "confidence_head.proj.weight"):
+        for suffix in ("norm.weight", "markov_head.markov_w1.weight", "markov_head.markov_w2.weight", "confidence_head.proj.weight"):
             plain(last + "." + suffix)
     encoded = json.dumps(entries).encode()
     return {"rank": rank, "world": world, "dspark": dspark, "entries": entries,
@@ -297,7 +311,7 @@ def inventory(model: Path, lock: dict | None, include_plans=True, world=2, verif
     if lock:
         expected = lock["checkpoint"]
         if counts != expected["expected_k2_counts"] or len(tensors) != expected["expected_tensors"]:
-            raise InputError(f"checkpoint inventory does not match pinned 1017 pack: {len(tensors)} tensors, K2 {counts}")
+            raise InputError(f"checkpoint inventory does not match pinned 1214 pack: {len(tensors)} tensors, K2 {counts}")
     plans = [rank_plan(raw, tensors, r, world) for r in range(world)] if include_plans else []
     authenticated = []
     if verify_content:

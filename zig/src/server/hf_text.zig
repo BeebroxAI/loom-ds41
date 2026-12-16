@@ -4,6 +4,7 @@ const tokenizer = @import("tokenizer");
 const template = @import("template");
 const json = @import("json.zig");
 const model_text = @import("model_text.zig");
+const dsv41 = @import("prompt_dsv41.zig");
 const Value = json.Value;
 const Allocator = std.mem.Allocator;
 
@@ -15,6 +16,7 @@ pub const HfText = struct {
     tool_source: []const u8 = "",
     compiled: ?template.Compiled = null,
     tool_compiled: ?template.Compiled = null,
+    native_dsv41: bool = false,
     specials: std.json.Value = .null,
     eos: []const u32 = &.{},
     prefix: []const u32 = &.{}, // the post-processor's tokens before a text (add_special_tokens)
@@ -40,6 +42,8 @@ pub const HfText = struct {
         t.specials = try specialsOf(a, config);
         t.eos = try t.eosIds(a, model_config, config);
         try t.readPostProcessor(io, a, dir);
+        t.native_dsv41 = dsv41.matches(t.source);
+        if (t.native_dsv41) return t;
         if (t.source.len > 0) {
             var diag: template.Diag = .{};
             t.compiled = template.compile(gpa, t.source, &diag) catch |e| {
@@ -194,7 +198,7 @@ pub const HfText = struct {
     }
 
     pub fn text(t: *HfText) model_text.Text {
-        return .{ .ctx = t, .vtable = &.{
+        return .{ .ctx = t, .render_ids = if (t.native_dsv41) renderNativeIds else null, .vtable = &.{
             .encode = encodeFn,
             .decode = decodeFn,
             .token_id = tokenIdFn,
@@ -250,8 +254,18 @@ pub const HfText = struct {
         return if (t.tool_source.len > 0) std.mem.concat(t.arena.allocator(), u8, &.{ t.source, " ", t.tool_source }) catch t.source else t.source;
     }
 
+    fn renderNativeIds(ctx: *anyopaque, a: Allocator, messages: Value, options: model_text.RenderOptions, problem: *[]const u8) model_text.Error![]u32 {
+        const p = try dsv41.render(a, messages, options, problem);
+        return self(ctx).tok.encodeControlled(a, p.text.items, p.controls.items) catch |e| {
+            if (e == error.OutOfMemory) return error.OutOfMemory;
+            problem.* = "cannot tokenize the DeepSeek-V4.1 prompt with this vocabulary";
+            return error.Template;
+        };
+    }
+
     fn renderFn(ctx: *anyopaque, a: Allocator, messages: Value, options: model_text.RenderOptions, problem: *[]const u8) model_text.Error![]u8 {
         const t = self(ctx);
+        if (t.native_dsv41) return (try dsv41.render(a, messages, options, problem)).text.items;
         const compiled = if (options.tools != null and t.tool_compiled != null) &t.tool_compiled.? else if (t.compiled) |*c| c else {
             problem.* = "this checkpoint has no chat template: send a completion prompt instead";
             return error.Template;

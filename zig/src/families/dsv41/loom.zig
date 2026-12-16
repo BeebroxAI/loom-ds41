@@ -36,10 +36,13 @@ pub const Kernels = struct {
     greedy_local: gpu.Function,
     greedy_merge: gpu.Function,
     kv_pair: gpu.Function,
+    dense_f16_mv: gpu.Function,
+    dense_f16_mm: gpu.Function,
     work: gpu.DeviceBuffer,
 
     pub fn load(kit: *const gpu.Kit) !Kernels {
         const prefix = "loom.";
+        const DenseF16 = @import("hip_load.zig").params.DenseF16;
         return .{
             .head = try kit.function(prefix ++ "mul1_5120_k6_p8", &.{}),
             .engram4 = try kit.function(prefix ++ "mul1_3072_k4_p8", &.{}),
@@ -53,6 +56,8 @@ pub const Kernels = struct {
             .greedy_local = try kit.function(prefix ++ "greedy_local", &.{}),
             .greedy_merge = try kit.function(prefix ++ "greedy_merge", &.{}),
             .kv_pair = try kit.function(prefix ++ "kv_pair", &.{}),
+            .dense_f16_mv = (try gpu.Kernel(prefix ++ "dense_f16_mv", DenseF16).bind(kit, &.{})).f,
+            .dense_f16_mm = (try gpu.Kernel(prefix ++ "dense_f16_mm", DenseF16).bind(kit, &.{})).f,
             .work = try gpu.DeviceBuffer.alloc(kit.d, waves * max_n * @sizeOf(f32)),
         };
     }
@@ -95,7 +100,7 @@ pub const Kernels = struct {
 
     pub fn project(self: *const Kernels, stream: gpu.Stream, c: Call) !bool {
         const l = c.layer;
-        if (c.rope != null or c.rot != null or c.y_dtype != .f32 or l.dense != 0 or l.plan_n != 0) return false;
+        if (c.rope != null or c.rot != null or c.y_dtype != .f32 or l.dense != 0 or l.dense_f16 != 0 or l.plan_n != 0) return false;
         const dot = if (l.k == 5120 and l.n == max_n and l.k2 == 12)
             self.head
         else if (l.k == 3072 and l.n == 25600 and (l.k2 == 8 or l.k2 == 10))

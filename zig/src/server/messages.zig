@@ -76,6 +76,19 @@ fn dsv41ToolResult(cx: *Cx, part: Value) errors.Refused!bool {
 /// anything else is an empty string.
 fn dsv41Message(cx: *Cx, obj: *json.Object, role: []const u8) errors.Refused!*json.Object {
     if (obj.get("reasoning_content")) |r| if (r == .string and hasImageToken(r.string)) return cx.refuse(deepseek_image_refusal);
+    if ((obj.get("reasoning_content") orelse .null) == .null) {
+        if (obj.get("thinking")) |r| if (r == .string) return dsv41Message(cx, try withField(cx, obj, "reasoning_content", r), role);
+    }
+    if (obj.get("content_blocks")) |parts| {
+        const original = obj.get("content") orelse Value.null;
+        if (original == .string and hasImageToken(original.string)) return cx.refuse(deepseek_image_refusal);
+        if (parts != .null and (std.mem.eql(u8, role, "user") or original != .string)) {
+            if (parts != .array) return cx.refuse("content_blocks must be a list of parts");
+            const copy = try withField(cx, obj, "content", parts);
+            _ = copy.orderedRemove("content_blocks");
+            return dsv41Message(cx, copy, role);
+        }
+    }
     const reminder = std.mem.eql(u8, role, "latest_reminder");
     const content = obj.get("content") orelse return withField(cx, obj, "content", .{ .string = if (reminder) "None" else "" });
     switch (content) {
@@ -446,7 +459,7 @@ pub fn toolArguments(cx: *Cx, messages: Value, dialect: Dialect) errors.Refused!
             }
             if (parsed == null or parsed.? != .object) {
                 const wrapped = try json.newObject(cx.a);
-                try wrapped.put(cx.a, "_invalid_arguments", args);
+                try wrapped.put(cx.a, if (dialect == .deepseek_v41) "arguments" else "_invalid_arguments", args);
                 parsed = .{ .object = wrapped };
             }
             const fn_copy = try withField(cx, function.object, "arguments", parsed.?);
@@ -643,7 +656,7 @@ test "U36 double-encoded call arguments decoded twice (corpus: tool call argumen
     // a string that does not decode to an object stays the original value, as the encoder's {"arguments": ...}
     const odd = (try json.parseText(cx.a, "[{\"role\": \"assistant\", \"content\": \"\", \"tool_calls\": [{\"type\": \"function\", \"function\": {\"name\": \"a\", \"arguments\": \"\\\"plain\\\"\"}}]}]")).ok;
     const kept = (try toolArguments(&cx, odd, .deepseek_v41)).array[0].get("tool_calls").?.array[0].get("function").?.get("arguments").?;
-    try std.testing.expectEqualStrings("\"plain\"", kept.get("_invalid_arguments").?.string);
+    try std.testing.expectEqualStrings("\"plain\"", kept.get("arguments").?.string);
 }
 
 test "U38 leading system messages each keep their own block under DeepSeek-V4.1's rules, merged under the generic ones" {

@@ -293,9 +293,13 @@ pub const LaneHost = struct {
         }
         const n = @min(stream_tokens.len, h.live_tokens.items.len);
         @memcpy(stream_tokens[0..n], h.live_tokens.items[0..n]);
+        // prefilled is written under this mutex. Stream internals belong to the driver.
+        var prefilling: u32 = 0;
+        for (h.admitted.items) |job| prefilling += @intFromBool(job.prefilled == null);
         out.* = .{
             .running = @intCast(h.admitted.items.len),
             .waiting = @intCast(h.queued.items.len),
+            .prefilling = prefilling,
             .decode_tokens_per_second = @as(f64, @floatFromInt(tokens)) / 2.0,
             .prefill_tokens_per_second = if (now - h.prefill_at <= window_ns) h.prefill_rate else 0,
             .preemptions = 0,
@@ -905,10 +909,14 @@ test "a lane host serves the core's own tokens, in order, and cancels between ro
         engine: Engine,
         id: Id,
         at: usize,
+        observed: Status = .{},
 
         fn call(ctx: *anyopaque, _: *lanes.Stream, chunk: usize) void {
             const c: *@This() = @ptrCast(@alignCast(ctx));
-            if (chunk == c.at) c.engine.cancel(c.id);
+            if (chunk == c.at) {
+                c.engine.status(&c.observed, &.{});
+                c.engine.cancel(c.id);
+            }
         }
     };
     const chunked_prompt = [_]u32{ 8, 6, 7, 5, 3, 0, 9, 2, 1, 4 };
@@ -922,6 +930,8 @@ test "a lane host serves the core's own tokens, in order, and cancels between ro
     const chunked_request: Request = .{ .prompt = &chunked_prompt, .max_tokens = 1 };
     try e.submit(3, &chunked_request, .{ .ctx = &chunked, .event = Box.event });
     try std.testing.expectEqual(Reason.cancelled, chunked.wait());
+    try std.testing.expectEqual(@as(?u32, 1), prefill_cancel.observed.prefilling);
+    try std.testing.expectEqual(@as(u32, 1), prefill_cancel.observed.running);
     try std.testing.expect(target.prefill_count <= 3);
     try std.testing.expectEqual(@as(usize, 0), target.lanes.count()); // its lane released
 

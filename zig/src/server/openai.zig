@@ -26,6 +26,7 @@ const Allocator = std.mem.Allocator;
 pub const Out = struct {
     ctx: *anyopaque,
     vt: *const VTable,
+    separate_tool_namespace: bool = false,
 
     pub const VTable = struct {
         /// 200 with text/event-stream: the stream's head, with the prepared prompt's token count (0: none).
@@ -58,7 +59,7 @@ const ClientOut = struct {
     a: Allocator,
 
     fn out(c: *ClientOut) Out {
-        return .{ .ctx = c, .vt = &.{ .open = open, .event = event, .reply = reply, .comment = comment } };
+        return .{ .ctx = c, .separate_tool_namespace = true, .vt = &.{ .open = open, .event = event, .reply = reply, .comment = comment } };
     }
 
     fn open(ctx: *anyopaque, _: usize) error{Closed}!void {
@@ -164,7 +165,8 @@ fn plan(srv: *Server, cx: *Cx, is_chat: bool, raw: Value) errors.Refused!Plan {
     for ([_][]const u8{ "temperature", "top_p", "top_k", "min_p", "draft_temperature", "seed", "priority", "draft", "thinking_budget", "ignore_eos", "stop", "parallel_tool_calls", "shared_messages" } ++ grammar.fields) |k| if (body.get(k)) |v| try sampling.put(cx.a, k, v);
     try grammar.refusal(cx, body);
     if (input.tools.len > 0 and try tool_specs.choiceRequiresCall(cx.a, body.get("tool_choice"))) try sampling.put(cx.a, "tool_call_required", .{ .bool = true });
-    const thinking = try fields.thinkingFields(cx, body, srv.effort_levels);
+    const thinking = try fields.thinkingFields(cx, body, srv.effort_levels, srv.dialect == .deepseek_v41);
+    if (!thinking.drop_thinking) try sampling.put(cx.a, "drop_thinking", .{ .bool = false });
     if (thinking.effort) |e| try sampling.put(cx.a, "reasoning_effort", .{ .string = e });
     if (thinking.enable) |on| try sampling.put(cx.a, "enable_thinking", .{ .bool = on });
     input.fields = .{ .object = sampling };
@@ -321,7 +323,9 @@ const Run = struct {
         if (r.v41()) {
             const calls = reply.calls orelse return null;
             reply.finish_reason = "tool_calls";
-            return if (r.plan.policy.single and calls.len > 1) calls[0..1] else calls;
+            const selected = if (r.plan.policy.single and calls.len > 1) calls[0..1] else calls;
+            if (r.out.separate_tool_namespace) try @import("reply_dsv41.zig").separateNamespaces(r.a, selected);
+            return selected;
         }
         const tools = r.plan.input.tools;
         if (tools.len == 0) return null;
@@ -524,7 +528,7 @@ const Run = struct {
         if (r.v41()) {
             // the calls once the reply has ended (the reasoning and content streamed as they came)
             if (r.attachCalls(&reply) catch return) |calls| {
-                r.emit(r.chunk(roleDelta(a) catch return, null) catch return) catch return;
+                if (tools) r.prose() catch return;
                 const deltas = tool_parse.deltas(a, calls) catch return;
                 for (deltas) |d| r.emit(r.chunk(d, null) catch return) catch return;
             }

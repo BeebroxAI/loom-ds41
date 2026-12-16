@@ -81,6 +81,9 @@ const Trie = struct {
 
 const Segment = struct { start: usize, end: usize, id: ?u32 };
 
+/// Byte offsets in a rendered prompt. Only spans emitted by its renderer are added tokens.
+pub const Control = struct { start: usize, end: usize };
+
 pub const Tokenizer = struct {
     /// Owns the loaded tables and backs each call's scratch, so concurrent calls need it thread-safe.
     allocator: Allocator,
@@ -132,15 +135,49 @@ pub const Tokenizer = struct {
         }
         var ids: std.ArrayList(u32) = .empty;
         for (try t.splitAdded(&ctx, &t.raw, valid)) |seg| {
-            if (seg.id) |id| try ids.append(ctx.a, id) else if (seg.end > seg.start) try t.encodeText(&ctx, valid[seg.start..seg.end], seg.start == 0, &ids);
+            if (seg.id) |id| try ids.append(ctx.a, id) else if (seg.end > seg.start) try t.encodeText(&ctx, valid[seg.start..seg.end], seg.start == 0, true, &ids);
         }
         return a.dupe(u32, ids.items);
     }
 
-    fn encodeText(t: *const Tokenizer, ctx: *steps.Context, text: []const u8, first: bool, ids: *std.ArrayList(u32)) Error!void {
+    /// Encode each gap as plain text with both added-token tries disabled. The tokenizer and
+    /// its segment memo are shared across requests; never mutate their matching policy.
+    pub fn encodeControlled(t: *const Tokenizer, a: Allocator, text: []const u8, controls: []const Control) Error![]u32 {
+        var arena = std.heap.ArenaAllocator.init(t.allocator);
+        defer arena.deinit();
+        var word = std.heap.ArenaAllocator.init(t.allocator);
+        defer word.deinit();
+        var ctx = steps.Context{ .a = arena.allocator(), .matcher = .{ .a = arena.allocator() }, .word = &word };
+        var ids: std.ArrayList(u32) = .empty;
+        var cursor: usize = 0;
+        for (controls) |span| {
+            if (span.start > cursor) try t.encodeLiteral(&ctx, text[cursor..span.start], &ids);
+            const marker = text[span.start..span.end];
+            const id = for ([_]*const Trie{ &t.raw, &t.normalized }) |trie| {
+                const match = trie.next(marker, 0) orelse continue;
+                if (match.start == 0 and match.end == marker.len) break t.added[match.token].id;
+            } else return error.UnsupportedAddedToken;
+            try ids.append(ctx.a, id);
+            cursor = span.end;
+        }
+        if (cursor < text.len) try t.encodeLiteral(&ctx, text[cursor..], &ids);
+        return a.dupe(u32, ids.items);
+    }
+
+    fn encodeLiteral(t: *const Tokenizer, ctx: *steps.Context, text: []const u8, ids: *std.ArrayList(u32)) Error!void {
+        // Repair malformed bytes per gap, not over the full prompt: replacing them may move later spans.
+        if (std.unicode.utf8ValidateSlice(text)) return t.encodeText(ctx, text, true, false, ids);
+        var fixed: std.ArrayList(u8) = .empty;
+        try unicode.appendLossy(&fixed, ctx.a, text);
+        try t.encodeText(ctx, fixed.items, true, false, ids);
+    }
+
+    fn encodeText(t: *const Tokenizer, ctx: *steps.Context, text: []const u8, first: bool, match_added: bool, ids: *std.ArrayList(u32)) Error!void {
         var zero: usize = if (first) unicode.decodeAt(text, 0).len else 0;
         const normalized = if (t.normalizer) |*n| try n.apply(ctx, text, &zero) else text;
-        for (try t.splitAdded(ctx, &t.normalized, normalized)) |seg| {
+        const plain = [_]Segment{.{ .start = 0, .end = normalized.len, .id = null }};
+        const segments = if (match_added) try t.splitAdded(ctx, &t.normalized, normalized) else &plain;
+        for (segments) |seg| {
             if (seg.id) |id| {
                 try ids.append(ctx.a, id);
                 continue;

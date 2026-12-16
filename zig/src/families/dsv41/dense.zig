@@ -1,3 +1,4 @@
+//! The 1214 checkpoint's FP16 Engram, compressor and indexer projections take BF16 activations without rotation.
 //! Dense bf16 projections (weights.Linear.dense: a fine-tuned pack's attn.wo_b and shared expert's w2 in
 //! layers 10-36, bf16 [N, K] by the rank's input rows): a decode / verify window's rows through dense.hip's GEMV (each
 //! row's arithmetic independent of the window: the EXL3 decode paths' row invariance), a prompt chunk's through
@@ -7,6 +8,34 @@ const std = @import("std");
 const gpu = @import("gpu");
 const weights = @import("weights.zig");
 const blas = @import("blas.zig");
+const linear = @import("exl3_linear.zig");
+
+/// dense_f16.hip consumes the original FP16 slice directly. Decode and verification
+/// share the same per-row sum order. Keep the rank partials and ratio-two compressor
+/// values in FP32; only the ratio-one compressor and index keys request BF16.
+pub fn projectF16(k: *const linear.Kernels, s: gpu.Stream, l: weights.Linear, x: u64, ldx: usize, y: u64, ldy: usize, rows: usize, dtype: linear.DType) !void {
+    if (comptime gpu.backend != .hip) return error.NotPortedYet;
+    const lk = if (k.loom) |*kernels| kernels else return error.MissingKernel;
+    if (rows == 0) return;
+    if (dtype == .f16) return error.UnsupportedDType;
+    if (l.k % 256 != 0 or l.n % 128 != 0 or ldx < l.k or ldy < l.n) return error.UnsupportedShape;
+    if (l.dense_f16 % 16 != 0 or x % 16 != 0 or ldx % 8 != 0 or y % 16 != 0 or ldy % 4 != 0) return error.Unaligned;
+    var a: gpu.Args = .{};
+    a.add(l.dense_f16);
+    a.add(x);
+    a.add(y);
+    a.add(@as(i32, @intCast(l.k)));
+    a.add(@as(i32, @intCast(l.n)));
+    a.add(@as(i32, @intCast(rows)));
+    a.add(@as(i64, @intCast(ldx)));
+    a.add(@as(i64, @intCast(ldy)));
+    a.add(@as(i32, @intFromBool(dtype == .f32)));
+    if (rows <= 128) {
+        try gpu.launch.launch(lk.dense_f16_mv, .{ .grid = .{ .x = l.n / 8, .y = @intCast((rows + 11) / 12) }, .block = .{ .x = 128 } }, s, &a);
+    } else {
+        try gpu.launch.launch(lk.dense_f16_mm, .{ .grid = .{ .x = l.n / 128, .y = @intCast((rows + 127) / 128) }, .block = .{ .x = 256 } }, s, &a);
+    }
+}
 
 /// dense.hip's kernels (hip_load.zig binds them; absent from a kit without the dense group).
 pub const Kernels = struct { gemv: gpu.Function, swiglu: gpu.Function, edit: ?gpu.Function = null }; // edit: newer kits

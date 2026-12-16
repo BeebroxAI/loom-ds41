@@ -112,7 +112,7 @@ pub const Sink = struct {
     event: *const fn (ctx: *anyopaque, id: Id, event: *const Event) void,
 };
 
-/// A reasoning effort name and the number a family's chat template takes for it (DeepSeek-V4.1's: "medium" -> 62).
+/// A reasoning effort name and the number a family's chat template takes for it.
 pub const Effort = struct { name: []const u8, value: i64 };
 
 /// What the engine serves, fixed once it has loaded.
@@ -199,6 +199,8 @@ pub const Status = struct {
     /// Requests in prefill or decode, and those waiting for a lane.
     running: u32 = 0,
     waiting: u32 = 0,
+    /// Admitted lanes still in their prompt pass. Null on engines without a phase split.
+    prefilling: ?u32 = null,
     decode_tokens_per_second: f64 = 0,
     prefill_tokens_per_second: f64 = 0,
     /// Requests that gave a lane up to a later one; null when the engine does not count them.

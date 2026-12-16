@@ -1,9 +1,9 @@
-//! A DeepSeek-V4.1 reply read as the official encoder reads it (deepseek-ai/DeepSeek-V4.1-Flash-1017 @1bae0e10
+//! A DeepSeek-V4.1 reply read as the official encoder reads it (deepseek-ai/DeepSeek-V4.1-Flash-1214 @1589ebaa
 //! encoding/encoding.py parse_message_from_completion_text and parse_tool_calls), for the DeepSeek-V4.1 dialect
 //! (messages.dialectOf): the integration owner's decision U40, the reply-side twin of U38/U39. The reasoning runs to
 //! </think> (thinking mode), the content to the calls block's "\n\n<｜DSML｜ calls" (only that separator left out, nothing
-//! trimmed), and every invoke of the block is a call whatever the request offered, its name as written (namespace::name
-//! kept) and its arguments the encoder's JSON text (decode_dsml_to_arguments: {"key": value, ...}, a string="true"
+//! trimmed), and every invoke of the block is a call whatever the request offered, its qualified name kept until
+//! OpenAI serialization and its arguments the encoder's JSON text (decode_dsml_to_arguments: a string="true"
 //! value json.dumps'd with ensure_ascii=False, a string="false" one as written). Where the encoder raises (a block it
 //! cannot read, text after it) the reply keeps that text as content and makes no call; a reply still thinking at its
 //! end is all reasoning. Whole and streamed replies come from the same reading: `shown` is what a streamed reply may
@@ -50,7 +50,8 @@ pub fn parse(a: Allocator, text: []const u8, thinking: bool) Allocator.Error!Par
         const r = readUntil(text, 0, &.{ think_end, calls_start });
         reasoning = r.content;
         if (r.stop == null) return .{ .reasoning = reasoning, .content = "", .calls = &.{} }; // still thinking
-        if (r.stop.? == 1) return block(a, text, reasoning, "", r.next, r.next - calls_start.len);
+        // DSML before </think> is invalid, not a request to execute a tool.
+        if (r.stop.? == 1) return .{ .reasoning = text, .content = "", .calls = &.{} };
         at = r.next;
     }
     const c = readUntil(text, at, &.{calls_start});
@@ -80,6 +81,7 @@ fn parseCalls(a: Allocator, text: []const u8, start: usize) (Allocator.Error || 
         const n = readUntil(text, at, &.{ param_start, invoke_end });
         at = n.next;
         const name = toolName(n.content) orelse return error.Format;
+        if (std.mem.indexOf(u8, name, "::")) |sep| if (std.mem.indexOf(u8, name[sep + 2 ..], "::") != null) return error.Format;
         var keys: std.ArrayList([]const u8) = .empty;
         var args: std.ArrayList(u8) = .empty;
         try args.append(a, '{');
@@ -175,6 +177,18 @@ pub fn openai(a: Allocator, calls: []const Call) Allocator.Error!?[]Value {
     return out;
 }
 
+/// encoding.py's tool_calls_to_openai_format. Translated APIs that only carry a
+/// function name continue to receive namespace::name rather than losing the prefix.
+pub fn separateNamespaces(a: Allocator, calls: []const Value) Allocator.Error!void {
+    for (calls) |call| {
+        const function = call.get("function").?.object;
+        const name = function.get("name").?.string;
+        const sep = std.mem.indexOf(u8, name, "::") orelse continue;
+        try call.object.put(a, "namespace", .{ .string = name[0..sep] });
+        try function.put(a, "name", .{ .string = name[sep + 2 ..] });
+    }
+}
+
 // -- the encoder's own renderings (encoding.py render_message of an assistant message after a user one) ------------
 
 const D = "\u{ff5c}DSML\u{ff5c}";
@@ -215,6 +229,16 @@ test "nothing trimmed, every value kind, empty arguments, namespaced names, DSML
     try std.testing.expectEqualStrings("{\"query\": \"say \\\"hi\\\"\\n\u{e9} </" ++ D ++ " invoke>\", \"n\": 1e22, \"tags\": [\"a\", null]}", q.calls[0].arguments);
     try std.testing.expectEqualStrings("ns1::lookup", q.calls[1].name);
     try std.testing.expectEqualStrings("{}", q.calls[1].arguments);
+    const calls = (try openai(a, q.calls)).?;
+    try separateNamespaces(a, calls);
+    try std.testing.expectEqualStrings("ns1", calls[1].strField("namespace").?);
+    try std.testing.expectEqualStrings("lookup", calls[1].get("function").?.strField("name").?);
+    const deltas = try @import("tool_streaming.zig").deltas(a, calls);
+    const second = deltas[2].get("tool_calls").?.array[0];
+    try std.testing.expectEqual(@as(i64, 1), second.get("index").?.int64().?);
+    try std.testing.expectEqualStrings("ns1", second.strField("namespace").?);
+    try std.testing.expectEqualStrings("lookup", second.get("function").?.strField("name").?);
+    try std.testing.expectEqualStrings("{}", deltas[3].get("tool_calls").?.array[0].get("function").?.strField("arguments").?);
 }
 
 test "what the encoder rejects stays text; a reply still thinking is all reasoning" {
@@ -235,6 +259,9 @@ test "what the encoder rejects stays text; a reply still thinking is all reasoni
     const thinking = try parse(a, "still going", true);
     try std.testing.expectEqualStrings("still going", thinking.reasoning);
     try std.testing.expectEqualStrings("", thinking.content);
+    const unclosed = try parse(a, weather, true);
+    try std.testing.expectEqualStrings(weather, unclosed.reasoning);
+    try std.testing.expectEqual(@as(usize, 0), unclosed.calls.len);
 }
 
 test "a streamed reply shows a prefix of the final reading at every cut" {

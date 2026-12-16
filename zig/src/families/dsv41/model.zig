@@ -146,11 +146,11 @@ pub const Options = struct {
 };
 
 fn checkLoomProfile(o: *const Options) error{UnsupportedLoomProfile}!void {
-    if (o.world != 2 or o.streams > 2 or o.disk or o.modalities != .text)
+    if (o.world != 2 or o.streams > 4 or o.disk)
         return error.UnsupportedLoomProfile;
 }
 
-test "Loom TP2 admits two text sessions with or without DSpark, not a third" {
+test "Loom TP2 admits up to four sessions sharing the cache pool" {
     var o: Options = .{
         .model_dir = "", .cache_dir = "", .kit_dir = "",
         .rank = 0, .world = 2, .master = .{ 127, 0, 0, 1 }, .port = 0,
@@ -159,7 +159,18 @@ test "Loom TP2 admits two text sessions with or without DSpark, not a third" {
     try checkLoomProfile(&o);
     o.drafts = false;
     try checkLoomProfile(&o);
-    o.streams = 3;
+    o.modalities = .text_image;
+    try checkLoomProfile(&o);
+    o.drafts = true;
+    try checkLoomProfile(&o);
+    for (3..5) |streams| {
+        o.streams = streams;
+        try checkLoomProfile(&o);
+        o.drafts = false;
+        try checkLoomProfile(&o);
+        o.drafts = true;
+    }
+    o.streams = 5;
     try std.testing.expectError(error.UnsupportedLoomProfile, checkLoomProfile(&o));
 }
 
@@ -372,7 +383,7 @@ pub const Model = struct {
                 .embedded = &@import("loom.zig").images,
                 .engram = c.engram_layers.slice().len > 0,
                 .graphs = o.graphs,
-                .vision = false,
+                .vision = o.rank == 0 and c.vision and o.modalities == .text_image,
             });
             m.aux_which = try tri_aux.Which.fromEnv();
         }
@@ -482,7 +493,7 @@ pub const Model = struct {
             try hip_load.coverage(&m.w, &m.pf, &m.lg, &m.exk);
             m.dk = try hip_load.dense(m.kit);
             m.lg.loom = try @import("loom.zig").Kernels.load(m.kit);
-            std.log.info("dsv41: Loom TP2 split-K head and Engram; single-row HIP attention and grouped experts", .{});
+            std.log.info("dsv41: Loom TP2 split-K head, EXL3 and FP16 projections, HIP attention and grouped experts", .{});
         }
         errdefer m.unloadKernels();
         // the paced L2 prefetch needs its kernel: CUDA's tf_ds_l2_prefetch_kernel, on HIP the kit's exl3.l2_prefetch
@@ -622,7 +633,10 @@ pub const Model = struct {
             m.eh = try prompt.EngramHost.init(a, c, engram.Hasher.init(c.*, map, mult), &m.tables.?, m.epool.?, sp.rank, sp.world, chunk_rows);
             if (@import("builtin").os.tag == .linux and gpu.backend == .hip and !o.engram_aio) {
                 if (std.c.getenv("TF_DS_SCALE_WARM")) |v| {
-                    if (std.mem.eql(u8, std.mem.span(v), "1")) warmFirstScales(&m.eh.?, c);
+                    if (std.mem.eql(u8, std.mem.span(v), "1")) {
+                        warmScales(&m.eh.?, c) catch |err|
+                            std.log.warn("Engram: scale preparation incomplete ({s}); using demand reads", .{@errorName(err)});
+                    }
                 }
             }
             if (o.engram_aio) {
@@ -645,7 +659,7 @@ pub const Model = struct {
         }
 
         // fillSplit's Engram rows exchange: the peer's projection of this rank's columns (both ranks alike)
-        if (m.split_min > 0 and m.split_zip and m.engram_rows and m.eh != null and prompt.engramHalves(&m.eng)) try prompt.engramPeerLoad(&m.eng, &m.arena);
+        if (m.split_min > 0 and m.split_zip and m.engram_rows and m.eh != null and prompt.engramHalves(&m.eng)) try prompt.engramPeerLoad(&m.eng, &m.arena, &m.ch);
         m.host_pos = try a.alloc(i64, chunk_rows);
         m.ids64 = try a.alloc(i64, chunk_rows);
         m.vocab = sp.world * (if (gpu.features.world4) (if (m.two) |t| t.hw[0] + t.hw[1] else m.w.head.n) else m.w.head.n); // 2D: both pairs' parts
@@ -664,28 +678,38 @@ pub const Model = struct {
         return m;
     }
 
-    // Only one transformer layer can hide the first Engram lookup. Its
-    // scale rows form a contiguous range per rank, unlike the hashed reads
-    // at request time. Leave these pages reclaimable and the weights cold.
-    fn warmFirstScales(eh: *const prompt.EngramHost, c: *const Config) void {
-        const linux = std.os.linux;
+    // WILLNEED can return before the first prompt, with most of the second
+    // layer still cold. Complete each contiguous rank slice before serving.
+    // sendfile keeps the pages reclaimable without a second copy in the heap.
+    fn warmScales(eh: *const prompt.EngramHost, c: *const Config) !void {
         if (eh.lo == eh.hi) return;
-        const t = eh.tables.layers.get(c.engram_layers.slice()[0]) orelse return;
-        const first: u64 = @intCast(eh.hasher.offsets[0][eh.lo]);
-        const last: u64 = @intCast(eh.hasher.offsets[0][eh.hi - 1] + eh.hasher.primes[0][eh.hi - 1]);
-        if (last > t.rows) return;
-        var pos = t.base_s + first * t.row_s;
-        const end = t.base_s + last * t.row_s;
-        // Linux limits each WILLNEED call. Demand reads remain authoritative.
-        while (pos < end) {
-            const n = @min(end - pos, 128 * 1024);
-            if (linux.fadvise(t.fd_s, @intCast(pos), @intCast(n), linux.POSIX_FADV.WILLNEED) != 0) {
-                std.log.warn("Engram scale hints unavailable, using demand reads", .{});
-                return;
-            }
-            pos += n;
+        const sink = std.c.open("/dev/null", .{ .ACCMODE = .WRONLY, .CLOEXEC = true });
+        if (sink < 0) return error.OpenFailed;
+        defer _ = std.c.close(sink);
+        for (c.engram_layers.slice(), 0..) |li, j| {
+            const t = eh.tables.layers.get(li) orelse return error.MissingEngramTable;
+            const first: u64 = @intCast(eh.hasher.offsets[j][eh.lo]);
+            const last: u64 = @intCast(eh.hasher.offsets[j][eh.hi - 1] + eh.hasher.primes[j][eh.hi - 1]);
+            if (last > t.rows) return error.BadEngramTable;
+            const bytes = (last - first) * t.row_s;
+            try readScaleRange(sink, t.fd_s, t.base_s + first * t.row_s, bytes);
+            std.log.info("Engram: read {d} bytes of rank-local scales for layer {d}", .{ bytes, li });
         }
-        std.log.info("Engram: requested {d} bytes of rank-local scales", .{(last - first) * t.row_s});
+    }
+
+    fn readScaleRange(sink: std.c.fd_t, fd: std.c.fd_t, start: u64, bytes: u64) !void {
+        const linux = std.os.linux;
+        var off: linux.off_t = @intCast(start);
+        var left = bytes;
+        while (left > 0) {
+            const n = linux.sendfile(sink, fd, &off, @intCast(@min(left, 8 << 20)));
+            switch (linux.errno(n)) {
+                .SUCCESS => if (n == 0) return error.EndOfFile,
+                .INTR => continue,
+                else => return error.ReadFailed,
+            }
+            left -= n;
+        }
     }
 
     pub fn close(m: *Model) void {
@@ -1141,7 +1165,7 @@ pub const Model = struct {
                 if (j + 1 < ne) {
                     if (!eh.ahead_ready[j + 1])
                         ahead = std.Thread.spawn(.{}, prompt.engramReadAhead, .{ eh, c, seq, start, n, j + 1 }) catch null;
-                } else if (m.fill_seq.len > start + n and m.fill_seq.ptr == seq.ptr) {
+                } else if (n == chunk_rows and m.fill_seq.len > start + n and m.fill_seq.ptr == seq.ptr) {
                     // the next chunk's rows while this one's layers run
                     const nn = @min(chunk_rows, m.fill_seq.len - start - n);
                     eh.ahead_start = start + n;
@@ -1201,7 +1225,7 @@ pub const Model = struct {
         if (j + 1 < ne) {
             if (!eh.ahead_ready[j + 1])
                 ahead.* = std.Thread.spawn(.{}, prompt.engramReadAhead, .{ eh, c, seq, start, n, j + 1 }) catch null;
-        } else if (m.fill_seq.len > start + n and m.fill_seq.ptr == seq.ptr) {
+        } else if (n == chunk_rows and m.fill_seq.len > start + n and m.fill_seq.ptr == seq.ptr) {
             const nn = @min(chunk_rows, m.fill_seq.len - start - n);
             eh.ahead_start = start + n;
             eh.ahead_n = nn;
@@ -1750,4 +1774,21 @@ test "TF_DS_HC_INLINE is resolved before any Round: off keeps the stock plan and
     // the namespace's directory name (pd.namespaceOf) differs too
     const pd = @import("core").prompt_disk;
     try std.testing.expect(!std.mem.eql(u8, &pd.namespaceOf(id_off), &pd.namespaceOf(id_on)));
+}
+
+test "rank-local scale preparation stops at the requested boundary and detects truncated input" {
+    if (@import("builtin").os.tag != .linux) return error.SkipZigTest;
+    const io = std.testing.io;
+    var tmp = std.testing.tmpDir(.{});
+    defer tmp.cleanup();
+    try tmp.dir.writeFile(io, .{ .sub_path = "scales", .data = "abc1234xyz" });
+    const src = try tmp.dir.openFile(io, "scales", .{});
+    defer src.close(io);
+    const dst = try tmp.dir.createFile(io, "slice", .{ .read = true });
+    defer dst.close(io);
+    try Model.readScaleRange(dst.handle, src.handle, 3, 4);
+    var buf: [5]u8 = undefined;
+    try std.testing.expectEqual(@as(usize, 4), try dst.readPositionalAll(io, &buf, 0));
+    try std.testing.expectEqualStrings("1234", buf[0..4]);
+    try std.testing.expectError(error.EndOfFile, Model.readScaleRange(dst.handle, src.handle, 7, 4));
 }

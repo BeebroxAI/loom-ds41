@@ -64,6 +64,7 @@ pub const params = struct {
     pub const GroupCount = extern struct { pick: u64, counts: u64, p: i32 };
     // dense.zig (p-par, dense.hip)
     pub const DenseGemv = extern struct { w: u64, x: u64, y: u64, k: i32, n: i32, rows: i32, ldx: i64, ldy: i64, accumulate: i32 };
+    pub const DenseF16 = extern struct { w: u64, x: u64, y: u64, k: i32, n: i32, rows: i32, ldx: i64, ldy: i64, out_f32: i32 };
     pub const DenseSwiglu = extern struct { g: u64, u: u64, ld: i64, h: u64, ldh: i64, rows: i32, width: i32, limit: f32 };
     pub const DenseEdit = extern struct { r: u64, g: u64, alpha: f32, y: u64, ldy: i64, out: u64, ldo: i64, n: i32, accumulate: i32 };
     pub const GroupPlace = extern struct { pick: u64, counts: u64, ids: u64, count: u64, members: u64, p: i32, slots: i32, e: i32, maxm: i32 };
@@ -247,8 +248,19 @@ test "the aux kernels' specs are registry.json's" {
 /// glinear; every expert set (main and drafter) the prompt GEMMs (grouped_mma for gate / up, grouped_rows for down) and
 /// the decode ones (grouped_cp, both epilogues), for its K2 ranges. A missing one refuses the open here, each named
 /// once, instead of failing its first launch mid-request: the kit's `required` lists hold ids, not specializations.
-pub fn coverage(w: *const weights.Weights, pf: *const exl3_prefill.Kernels, lg: *const exl3_linear.Kernels, xk: *const exl3_experts.Kernels) !void {
+pub fn coverage(w: *const weights.Weights, pf: *const exl3_prefill.Kernels, lg: *const exl3_linear.Kernels, xk: *exl3_experts.Kernels) !void {
     if (scan(w, pf, lg, xk, true).missing > 0) return error.MissingKernel;
+    // Joint prefill aliases the two halves' scratch before routing. Opt out
+    // up front if any layer could need grouped fallback at either job size.
+    if (xk.pf) |*p| {
+        for (w.layers) |*lay| {
+            const masks = lay.experts.k2_masks orelse continue;
+            if (!p.covers(masks, 0) or !p.covers(masks, 1)) {
+                p.native = null;
+                break;
+            }
+        }
+    }
 }
 
 fn scan(w: *const weights.Weights, pf: *const exl3_prefill.Kernels, lg: *const exl3_linear.Kernels, xk: *const exl3_experts.Kernels, log: bool) Coverage {
@@ -282,7 +294,7 @@ const Coverage = struct {
     }
 
     fn dense(c: *Coverage, l: weights.Linear, prompt: bool) void {
-        if (l.dense != 0) return; // a dense projection: dense.zig's (model.zig checks its kernels)
+        if (l.dense != 0 or l.dense_f16 != 0) return; // no trellis for a BF16 or FP16 matrix
         const cb = exl3_linear.codebook_mul1;
         if (l.k2 > 16) return c.miss(0xff00 | l.k2, "EXL3 kernel for k2 {d} (above 16)", .{l.k2});
         const wk = exl3_linear.plan(l.k, if (l.plan_n != 0) l.plan_n else l.n).wk;
@@ -373,23 +385,12 @@ pub fn exl3Experts(kit: *const gpu.Kit) !exl3_experts.Kernels {
         .down_combine = try bind(kit, "exl3.experts.down_combine", p.DownCombine),
         .decode_prep = try bind(kit, "exl3.experts.decode_prep", p.DecodePrep),
     };
-    if (kit.find("loom.native_gate4", &.{}) != null) {
-        k.single = .{
-            .{ try bind(kit, "loom.native_gate4", p.GroupedCp), try bind(kit, "loom.native_down4", p.GroupedCp) },
-            .{ try bind(kit, "loom.native_gate6", p.GroupedCp), try bind(kit, "loom.native_down6", p.GroupedCp) },
-        };
-    }
-    if (kit.find("loom.batch_gate4", &.{}) != null) {
-        k.batch = .{
-            .{ try bind(kit, "loom.batch_gate4", p.GroupedCp), try bind(kit, "loom.batch_down4", p.GroupedCp) },
-            .{ try bind(kit, "loom.batch_gate6", p.GroupedCp), try bind(kit, "loom.batch_down6", p.GroupedCp) },
-        };
-    }
-    if (kit.find("loom.wide_gate4", &.{}) != null) {
-        k.wide = .{
-            .{ try bind(kit, "loom.wide_gate4", p.GroupedCp), try bind(kit, "loom.wide_down4", p.GroupedCp) },
-            .{ try bind(kit, "loom.wide_gate6", p.GroupedCp), try bind(kit, "loom.wide_down6", p.GroupedCp) },
-        };
+    inline for (.{ "native", "batch", "wide" }, .{ &k.single, &k.batch, &k.wide }) |prefix, table| {
+        inline for (.{ "4", "5", "6" }, 0..) |suffix, i| {
+            if (try optional(kit, "loom." ++ prefix ++ "_gate" ++ suffix, p.GroupedCp)) |gate| {
+                table[i] = .{ gate, try bind(kit, "loom." ++ prefix ++ "_down" ++ suffix, p.GroupedCp) };
+            }
+        }
     }
     if (try optional(kit, "loom.draft_gate8", p.GroupedCp)) |gate| {
         k.draft = .{ gate, try bind(kit, "loom.draft_down8", p.GroupedCp) };
@@ -430,6 +431,10 @@ fn pfExperts(kit: *const gpu.Kit) !?exl3_experts.Pf {
                 try bind(kit, "loom.native_pf_gate6", p.PfExperts),
             },
         };
+    }
+    inline for (.{ "64", "128" }, 0..) |suffix, nm| {
+        k.gu[nm][5] = try optional(kit, "loom.native_pf_gate5_" ++ suffix, p.PfExperts);
+        k.down[nm][5] = try optional(kit, "loom.native_pf_down5_" ++ suffix, p.PfExperts);
     }
     for (kit.entries, 0..) |*e, i| {
         const gu = std.mem.eql(u8, e.k.id, "exl3.pf_experts.gu");
@@ -648,6 +653,19 @@ test "every launcher packs exactly the parameter list its kernel is bound with" 
     try expectPacked(exl3_experts.prompt(&xk, s, exs, sc, 0x1000, 5120, 0x2000, 0x3000, 0x4000, 64, 10.0), .{
         .{ pfk.count, P },          .{ pfk.place, P },          .{ pfk.rot, P },     .{ pfk.gu[0][4].?, P }, .{ pfk.gu[0][6].?, P },
         .{ pfk.down[0][4].?, P },   .{ pfk.down[0][6].?, P },   .{ pfk.combine, P },
+    });
+    // A partial kit must decline the entire sorted plan before any launch:
+    // the grouped fallback uses different scratch and assignment layouts.
+    exs.k2_gu = .{ 5, 10 };
+    exs.k2_d = .{ 5, 10 };
+    exs.k2_masks = .{ 1 << 5 | 1 << 10, 1 << 5 | 1 << 10 };
+    xk.pf.?.gu[0][5] = fake(&n);
+    xk.pf.?.gu[0][10] = fake(&n);
+    xk.pf.?.down[0][10] = fake(&n);
+    try expectPacked(exl3_experts.prompt(&xk, s, exs, sc, 0x1000, 5120, 0x2000, 0x3000, 0x4000, 64, 10.0), .{
+        .{ xk.group_count, p.GroupCount },         .{ xk.group_place, p.GroupPlace }, .{ xk.work_list, p.WorkList },
+        .{ xk.rot_in, p.ExpertsRotIn },            .{ xk.mma[rg].?, p.GroupedMma },   .{ xk.gateup_epilogue, p.GateupEpilogue },
+        .{ xk.rows[rg].?, p.GroupedRows },         .{ xk.down_combine, p.DownCombine },
     });
     xk.pf = null;
     const dsc: exl3_experts.DecodeScratch = .{ .rows = 16, .slots = 7, .xg = 0x200000, .xu = 0x210000, .xd = 0x220000, .z = 0x230000, .y = 0x240000, .cnt_gu = 0x250000, .cnt_d = 0x260000, .epoch = 0x270000, .ready = 0x280000, .ready_cnt = 0x290000, .ids = 0x2a0000, .count = 0x2b0000, .members = 0x2c0000 };

@@ -1,7 +1,7 @@
 //! tf-dsv41-rank-cache MODEL_DIR OUT_DIR RANK WORLD [--parity] [--no-dspark] [--index-only]: one rank's weight file
 //! (the lane's rank cache, TF_DS_RANK_CACHE) from the checkpoint alone, no GPU and no Python. The entries are
 //! plan.wants' (the Python loader's keys and order for the split: TP over 1 or 2 nodes, the exact 2D split over 4; a
-//! block whose wo_b or shared w2 the checkpoint stores dense takes one bf16 slice for it, checkpoint.denseOf;
+//! dense projection takes one [N, K] slice in its checkpoint dtype, including 1214's FP16 auxiliary projections;
 //! --parity: the balanced experts split, TF_DS_2D_GU=parity), each sliced by the checkpoint reader from its source
 //! tensor read whole (checkpoint.readFrom: the bytes the loader keeps); then the index as weights.py RankCache writes it
 //! (rank_cache.writeRow), its offset (u64 little-endian) and the magic. The file is OUT_DIR/rank{RANK}of{WORLD}-<the
@@ -53,7 +53,7 @@ pub fn main(init: std.process.Init) !u8 {
     const cfg = try dsv41.Config.read(a, io, args[1]);
     var sh = try dsv41.checkpoint.Shards.open(gpa, io, args[1]);
     defer sh.close(io);
-    // the blocks whose wo_b / shared w2 this checkpoint stores dense: their entries are one bf16 slice each
+    // Check the 1214 layout (including all compressor APE values) or discover a legacy pack's BF16 slices.
     const dn = try dsv41.checkpoint.denseOf(&sh, cfg, dspark);
     const want = try dsv41.plan.wants(a, cfg, split, dspark, dn);
 
