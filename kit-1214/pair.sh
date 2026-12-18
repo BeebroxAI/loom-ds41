@@ -20,7 +20,7 @@ prepare() {
     [[ $(hostname -s) == "$host" ]] || { echo "rank $1 requires $host" >&2; exit 1; }
     TF_SERVE_CONF=$root/serve-1214.conf
     source "$root/host/tools/dsv41-hip/serve_lib.sh"
-    local config=0f9eed7742ef36b3316fffbb4c4321019e09bda499e50e5cd8c2b20f3bf210e1
+    local config=db0d20ae7c5c27fca948e3400e5b35bb722e99bae66560f96172f380dcd9d24f
     printf '%s  %s\n' "$config" "$TF_SERVE_CONF" | sha256sum --quiet -c - || die "$host: unexpected serve.conf"
     serve_load "$1"
     [[ $DEPLOY_DIR == "$deploy" && $COLL_KIND == rdma && $MASTER_IP == 10.10.10.104 ]] || die "$host: wrong deployment or transport"
@@ -54,10 +54,19 @@ prepare() {
     [[ -r $rocm/lib/libamdhip64.so.7 ]] || die "$host: missing ROCm runtime"
     serve_env
     SERVE_ENV+=(ROCM_PATH="$rocm" LD_LIBRARY_PATH="$rocm/lib:$rocm/lib/llvm/lib")
+    if [[ $tinyerc1 == 1 ]]; then
+        SERVE_ENV+=(TF_DS_TINYERC1="$root/adapters/tiny-erc1")
+    fi
+    if [[ $loop_max == 1 ]]; then
+        SERVE_ENV+=(TF_DS_LOOP_MAX="$root/adapters/loop-1214")
+    fi
     SERVE_ENV+=(TF_DS_POLICY="$policy")
     SERVE_ENV+=(TF_DS_INDEX_TOPK="$index_topk" TF_DS_SPARSE_INDEX="$sparse_index")
     SERVE_ENV+=(TF_COLL_SLOTS=4)
     SERVE_ENV+=(TF_DS_SCALE_WARM="$scale_warm")
+    SERVE_ENV+=(TF_DS_PROMPT_READS="$prompt_reads")
+    SERVE_ENV+=(TF_DS_PROMPT_QD="${prompt_qd[$RANK]}")
+    if [[ $engram_trace == 1 ]]; then SERVE_ENV+=(TF_DS_ENGRAM_TRACE_RANK="$RANK"); fi
     if [[ $RANK == 1 ]]; then SERVE_ENV+=(TF_DS_WEIGHT_CACHE=buffered); fi
     if [[ $RANK == 0 ]]; then
         SERVE_ENV+=(TF_DS_FILL_SLICE_ROWS="$slice_rows")
@@ -106,7 +115,9 @@ prepare() {
 # connection ends both; the lock descriptors stay held through teardown.
 run_rank() {
     local peer=$1 engine status=0
-    trap 'exit 130' INT TERM HUP
+    # systemd stops the pair with TERM. Keep the EXIT cleanup on every path.
+    trap 'exit 0' TERM
+    trap 'exit 130' INT HUP
     trap 'kill $(jobs -pr) 2>/dev/null || :; wait' EXIT
     taskset -c "$ENGINE_CPUS" env -i "${SERVE_ENV[@]}" "${SERVE_CMD[@]}" </dev/null >&2 &
     engine=$!
@@ -144,7 +155,7 @@ pair() {
     local ssh=(ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=10 -o ServerAliveInterval=10 -o ServerAliveCountMax=3 strix3)
     local clean='env -i HOME="$HOME" USER="$USER" PATH=/usr/local/bin:/usr/bin:/bin bash -seuo pipefail'
     local code status=0
-    code=$(declare -f prepare run_rank rank1; declare -p inline_hc stable_gtt scale_warm slice_rows dspark policy interactive long streams index_topk sparse_index)
+    code=$(declare -f prepare run_rank rank1; declare -p inline_hc stable_gtt scale_warm prompt_reads prompt_qd engram_trace slice_rows dspark policy interactive long streams index_topk sparse_index tinyerc1 loop_max)
     if [[ $1 == --dry-run ]]; then
         "${ssh[@]}" "$clean" <<<"$code"$'\nprepare 1 check' || status=1
         bash -seuo pipefail <<<"$code"$'\nprepare 0 check' || status=1
@@ -169,6 +180,10 @@ if (( $# > 1 )) || [[ $mode != --dry-run && $mode != --serve && $mode != --serve
 fi
 [[ $(hostname -s) == strix4 ]] || { echo 'Run pair.sh on strix4' >&2; exit 1; }
 dspark=${TF_DS_DSPARK-1}
+tinyerc1=${TF_DS_ENABLE_TINYERC1-0}
+[[ $tinyerc1 == 0 || $tinyerc1 == 1 ]] || { echo 'TF_DS_ENABLE_TINYERC1 must be 0 or 1' >&2; exit 2; }
+loop_max=${TF_DS_ENABLE_LOOP_MAX-0}
+[[ $loop_max == 0 || $loop_max == 1 ]] || { echo 'TF_DS_ENABLE_LOOP_MAX must be 0 or 1' >&2; exit 2; }
 if [[ $dspark != 0 && $dspark != 1 ]]; then
     echo 'TF_DS_DSPARK must be 0 or 1' >&2
     exit 2
@@ -212,6 +227,24 @@ if [[ $scale_warm != 0 && $scale_warm != 1 ]]; then
     echo 'TF_DS_SCALE_WARM must be 0 or 1' >&2
     exit 2
 fi
+prompt_reads=${TF_DS_PROMPT_READS-protected}
+case "$prompt_reads" in
+    baseline|unique|protected) ;;
+    *) echo 'TF_DS_PROMPT_READS must be baseline, unique or protected' >&2; exit 2 ;;
+esac
+# Rank 0 (head), rank 1 (worker). Zero preserves the buffered reader pool.
+prompt_qd=("${TF_DS_PROMPT_QD-0}" "${TF_DS_PROMPT_QD_WORKER-${TF_DS_PROMPT_QD-0}}")
+for qd in "${prompt_qd[@]}"; do
+    case "$qd" in
+        0|16|32|64|128) ;;
+        *) echo 'Prompt queue depth must be 0, 16, 32, 64 or 128' >&2; exit 2 ;;
+    esac
+done
+engram_trace=${TF_DS_ENGRAM_TRACE-0}
+if [[ $engram_trace != 0 && $engram_trace != 1 ]]; then
+    echo 'TF_DS_ENGRAM_TRACE must be 0 or 1' >&2
+    exit 2
+fi
 scope=()
 if [[ $mode != --dry-run ]]; then
     scope=(systemd-run --user --scope --quiet --expand-environment=no -p MemoryMax=111G -p MemorySwapMax=0 --)
@@ -219,4 +252,4 @@ fi
 local_scope=("${scope[@]}")
 if [[ $interactive == 1 && -n ${INVOCATION_ID:-} ]]; then local_scope=(); fi
 exec "${local_scope[@]}" env -i HOME="$HOME" USER="$USER" PATH=/usr/local/bin:/usr/bin:/bin \
-    bash -euo pipefail -c "$(declare -f prepare run_rank rank1 pair; declare -p scope inline_hc stable_gtt scale_warm slice_rows dspark policy interactive long streams index_topk sparse_index); pair $mode" pair.sh
+    bash -euo pipefail -c "$(declare -f prepare run_rank rank1 pair; declare -p scope inline_hc stable_gtt scale_warm prompt_reads prompt_qd engram_trace slice_rows dspark policy interactive long streams index_topk sparse_index tinyerc1 loop_max); pair $mode" pair.sh

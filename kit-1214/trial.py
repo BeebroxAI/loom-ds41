@@ -14,12 +14,21 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('port', choices=MODELS)
     parser.add_argument('--native', action='store_true', help='disable DSpark')
+    profile = parser.add_mutually_exclusive_group()
+    profile.add_argument('--efficient', action='store_true', help='use the single-pass TinyERC1 control on 18091')
+    profile.add_argument('--max-depth', action='store_true', help='use the two-pass Loop model on 18091')
     parser.add_argument('--tokens', type=int, default=256)
     args = parser.parse_args()
+    if (args.efficient or args.max_depth) and args.port != '18091':
+        parser.error('--efficient and --max-depth are only available on the comparison service')
     prompt = sys.stdin.read()
     if not prompt.strip() or not 1 <= args.tokens <= 32768:
         parser.error('Supply a task on stdin and a token limit from 1 to 32768')
     model = MODELS[args.port]
+    if args.efficient:
+        model += '-efficient'
+    elif args.max_depth:
+        model += '-max'
     url = f'http://192.168.88.240:{args.port}/v1'
     with urllib.request.urlopen(url + '/models', timeout=5) as response:
         if model not in {row['id'] for row in json.load(response)['data']}:

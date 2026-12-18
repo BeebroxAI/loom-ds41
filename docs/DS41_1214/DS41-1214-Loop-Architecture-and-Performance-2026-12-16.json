@@ -1,0 +1,5363 @@
+{
+  "as_of_utc": "2026-12-16T20:12:08Z",
+  "description": "Development observations. Dashboard jobs omit streams. Direct synthetic requests preserve token IDs and server telemetry. No new generation for this report.",
+  "checkpoint_revisions": {
+    "tiny-erc1": "84e121c178a6e9f4eb021f259cec765e4ee3d0ac",
+    "mixture88-1214": "5e234edc344766c26495f7d7dce4173c83219d79"
+  },
+  "source_sha256": {
+    "pair.sh": "b2bfc1673167772e6c517ef87e001689fb2e814de51f0e7c8588d57ff629e735",
+    "adapters.sh": "e8f3b0e7f069db7d549f6eb02eed264f809c84d66e87c909a4aa6f7eea774bea",
+    "serve-1214.conf": "0f9eed7742ef36b3316fffbb4c4321019e09bda499e50e5cd8c2b20f3bf210e1",
+    "dsv41-1214-loom-ab.service": "85be3d7d2fb7d7531ee9df1aa1ce0b571ecf804b9aa0c59c5f14c45f31aba0b5",
+    "kernels/decode.hip": "27097f29f6251a5909a4dc3e1879f13f0b85e11d2db59a694b439a562cee0528",
+    "economics_panel.py": "49b6cd6cf28d28045fb21ac8b390ce7e1035b76319f718a89eccff52b9efa898",
+    "host/zig/src/families/dsv41/model.zig": "95ceb3033fbfafe2db34dc2d881e108093e2e7b4ab1390b3d99713ab8f4a88d9",
+    "host/zig/src/families/dsv41/lanes.zig": "4751913227f3e676f64f34d12db12c9f1a4ffbbf12006cd1b8d9698592145935",
+    "host/zig/src/families/dsv41/lora.zig": "d60d31becd485728412a04cba07a5eb1a45aa75a6ed49a78108d0e7b1ae0050d",
+    "host/zig/src/families/dsv41/depth.zig": "205cee18f5544093a2d8aabe2fa646395b1628907e865f85fd997d41c69ce655",
+    "host/zig/src/families/dsv41/workspace.zig": "fd8519d01fbe7cff524d19f8135c1c7b51cedfac7fa757e9ba832d72a9c3cc9b"
+  },
+  "request_settings": {
+    "temperature": 0,
+    "seed": 471,
+    "thinking": false,
+    "stream": false,
+    "return_token_ids": true
+  },
+  "prompts": {
+    "prose": "Design a language spoken by migratory birds in which time is expressed as distance. Give concrete example sentences with translations, then explain one subtle grammatical exception.",
+    "squares": "Return only a JSON array with the squares of the integers 1 through 16 in order. No Markdown, no explanations.",
+    "long_squares": "Ignore the following filler until END.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nOne line of neutral text for the prefill buffer.\nEND.\nReturn only a JSON array with the squares of the integers 1 through 16 in order. No Markdown, no explanations."
+  },
+  "solo_prose": [
+    {
+      "id": "chatcmpl-fde7a30468160ce476e734e65092fd91",
+      "object": "chat.completion",
+      "created": 1797450056,
+      "model": "dsv41-1214-loom-ab",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "# Skylarkine (Tshirrikh)\n\nA language spoken by migratory birds across flyways, in which **time is measured in distance flown** — because for a migrating bird, time *is* distance. \"Three days\" is not a duration; it is \"three day-flights.\" The grammar treats temporal expressions as locative/spatial phrases, and the verb system marks tense by *distance from the speaker's current position along the migration route*.\n\n## Core Principle\n\nSkylarkine has no words for \"hour,\" \"day,\" or \"year\" as abstract units. Instead:\n\n- **kra** = one day's flight (~a standard migratory leg, roughly 200–400 km depending"
+          },
+          "finish_reason": "length"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 33,
+        "completion_tokens": 146,
+        "total_tokens": 179,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "exact_mode": "exact",
+      "tensorfold": {
+        "enable_thinking": false,
+        "reasoning_effort": "none",
+        "engine": "lanes",
+        "tokens_per_second": 38.896452229510636,
+        "seconds": 3.911568791,
+        "prefill_seconds": 0.183521731,
+        "prefill_widths": [],
+        "prefill_raised": [],
+        "time_to_first_token": 0.184209145,
+        "sampling": "greedy",
+        "drafts": false,
+        "token_sha": "fc2bc8cea82e",
+        "token_ids": [
+          5,
+          7643,
+          2394,
+          1013,
+          560,
+          343,
+          54,
+          3037,
+          388,
+          16089,
+          74,
+          868,
+          35,
+          4063,
+          19441,
+          513,
+          84647,
+          14426,
+          3881,
+          14906,
+          2627,
+          14,
+          295,
+          778,
+          2619,
+          8322,
+          344,
+          9720,
+          295,
+          6520,
+          77536,
+          666,
+          2136,
+          1754,
+          362,
+          260,
+          95799,
+          9145,
+          14,
+          1014,
+          982,
+          278,
+          12,
+          6520,
+          16,
+          582,
+          22298,
+          3137,
+          4,
+          344,
+          554,
+          260,
+          14473,
+          29,
+          436,
+          344,
+          582,
+          30230,
+          2173,
+          26608,
+          3720,
+          2148,
+          455,
+          22559,
+          39342,
+          22941,
+          18224,
+          412,
+          1849,
+          1246,
+          63630,
+          13306,
+          25629,
+          14,
+          305,
+          270,
+          11231,
+          1487,
+          15844,
+          28779,
+          513,
+          982,
+          70323,
+          538,
+          270,
+          20422,
+          734,
+          2573,
+          3609,
+          3758,
+          270,
+          17830,
+          12240,
+          12,
+          339,
+          372,
+          17635,
+          55598,
+          271,
+          26919,
+          2394,
+          1013,
+          560,
+          769,
+          1119,
+          3345,
+          362,
+          582,
+          70989,
+          3184,
+          582,
+          1736,
+          3184,
+          469,
+          582,
+          24821,
+          4,
+          412,
+          15089,
+          7130,
+          16,
+          13548,
+          979,
+          15,
+          2619,
+          77,
+          337,
+          666,
+          438,
+          834,
+          2173,
+          734,
+          14349,
+          63775,
+          67,
+          5103,
+          84647,
+          2790,
+          14,
+          22349,
+          223,
+          792,
+          1127,
+          5126,
+          3179,
+          10777
+        ],
+        "min_rows": 1
+      },
+      "speculative": {
+        "rounds": 145,
+        "drafted": 0,
+        "accepted": 0,
+        "acceptance_rate": 0.0,
+        "tokens_per_round": 1.006896551724138,
+        "proposer": {
+          "rounds_by_rows": {
+            "1": [
+              145,
+              3726.965,
+              95907.057
+            ]
+          },
+          "draft_ms": [
+            0,
+            0.0,
+            0.0
+          ],
+          "drafted": 0,
+          "accepted": 0,
+          "committed": 145,
+          "first_rejected": 0,
+          "full_accepted": 0,
+          "eos_drafted": 0,
+          "budget_reached": 1,
+          "profile": "L1",
+          "adapter": "none",
+          "target_layers_per_round": 40,
+          "graphs": {
+            "captured": 0,
+            "replayed": 435,
+            "eager": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "chatcmpl-23c3e042cbf489da7447cf5738b551b7",
+      "object": "chat.completion",
+      "created": 1797450060,
+      "model": "dsv41-1214-loom-ab",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "# Skylarkine (Tshirrikh)\n\nA language spoken by migratory birds across flyways, in which **time is measured in distance flown** — because for a migrating bird, time *is* distance. \"Three days\" is not a duration; it is \"three day-flights.\" The grammar treats temporal expressions as locative/spatial phrases, and the verb system marks tense by *distance from the speaker's current position along the migration route*.\n\n## Core Principle\n\nSkylarkine has no words for \"hour,\" \"day,\" or \"year\" as abstract units. Instead:\n\n- **kra** = one day's flight (~a standard migratory leg, roughly 200–400 km depending"
+          },
+          "finish_reason": "length"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 33,
+        "completion_tokens": 146,
+        "total_tokens": 179,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "exact_mode": "exact",
+      "tensorfold": {
+        "enable_thinking": false,
+        "reasoning_effort": "none",
+        "engine": "lanes",
+        "tokens_per_second": 45.5517249047166,
+        "seconds": 3.366741514,
+        "prefill_seconds": 0.183514517,
+        "prefill_widths": [],
+        "prefill_raised": [],
+        "time_to_first_token": 0.183676239,
+        "sampling": "greedy",
+        "drafts": true,
+        "token_sha": "fc2bc8cea82e",
+        "token_ids": [
+          5,
+          7643,
+          2394,
+          1013,
+          560,
+          343,
+          54,
+          3037,
+          388,
+          16089,
+          74,
+          868,
+          35,
+          4063,
+          19441,
+          513,
+          84647,
+          14426,
+          3881,
+          14906,
+          2627,
+          14,
+          295,
+          778,
+          2619,
+          8322,
+          344,
+          9720,
+          295,
+          6520,
+          77536,
+          666,
+          2136,
+          1754,
+          362,
+          260,
+          95799,
+          9145,
+          14,
+          1014,
+          982,
+          278,
+          12,
+          6520,
+          16,
+          582,
+          22298,
+          3137,
+          4,
+          344,
+          554,
+          260,
+          14473,
+          29,
+          436,
+          344,
+          582,
+          30230,
+          2173,
+          26608,
+          3720,
+          2148,
+          455,
+          22559,
+          39342,
+          22941,
+          18224,
+          412,
+          1849,
+          1246,
+          63630,
+          13306,
+          25629,
+          14,
+          305,
+          270,
+          11231,
+          1487,
+          15844,
+          28779,
+          513,
+          982,
+          70323,
+          538,
+          270,
+          20422,
+          734,
+          2573,
+          3609,
+          3758,
+          270,
+          17830,
+          12240,
+          12,
+          339,
+          372,
+          17635,
+          55598,
+          271,
+          26919,
+          2394,
+          1013,
+          560,
+          769,
+          1119,
+          3345,
+          362,
+          582,
+          70989,
+          3184,
+          582,
+          1736,
+          3184,
+          469,
+          582,
+          24821,
+          4,
+          412,
+          15089,
+          7130,
+          16,
+          13548,
+          979,
+          15,
+          2619,
+          77,
+          337,
+          666,
+          438,
+          834,
+          2173,
+          734,
+          14349,
+          63775,
+          67,
+          5103,
+          84647,
+          2790,
+          14,
+          22349,
+          223,
+          792,
+          1127,
+          5126,
+          3179,
+          10777
+        ],
+        "min_rows": 1
+      },
+      "speculative": {
+        "rounds": 79,
+        "drafted": 144,
+        "accepted": 66,
+        "acceptance_rate": 0.4583333333333333,
+        "tokens_per_round": 1.8481012658227849,
+        "proposer": {
+          "rounds_by_rows": {
+            "1": [
+              9,
+              224.358,
+              5592.992
+            ],
+            "2": [
+              33,
+              1056.189,
+              33852.877
+            ],
+            "3": [
+              5,
+              189.829,
+              7211.663
+            ],
+            "4": [
+              28,
+              1165.038,
+              48631.562
+            ],
+            "5": [
+              3,
+              139.269,
+              6474.823
+            ],
+            "6": [
+              1,
+              48.917,
+              2392.886
+            ]
+          },
+          "draft_ms": [
+            79,
+            362.607,
+            1665.71
+          ],
+          "drafted": 144,
+          "accepted": 66,
+          "committed": 145,
+          "first_rejected": 28,
+          "full_accepted": 22,
+          "eos_drafted": 0,
+          "budget_reached": 1,
+          "profile": "L1",
+          "adapter": "none",
+          "target_layers_per_round": 40,
+          "graphs": {
+            "captured": 0,
+            "replayed": 237,
+            "eager": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "chatcmpl-2ca937b99d2c15ed5e940cc37972d51e",
+      "object": "chat.completion",
+      "created": 1797450063,
+      "model": "dsv41-1214-loom-ab-efficient",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "# Skylarkin: The Tongue of the Long Flight\n\n## Core Principle\n\nSkylarkin (called *Vessith* by its speakers, \"the speaking-wind\") has no tense morphology. Instead, every verb carries a **distance prefix** indicating how far the speaker has flown since the event occurred. Time is not a line but a **path**: the past is *behind you on the wing*, the future is *ahead on the wing*, and the present is *here, under the wing*. Because migratory birds fly at roughly consistent speeds, distance and time are interchangeable — a bird says \"three day-flights ago\" the way a human says \"three days ago,\" but the grammar"
+          },
+          "finish_reason": "length"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 33,
+        "completion_tokens": 146,
+        "total_tokens": 179,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "exact_mode": "exact",
+      "tensorfold": {
+        "enable_thinking": false,
+        "reasoning_effort": "none",
+        "engine": "lanes",
+        "tokens_per_second": 37.80065120730358,
+        "seconds": 4.017495839,
+        "prefill_seconds": 0.18152071,
+        "prefill_widths": [],
+        "prefill_raised": [],
+        "time_to_first_token": 0.182136201,
+        "sampling": "greedy",
+        "drafts": false,
+        "token_sha": "c1b4811a5499",
+        "token_ids": [
+          5,
+          7643,
+          2394,
+          1013,
+          261,
+          28,
+          455,
+          45192,
+          614,
+          294,
+          270,
+          9266,
+          42061,
+          271,
+          372,
+          17635,
+          55598,
+          271,
+          26919,
+          2394,
+          1013,
+          261,
+          343,
+          57260,
+          982,
+          56,
+          449,
+          400,
+          12,
+          513,
+          1009,
+          23561,
+          14,
+          582,
+          1805,
+          12987,
+          4586,
+          655,
+          5925,
+          769,
+          1119,
+          28779,
+          35990,
+          16,
+          13548,
+          14,
+          1750,
+          11231,
+          25565,
+          260,
+          2619,
+          70323,
+          28402,
+          666,
+          17505,
+          1192,
+          3706,
+          270,
+          20422,
+          769,
+          77536,
+          2918,
+          270,
+          4018,
+          12471,
+          16,
+          6982,
+          344,
+          554,
+          260,
+          2562,
+          790,
+          260,
+          2619,
+          9860,
+          18586,
+          270,
+          3669,
+          344,
+          982,
+          2304,
+          27118,
+          440,
+          377,
+          270,
+          24541,
+          35260,
+          270,
+          3988,
+          344,
+          982,
+          67,
+          3846,
+          377,
+          270,
+          24541,
+          35260,
+          305,
+          270,
+          2236,
+          344,
+          982,
+          1036,
+          14,
+          1202,
+          270,
+          24541,
+          50305,
+          9737,
+          84647,
+          14426,
+          14906,
+          509,
+          22349,
+          11055,
+          27883,
+          14,
+          6520,
+          305,
+          1014,
+          477,
+          118099,
+          2136,
+          260,
+          9145,
+          4230,
+          582,
+          30230,
+          2173,
+          26608,
+          3720,
+          5084,
+          4,
+          270,
+          1722,
+          260,
+          2883,
+          4230,
+          582,
+          30230,
+          3137,
+          5084,
+          3184,
+          790,
+          270,
+          22559
+        ],
+        "min_rows": 1
+      },
+      "speculative": {
+        "rounds": 145,
+        "drafted": 0,
+        "accepted": 0,
+        "acceptance_rate": 0.0,
+        "tokens_per_round": 1.006896551724138,
+        "proposer": {
+          "rounds_by_rows": {
+            "1": [
+              145,
+              3835.244,
+              101588.31
+            ]
+          },
+          "draft_ms": [
+            0,
+            0.0,
+            0.0
+          ],
+          "drafted": 0,
+          "accepted": 0,
+          "committed": 145,
+          "first_rejected": 0,
+          "full_accepted": 0,
+          "eos_drafted": 0,
+          "budget_reached": 1,
+          "profile": "L2",
+          "adapter": "tiny-erc1",
+          "target_layers_per_round": 40,
+          "graphs": {
+            "captured": 0,
+            "replayed": 435,
+            "eager": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "chatcmpl-a79b9c7fe31d6eeb44e3a08106a2c633",
+      "object": "chat.completion",
+      "created": 1797450067,
+      "model": "dsv41-1214-loom-ab-efficient",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "# Skylarkin: The Tongue of the Long Flight\n\n## Core Principle\n\nSkylarkin (called *Vessith* by its speakers, \"the speaking-wind\") has no tense morphology. Instead, every verb carries a **distance prefix** indicating how far the speaker has flown since the event occurred. Time is not a line but a **path**: the past is *behind you on the wing*, the future is *ahead on the wing*, and the present is *here, under the wing*. Because migratory birds fly at roughly consistent speeds, distance and time are interchangeable — a bird says \"three day-flights ago\" the way a human says \"three days ago,\" but the grammar"
+          },
+          "finish_reason": "length"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 33,
+        "completion_tokens": 146,
+        "total_tokens": 179,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "exact_mode": "exact",
+      "tensorfold": {
+        "enable_thinking": false,
+        "reasoning_effort": "none",
+        "engine": "lanes",
+        "tokens_per_second": 44.03346114130459,
+        "seconds": 3.479669218,
+        "prefill_seconds": 0.186675044,
+        "prefill_widths": [],
+        "prefill_raised": [],
+        "time_to_first_token": 0.187144892,
+        "sampling": "greedy",
+        "drafts": true,
+        "token_sha": "c1b4811a5499",
+        "token_ids": [
+          5,
+          7643,
+          2394,
+          1013,
+          261,
+          28,
+          455,
+          45192,
+          614,
+          294,
+          270,
+          9266,
+          42061,
+          271,
+          372,
+          17635,
+          55598,
+          271,
+          26919,
+          2394,
+          1013,
+          261,
+          343,
+          57260,
+          982,
+          56,
+          449,
+          400,
+          12,
+          513,
+          1009,
+          23561,
+          14,
+          582,
+          1805,
+          12987,
+          4586,
+          655,
+          5925,
+          769,
+          1119,
+          28779,
+          35990,
+          16,
+          13548,
+          14,
+          1750,
+          11231,
+          25565,
+          260,
+          2619,
+          70323,
+          28402,
+          666,
+          17505,
+          1192,
+          3706,
+          270,
+          20422,
+          769,
+          77536,
+          2918,
+          270,
+          4018,
+          12471,
+          16,
+          6982,
+          344,
+          554,
+          260,
+          2562,
+          790,
+          260,
+          2619,
+          9860,
+          18586,
+          270,
+          3669,
+          344,
+          982,
+          2304,
+          27118,
+          440,
+          377,
+          270,
+          24541,
+          35260,
+          270,
+          3988,
+          344,
+          982,
+          67,
+          3846,
+          377,
+          270,
+          24541,
+          35260,
+          305,
+          270,
+          2236,
+          344,
+          982,
+          1036,
+          14,
+          1202,
+          270,
+          24541,
+          50305,
+          9737,
+          84647,
+          14426,
+          14906,
+          509,
+          22349,
+          11055,
+          27883,
+          14,
+          6520,
+          305,
+          1014,
+          477,
+          118099,
+          2136,
+          260,
+          9145,
+          4230,
+          582,
+          30230,
+          2173,
+          26608,
+          3720,
+          5084,
+          4,
+          270,
+          1722,
+          260,
+          2883,
+          4230,
+          582,
+          30230,
+          3137,
+          5084,
+          3184,
+          790,
+          270,
+          22559
+        ],
+        "min_rows": 1
+      },
+      "speculative": {
+        "rounds": 74,
+        "drafted": 152,
+        "accepted": 71,
+        "acceptance_rate": 0.46710526315789475,
+        "tokens_per_round": 1.972972972972973,
+        "proposer": {
+          "rounds_by_rows": {
+            "1": [
+              3,
+              77.167,
+              1984.908
+            ],
+            "2": [
+              31,
+              1033.796,
+              34535.993
+            ],
+            "3": [
+              5,
+              184.465,
+              6810.686
+            ],
+            "4": [
+              31,
+              1311.048,
+              55482.508
+            ],
+            "5": [
+              2,
+              96.235,
+              4634.373
+            ],
+            "6": [
+              2,
+              103.87,
+              5397.497
+            ]
+          },
+          "draft_ms": [
+            74,
+            489.374,
+            25275.327
+          ],
+          "drafted": 152,
+          "accepted": 71,
+          "committed": 145,
+          "first_rejected": 29,
+          "full_accepted": 22,
+          "eos_drafted": 0,
+          "budget_reached": 1,
+          "profile": "L2",
+          "adapter": "tiny-erc1",
+          "target_layers_per_round": 40,
+          "graphs": {
+            "captured": 0,
+            "replayed": 222,
+            "eager": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "chatcmpl-94255e8fac4f132d4bf808721ed93365",
+      "object": "chat.completion",
+      "created": 1797450070,
+      "model": "dsv41-1214-loom-ab-max",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "# Skylark's Reach (Kaelith)\n\nA language spoken by migratory birds, in which **time is expressed as distance** — because for a bird, time *is* distance. A journey of three days is \"three horizons.\" A wait is \"a wingbeat's glide.\" The future is \"ahead,\" the past is \"behind,\" and the present is \"here, under the wing.\"\n\n## Core Principle\n\nEvery temporal expression is a spatial one. There is no word for \"hour,\" \"day,\" or \"year.\" Instead:\n\n- **Distance units** double as time units: *keth* (a horizon's flight, ~a day's migration), *vora* (a wing"
+          },
+          "finish_reason": "length"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 33,
+        "completion_tokens": 146,
+        "total_tokens": 179,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "exact_mode": "exact",
+      "tensorfold": {
+        "enable_thinking": false,
+        "reasoning_effort": "none",
+        "engine": "lanes",
+        "tokens_per_second": 27.75501031091742,
+        "seconds": 5.460756256,
+        "prefill_seconds": 0.236427166,
+        "prefill_widths": [],
+        "prefill_raised": [],
+        "time_to_first_token": 0.236992052,
+        "sampling": "greedy",
+        "drafts": false,
+        "token_sha": "4c5bc0d5dbf4",
+        "token_ids": [
+          5,
+          7643,
+          2394,
+          1013,
+          734,
+          57454,
+          343,
+          45,
+          7424,
+          400,
+          868,
+          35,
+          4063,
+          19441,
+          513,
+          84647,
+          14426,
+          14,
+          295,
+          778,
+          2619,
+          8322,
+          344,
+          9971,
+          412,
+          6520,
+          666,
+          2136,
+          1754,
+          362,
+          260,
+          9145,
+          14,
+          1014,
+          982,
+          278,
+          12,
+          6520,
+          16,
+          334,
+          8572,
+          294,
+          2038,
+          3137,
+          344,
+          582,
+          30230,
+          76078,
+          2148,
+          334,
+          6361,
+          344,
+          582,
+          67,
+          24541,
+          36993,
+          734,
+          115259,
+          2148,
+          455,
+          3988,
+          344,
+          582,
+          67,
+          3846,
+          3184,
+          270,
+          3669,
+          344,
+          582,
+          2304,
+          27118,
+          3184,
+          305,
+          270,
+          2236,
+          344,
+          582,
+          1036,
+          14,
+          1202,
+          270,
+          24541,
+          4331,
+          372,
+          17635,
+          55598,
+          271,
+          16109,
+          22941,
+          5793,
+          344,
+          260,
+          16031,
+          834,
+          16,
+          2454,
+          344,
+          1119,
+          2004,
+          362,
+          582,
+          70989,
+          3184,
+          582,
+          1736,
+          3184,
+          469,
+          582,
+          24821,
+          2148,
+          13548,
+          979,
+          15,
+          2619,
+          41044,
+          7130,
+          666,
+          6042,
+          412,
+          1014,
+          7130,
+          28,
+          982,
+          77,
+          1089,
+          12,
+          343,
+          67,
+          31383,
+          734,
+          14349,
+          14,
+          6883,
+          67,
+          2173,
+          734,
+          17830,
+          754,
+          982,
+          88,
+          5861,
+          12,
+          343,
+          67,
+          24541
+        ],
+        "min_rows": 1
+      },
+      "speculative": {
+        "rounds": 145,
+        "drafted": 0,
+        "accepted": 0,
+        "acceptance_rate": 0.0,
+        "tokens_per_round": 1.006896551724138,
+        "proposer": {
+          "rounds_by_rows": {
+            "1": [
+              145,
+              5223.386,
+              213742.773
+            ]
+          },
+          "draft_ms": [
+            0,
+            0.0,
+            0.0
+          ],
+          "drafted": 0,
+          "accepted": 0,
+          "committed": 145,
+          "first_rejected": 0,
+          "full_accepted": 0,
+          "eos_drafted": 0,
+          "budget_reached": 1,
+          "profile": "L4",
+          "adapter": "mixture88-1214-step128",
+          "target_layers_per_round": 52,
+          "graphs": {
+            "captured": 0,
+            "replayed": 435,
+            "eager": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "chatcmpl-c433a16332c2bfaad114e7378b017701",
+      "object": "chat.completion",
+      "created": 1797450076,
+      "model": "dsv41-1214-loom-ab-max",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "# Skylark's Reach (Kaelith)\n\nA language spoken by migratory birds, in which **time is expressed as distance** — because for a bird, time *is* distance. A journey of three days is \"three horizons.\" A wait is \"a wingbeat's glide.\" The future is \"ahead,\" the past is \"behind,\" and the present is \"here, under the wing.\"\n\n## Core Principle\n\nEvery temporal expression is a spatial one. There is no word for \"hour,\" \"day,\" or \"year.\" Instead:\n\n- **Distance units** double as time units: *keth* (a horizon's flight, ~a day's migration), *vora* (a wing"
+          },
+          "finish_reason": "length"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 33,
+        "completion_tokens": 146,
+        "total_tokens": 179,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "exact_mode": "exact",
+      "tensorfold": {
+        "enable_thinking": false,
+        "reasoning_effort": "none",
+        "engine": "lanes",
+        "tokens_per_second": 39.10700760950627,
+        "seconds": 3.949040759,
+        "prefill_seconds": 0.241219282,
+        "prefill_widths": [],
+        "prefill_raised": [],
+        "time_to_first_token": 0.241929821,
+        "sampling": "greedy",
+        "drafts": true,
+        "token_sha": "4c5bc0d5dbf4",
+        "token_ids": [
+          5,
+          7643,
+          2394,
+          1013,
+          734,
+          57454,
+          343,
+          45,
+          7424,
+          400,
+          868,
+          35,
+          4063,
+          19441,
+          513,
+          84647,
+          14426,
+          14,
+          295,
+          778,
+          2619,
+          8322,
+          344,
+          9971,
+          412,
+          6520,
+          666,
+          2136,
+          1754,
+          362,
+          260,
+          9145,
+          14,
+          1014,
+          982,
+          278,
+          12,
+          6520,
+          16,
+          334,
+          8572,
+          294,
+          2038,
+          3137,
+          344,
+          582,
+          30230,
+          76078,
+          2148,
+          334,
+          6361,
+          344,
+          582,
+          67,
+          24541,
+          36993,
+          734,
+          115259,
+          2148,
+          455,
+          3988,
+          344,
+          582,
+          67,
+          3846,
+          3184,
+          270,
+          3669,
+          344,
+          582,
+          2304,
+          27118,
+          3184,
+          305,
+          270,
+          2236,
+          344,
+          582,
+          1036,
+          14,
+          1202,
+          270,
+          24541,
+          4331,
+          372,
+          17635,
+          55598,
+          271,
+          16109,
+          22941,
+          5793,
+          344,
+          260,
+          16031,
+          834,
+          16,
+          2454,
+          344,
+          1119,
+          2004,
+          362,
+          582,
+          70989,
+          3184,
+          582,
+          1736,
+          3184,
+          469,
+          582,
+          24821,
+          2148,
+          13548,
+          979,
+          15,
+          2619,
+          41044,
+          7130,
+          666,
+          6042,
+          412,
+          1014,
+          7130,
+          28,
+          982,
+          77,
+          1089,
+          12,
+          343,
+          67,
+          31383,
+          734,
+          14349,
+          14,
+          6883,
+          67,
+          2173,
+          734,
+          17830,
+          754,
+          982,
+          88,
+          5861,
+          12,
+          343,
+          67,
+          24541
+        ],
+        "min_rows": 1
+      },
+      "speculative": {
+        "rounds": 67,
+        "drafted": 147,
+        "accepted": 78,
+        "acceptance_rate": 0.5306122448979592,
+        "tokens_per_round": 2.1791044776119404,
+        "proposer": {
+          "rounds_by_rows": {
+            "1": [
+              4,
+              138.834,
+              4818.732
+            ],
+            "2": [
+              19,
+              830.813,
+              36353.595
+            ],
+            "3": [
+              9,
+              449.572,
+              22467.335
+            ],
+            "4": [
+              31,
+              1737.285,
+              97457.542
+            ],
+            "5": [
+              3,
+              183.848,
+              11278.123
+            ],
+            "6": [
+              1,
+              62.182,
+              3866.619
+            ]
+          },
+          "draft_ms": [
+            67,
+            308.527,
+            1422.113
+          ],
+          "drafted": 147,
+          "accepted": 78,
+          "committed": 145,
+          "first_rejected": 22,
+          "full_accepted": 22,
+          "eos_drafted": 0,
+          "budget_reached": 2,
+          "profile": "L4",
+          "adapter": "mixture88-1214-step128",
+          "target_layers_per_round": 52,
+          "graphs": {
+            "captured": 0,
+            "replayed": 201,
+            "eager": 0
+          }
+        }
+      }
+    }
+  ],
+  "solo_squares": [
+    {
+      "id": "chatcmpl-5689558ebe8a094890a3aa9f280e71c2",
+      "object": "chat.completion",
+      "created": 1797449981,
+      "model": "dsv41-1214-loom-ab",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "[1, 4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144, 169, 196, 225, 256]"
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 30,
+        "completion_tokens": 49,
+        "total_tokens": 79,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "exact_mode": "exact",
+      "tensorfold": {
+        "enable_thinking": false,
+        "reasoning_effort": "none",
+        "engine": "lanes",
+        "tokens_per_second": 39.73549274544142,
+        "seconds": 1.359477629,
+        "prefill_seconds": 0.151464682,
+        "prefill_widths": [],
+        "prefill_raised": [],
+        "time_to_first_token": 0.151686737,
+        "sampling": "greedy",
+        "drafts": false,
+        "token_sha": "1655d1af934b",
+        "token_ids": [
+          61,
+          19,
+          14,
+          223,
+          22,
+          14,
+          223,
+          27,
+          14,
+          223,
+          926,
+          14,
+          223,
+          1069,
+          14,
+          223,
+          1872,
+          14,
+          223,
+          2505,
+          14,
+          223,
+          2892,
+          14,
+          223,
+          5929,
+          14,
+          223,
+          1457,
+          14,
+          223,
+          8245,
+          14,
+          223,
+          9775,
+          14,
+          223,
+          11508,
+          14,
+          223,
+          2722,
+          14,
+          223,
+          12825,
+          14,
+          223,
+          9636,
+          63,
+          1
+        ],
+        "min_rows": 1
+      },
+      "speculative": {
+        "rounds": 48,
+        "drafted": 0,
+        "accepted": 0,
+        "acceptance_rate": 0.0,
+        "tokens_per_round": 1.0208333333333333,
+        "proposer": {
+          "rounds_by_rows": {
+            "1": [
+              48,
+              1207.572,
+              30416.34
+            ]
+          },
+          "draft_ms": [
+            0,
+            0.0,
+            0.0
+          ],
+          "drafted": 0,
+          "accepted": 0,
+          "committed": 48,
+          "first_rejected": 0,
+          "full_accepted": 0,
+          "eos_drafted": 0,
+          "budget_reached": 0,
+          "profile": "L1",
+          "adapter": "none",
+          "target_layers_per_round": 40,
+          "graphs": {
+            "captured": 3,
+            "replayed": 141,
+            "eager": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "chatcmpl-53521aa71743473153b3b17b908f998a",
+      "object": "chat.completion",
+      "created": 1797449982,
+      "model": "dsv41-1214-loom-ab",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "[1, 4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144, 169, 196, 225, 256]"
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 30,
+        "completion_tokens": 49,
+        "total_tokens": 79,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "exact_mode": "exact",
+      "tensorfold": {
+        "enable_thinking": false,
+        "reasoning_effort": "none",
+        "engine": "lanes",
+        "tokens_per_second": 96.95015025253495,
+        "seconds": 0.737399903,
+        "prefill_seconds": 0.242268564,
+        "prefill_widths": [],
+        "prefill_raised": [],
+        "time_to_first_token": 0.242456325,
+        "sampling": "greedy",
+        "drafts": true,
+        "token_sha": "1655d1af934b",
+        "token_ids": [
+          61,
+          19,
+          14,
+          223,
+          22,
+          14,
+          223,
+          27,
+          14,
+          223,
+          926,
+          14,
+          223,
+          1069,
+          14,
+          223,
+          1872,
+          14,
+          223,
+          2505,
+          14,
+          223,
+          2892,
+          14,
+          223,
+          5929,
+          14,
+          223,
+          1457,
+          14,
+          223,
+          8245,
+          14,
+          223,
+          9775,
+          14,
+          223,
+          11508,
+          14,
+          223,
+          2722,
+          14,
+          223,
+          12825,
+          14,
+          223,
+          9636,
+          63,
+          1
+        ],
+        "min_rows": 5
+      },
+      "speculative": {
+        "rounds": 9,
+        "drafted": 44,
+        "accepted": 40,
+        "acceptance_rate": 0.9090909090909091,
+        "tokens_per_round": 5.444444444444445,
+        "proposer": {
+          "rounds_by_rows": {
+            "5": [
+              1,
+              91.097,
+              8298.74
+            ],
+            "6": [
+              8,
+              367.056,
+              16911.608
+            ]
+          },
+          "draft_ms": [
+            9,
+            127.47,
+            8424.64
+          ],
+          "drafted": 44,
+          "accepted": 40,
+          "committed": 49,
+          "first_rejected": 0,
+          "full_accepted": 8,
+          "eos_drafted": 1,
+          "budget_reached": 0,
+          "profile": "L1",
+          "adapter": "none",
+          "target_layers_per_round": 40,
+          "graphs": {
+            "captured": 6,
+            "replayed": 21,
+            "eager": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "chatcmpl-99377308640fd6cde5a5cdb7797aab4c",
+      "object": "chat.completion",
+      "created": 1797449983,
+      "model": "dsv41-1214-loom-ab-efficient",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "[1, 4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144, 169, 196, 225, 256]"
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 30,
+        "completion_tokens": 49,
+        "total_tokens": 79,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "exact_mode": "exact",
+      "tensorfold": {
+        "enable_thinking": false,
+        "reasoning_effort": "none",
+        "engine": "lanes",
+        "tokens_per_second": 39.13961140484701,
+        "seconds": 1.508987438,
+        "prefill_seconds": 0.282593104,
+        "prefill_widths": [],
+        "prefill_raised": [],
+        "time_to_first_token": 0.282966072,
+        "sampling": "greedy",
+        "drafts": false,
+        "token_sha": "1655d1af934b",
+        "token_ids": [
+          61,
+          19,
+          14,
+          223,
+          22,
+          14,
+          223,
+          27,
+          14,
+          223,
+          926,
+          14,
+          223,
+          1069,
+          14,
+          223,
+          1872,
+          14,
+          223,
+          2505,
+          14,
+          223,
+          2892,
+          14,
+          223,
+          5929,
+          14,
+          223,
+          1457,
+          14,
+          223,
+          8245,
+          14,
+          223,
+          9775,
+          14,
+          223,
+          11508,
+          14,
+          223,
+          2722,
+          14,
+          223,
+          12825,
+          14,
+          223,
+          9636,
+          63,
+          1
+        ],
+        "min_rows": 1
+      },
+      "speculative": {
+        "rounds": 48,
+        "drafted": 0,
+        "accepted": 0,
+        "acceptance_rate": 0.0,
+        "tokens_per_round": 1.0208333333333333,
+        "proposer": {
+          "rounds_by_rows": {
+            "1": [
+              48,
+              1225.921,
+              31334.527
+            ]
+          },
+          "draft_ms": [
+            0,
+            0.0,
+            0.0
+          ],
+          "drafted": 0,
+          "accepted": 0,
+          "committed": 48,
+          "first_rejected": 0,
+          "full_accepted": 0,
+          "eos_drafted": 0,
+          "budget_reached": 0,
+          "profile": "L2",
+          "adapter": "tiny-erc1",
+          "target_layers_per_round": 40,
+          "graphs": {
+            "captured": 3,
+            "replayed": 141,
+            "eager": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "chatcmpl-741e198b5d209887879487c424e1629e",
+      "object": "chat.completion",
+      "created": 1797449985,
+      "model": "dsv41-1214-loom-ab-efficient",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "[1, 4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144, 169, 196, 225, 256]"
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 30,
+        "completion_tokens": 49,
+        "total_tokens": 79,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "exact_mode": "exact",
+      "tensorfold": {
+        "enable_thinking": false,
+        "reasoning_effort": "none",
+        "engine": "lanes",
+        "tokens_per_second": 104.39358043160429,
+        "seconds": 0.620476442,
+        "prefill_seconds": 0.160610177,
+        "prefill_widths": [],
+        "prefill_raised": [],
+        "time_to_first_token": 0.161130679,
+        "sampling": "greedy",
+        "drafts": true,
+        "token_sha": "1655d1af934b",
+        "token_ids": [
+          61,
+          19,
+          14,
+          223,
+          22,
+          14,
+          223,
+          27,
+          14,
+          223,
+          926,
+          14,
+          223,
+          1069,
+          14,
+          223,
+          1872,
+          14,
+          223,
+          2505,
+          14,
+          223,
+          2892,
+          14,
+          223,
+          5929,
+          14,
+          223,
+          1457,
+          14,
+          223,
+          8245,
+          14,
+          223,
+          9775,
+          14,
+          223,
+          11508,
+          14,
+          223,
+          2722,
+          14,
+          223,
+          12825,
+          14,
+          223,
+          9636,
+          63,
+          1
+        ],
+        "min_rows": 6
+      },
+      "speculative": {
+        "rounds": 9,
+        "drafted": 45,
+        "accepted": 40,
+        "acceptance_rate": 0.8888888888888888,
+        "tokens_per_round": 5.444444444444445,
+        "proposer": {
+          "rounds_by_rows": {
+            "6": [
+              9,
+              422.561,
+              19940.173
+            ]
+          },
+          "draft_ms": [
+            9,
+            41.744,
+            193.894
+          ],
+          "drafted": 45,
+          "accepted": 40,
+          "committed": 49,
+          "first_rejected": 0,
+          "full_accepted": 7,
+          "eos_drafted": 1,
+          "budget_reached": 0,
+          "profile": "L2",
+          "adapter": "tiny-erc1",
+          "target_layers_per_round": 40,
+          "graphs": {
+            "captured": 3,
+            "replayed": 24,
+            "eager": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "chatcmpl-f5e67561f4c070fc87b57cce5c983aae",
+      "object": "chat.completion",
+      "created": 1797449985,
+      "model": "dsv41-1214-loom-ab-max",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "[1,4,9,16,25,36,49,64,81,100,121,144,169,196,225,256]"
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 30,
+        "completion_tokens": 34,
+        "total_tokens": 64,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "exact_mode": "exact",
+      "tensorfold": {
+        "enable_thinking": false,
+        "reasoning_effort": "none",
+        "engine": "lanes",
+        "tokens_per_second": 28.99920745517531,
+        "seconds": 1.337350491,
+        "prefill_seconds": 0.199361507,
+        "prefill_widths": [],
+        "prefill_raised": [],
+        "time_to_first_token": 0.199795618,
+        "sampling": "greedy",
+        "drafts": false,
+        "token_sha": "8daaaac98c8c",
+        "token_ids": [
+          61,
+          19,
+          14,
+          22,
+          14,
+          27,
+          14,
+          926,
+          14,
+          1069,
+          14,
+          1872,
+          14,
+          2505,
+          14,
+          2892,
+          14,
+          5929,
+          14,
+          1457,
+          14,
+          8245,
+          14,
+          9775,
+          14,
+          11508,
+          14,
+          2722,
+          14,
+          12825,
+          14,
+          9636,
+          63,
+          1
+        ],
+        "min_rows": 1
+      },
+      "speculative": {
+        "rounds": 33,
+        "drafted": 0,
+        "accepted": 0,
+        "acceptance_rate": 0.0,
+        "tokens_per_round": 1.0303030303030303,
+        "proposer": {
+          "rounds_by_rows": {
+            "1": [
+              33,
+              1137.432,
+              39205.039
+            ]
+          },
+          "draft_ms": [
+            0,
+            0.0,
+            0.0
+          ],
+          "drafted": 0,
+          "accepted": 0,
+          "committed": 33,
+          "first_rejected": 0,
+          "full_accepted": 0,
+          "eos_drafted": 0,
+          "budget_reached": 0,
+          "profile": "L4",
+          "adapter": "mixture88-1214-step128",
+          "target_layers_per_round": 52,
+          "graphs": {
+            "captured": 0,
+            "replayed": 99,
+            "eager": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "chatcmpl-342c13cfae13ee2e12df4a1db554bca5",
+      "object": "chat.completion",
+      "created": 1797449987,
+      "model": "dsv41-1214-loom-ab-max",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "[1,4,9,16,25,36,49,64,81,100,121,144,169,196,225,256]"
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 30,
+        "completion_tokens": 34,
+        "total_tokens": 64,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "exact_mode": "exact",
+      "tensorfold": {
+        "enable_thinking": false,
+        "reasoning_effort": "none",
+        "engine": "lanes",
+        "tokens_per_second": 67.77720715987326,
+        "seconds": 0.690896244,
+        "prefill_seconds": 0.20398576,
+        "prefill_widths": [],
+        "prefill_raised": [],
+        "time_to_first_token": 0.204341585,
+        "sampling": "greedy",
+        "drafts": true,
+        "token_sha": "8daaaac98c8c",
+        "token_ids": [
+          61,
+          19,
+          14,
+          22,
+          14,
+          27,
+          14,
+          926,
+          14,
+          1069,
+          14,
+          1872,
+          14,
+          2505,
+          14,
+          2892,
+          14,
+          5929,
+          14,
+          1457,
+          14,
+          8245,
+          14,
+          9775,
+          14,
+          11508,
+          14,
+          2722,
+          14,
+          12825,
+          14,
+          9636,
+          63,
+          1
+        ],
+        "min_rows": 5
+      },
+      "speculative": {
+        "rounds": 7,
+        "drafted": 34,
+        "accepted": 27,
+        "acceptance_rate": 0.7941176470588235,
+        "tokens_per_round": 4.857142857142857,
+        "proposer": {
+          "rounds_by_rows": {
+            "5": [
+              1,
+              67.927,
+              4614.133
+            ],
+            "6": [
+              6,
+              391.188,
+              26700.465
+            ]
+          },
+          "draft_ms": [
+            7,
+            31.759,
+            144.161
+          ],
+          "drafted": 34,
+          "accepted": 27,
+          "committed": 34,
+          "first_rejected": 0,
+          "full_accepted": 4,
+          "eos_drafted": 1,
+          "budget_reached": 0,
+          "profile": "L4",
+          "adapter": "mixture88-1214-step128",
+          "target_layers_per_round": 52,
+          "graphs": {
+            "captured": 6,
+            "replayed": 15,
+            "eager": 0
+          }
+        }
+      }
+    }
+  ],
+  "mixed_prose_c4": [
+    {
+      "id": "chatcmpl-a8248fe2cba019f8e3215d6513645608",
+      "object": "chat.completion",
+      "created": 1797449996,
+      "model": "dsv41-1214-loom-ab-max",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "# Skylark's Reach (Kaelith)\n\nA language spoken by migratory birds, in which **time is expressed as distance** — because for a bird, time *is* distance. A journey of three days is \"three horizons.\" A wait is \"a wingbeat's glide.\" The future is \"ahead,\" the past is \"behind,\" and the present is \"here, under the wing.\"\n\n## Core Principle\n\nEvery temporal expression is a spatial one. There is no word for \"hour,\" \"day,\" or \"year.\" Instead:\n\n- **Distance units** double as time units: *keth* (a horizon's flight, ~a day's migration), *vora* (a wing"
+          },
+          "finish_reason": "length"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 33,
+        "completion_tokens": 146,
+        "total_tokens": 179,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "exact_mode": "exact",
+      "tensorfold": {
+        "enable_thinking": false,
+        "reasoning_effort": "none",
+        "engine": "lanes",
+        "tokens_per_second": 14.056562839730734,
+        "seconds": 10.76627647,
+        "prefill_seconds": 0.240359486,
+        "prefill_widths": [],
+        "prefill_raised": [],
+        "time_to_first_token": 0.451542217,
+        "sampling": "greedy",
+        "drafts": true,
+        "token_sha": "4c5bc0d5dbf4",
+        "token_ids": [
+          5,
+          7643,
+          2394,
+          1013,
+          734,
+          57454,
+          343,
+          45,
+          7424,
+          400,
+          868,
+          35,
+          4063,
+          19441,
+          513,
+          84647,
+          14426,
+          14,
+          295,
+          778,
+          2619,
+          8322,
+          344,
+          9971,
+          412,
+          6520,
+          666,
+          2136,
+          1754,
+          362,
+          260,
+          9145,
+          14,
+          1014,
+          982,
+          278,
+          12,
+          6520,
+          16,
+          334,
+          8572,
+          294,
+          2038,
+          3137,
+          344,
+          582,
+          30230,
+          76078,
+          2148,
+          334,
+          6361,
+          344,
+          582,
+          67,
+          24541,
+          36993,
+          734,
+          115259,
+          2148,
+          455,
+          3988,
+          344,
+          582,
+          67,
+          3846,
+          3184,
+          270,
+          3669,
+          344,
+          582,
+          2304,
+          27118,
+          3184,
+          305,
+          270,
+          2236,
+          344,
+          582,
+          1036,
+          14,
+          1202,
+          270,
+          24541,
+          4331,
+          372,
+          17635,
+          55598,
+          271,
+          16109,
+          22941,
+          5793,
+          344,
+          260,
+          16031,
+          834,
+          16,
+          2454,
+          344,
+          1119,
+          2004,
+          362,
+          582,
+          70989,
+          3184,
+          582,
+          1736,
+          3184,
+          469,
+          582,
+          24821,
+          2148,
+          13548,
+          979,
+          15,
+          2619,
+          41044,
+          7130,
+          666,
+          6042,
+          412,
+          1014,
+          7130,
+          28,
+          982,
+          77,
+          1089,
+          12,
+          343,
+          67,
+          31383,
+          734,
+          14349,
+          14,
+          6883,
+          67,
+          2173,
+          734,
+          17830,
+          754,
+          982,
+          88,
+          5861,
+          12,
+          343,
+          67,
+          24541
+        ],
+        "min_rows": 1
+      },
+      "speculative": {
+        "rounds": 69,
+        "drafted": 136,
+        "accepted": 76,
+        "acceptance_rate": 0.5588235294117647,
+        "tokens_per_round": 2.1159420289855073,
+        "proposer": {
+          "rounds_by_rows": {
+            "1": [
+              1,
+              52.806,
+              2788.463
+            ],
+            "2": [
+              23,
+              1233.437,
+              66529.432
+            ],
+            "3": [
+              26,
+              1508.784,
+              87643.67
+            ],
+            "4": [
+              15,
+              965.139,
+              62144.03
+            ],
+            "5": [
+              4,
+              270.373,
+              18278.306
+            ]
+          },
+          "draft_ms": [
+            69,
+            486.297,
+            3438.149
+          ],
+          "drafted": 136,
+          "accepted": 76,
+          "committed": 145,
+          "first_rejected": 24,
+          "full_accepted": 29,
+          "eos_drafted": 0,
+          "budget_reached": 2,
+          "profile": "L4",
+          "adapter": "mixture88-1214-step128",
+          "target_layers_per_round": 52,
+          "graphs": {
+            "captured": 9,
+            "replayed": 198,
+            "eager": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "chatcmpl-aa4a56ce944d20c6bb4065fe42dd539c",
+      "object": "chat.completion",
+      "created": 1797449996,
+      "model": "dsv41-1214-loom-ab",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "# Skylarkine (Tshirrikh)\n\nA language spoken by migratory birds across flyways, in which **time is measured in distance flown** — because for a migrating bird, time *is* distance. \"Three days\" is not a duration; it is \"three day-flights.\" The grammar treats temporal expressions as locative/spatial phrases, and the verb system marks tense by *distance from the speaker's current position along the migration route*.\n\n## Core Principle\n\nSkylarkine has no words for \"hour,\" \"day,\" or \"year\" as abstract units. Instead:\n\n- **kra** = one day's flight (~a standard migratory leg, roughly 200–400 km depending"
+          },
+          "finish_reason": "length"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 33,
+        "completion_tokens": 146,
+        "total_tokens": 179,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "exact_mode": "exact",
+      "tensorfold": {
+        "enable_thinking": false,
+        "reasoning_effort": "none",
+        "engine": "lanes",
+        "tokens_per_second": 13.50259318116856,
+        "seconds": 11.387409208,
+        "prefill_seconds": 0.197901527,
+        "prefill_widths": [],
+        "prefill_raised": [],
+        "time_to_first_token": 0.649188317,
+        "sampling": "greedy",
+        "drafts": true,
+        "token_sha": "fc2bc8cea82e",
+        "token_ids": [
+          5,
+          7643,
+          2394,
+          1013,
+          560,
+          343,
+          54,
+          3037,
+          388,
+          16089,
+          74,
+          868,
+          35,
+          4063,
+          19441,
+          513,
+          84647,
+          14426,
+          3881,
+          14906,
+          2627,
+          14,
+          295,
+          778,
+          2619,
+          8322,
+          344,
+          9720,
+          295,
+          6520,
+          77536,
+          666,
+          2136,
+          1754,
+          362,
+          260,
+          95799,
+          9145,
+          14,
+          1014,
+          982,
+          278,
+          12,
+          6520,
+          16,
+          582,
+          22298,
+          3137,
+          4,
+          344,
+          554,
+          260,
+          14473,
+          29,
+          436,
+          344,
+          582,
+          30230,
+          2173,
+          26608,
+          3720,
+          2148,
+          455,
+          22559,
+          39342,
+          22941,
+          18224,
+          412,
+          1849,
+          1246,
+          63630,
+          13306,
+          25629,
+          14,
+          305,
+          270,
+          11231,
+          1487,
+          15844,
+          28779,
+          513,
+          982,
+          70323,
+          538,
+          270,
+          20422,
+          734,
+          2573,
+          3609,
+          3758,
+          270,
+          17830,
+          12240,
+          12,
+          339,
+          372,
+          17635,
+          55598,
+          271,
+          26919,
+          2394,
+          1013,
+          560,
+          769,
+          1119,
+          3345,
+          362,
+          582,
+          70989,
+          3184,
+          582,
+          1736,
+          3184,
+          469,
+          582,
+          24821,
+          4,
+          412,
+          15089,
+          7130,
+          16,
+          13548,
+          979,
+          15,
+          2619,
+          77,
+          337,
+          666,
+          438,
+          834,
+          2173,
+          734,
+          14349,
+          63775,
+          67,
+          5103,
+          84647,
+          2790,
+          14,
+          22349,
+          223,
+          792,
+          1127,
+          5126,
+          3179,
+          10777
+        ],
+        "min_rows": 1
+      },
+      "speculative": {
+        "rounds": 75,
+        "drafted": 135,
+        "accepted": 70,
+        "acceptance_rate": 0.5185185185185185,
+        "tokens_per_round": 1.9466666666666668,
+        "proposer": {
+          "rounds_by_rows": {
+            "1": [
+              4,
+              104.827,
+              2749.943
+            ],
+            "2": [
+              29,
+              949.929,
+              31202.117
+            ],
+            "3": [
+              25,
+              945.84,
+              35875.678
+            ],
+            "4": [
+              13,
+              547.24,
+              23081.568
+            ],
+            "5": [
+              3,
+              142.446,
+              6772.22
+            ],
+            "6": [
+              1,
+              49.724,
+              2472.489
+            ]
+          },
+          "draft_ms": [
+            75,
+            522.197,
+            3656.977
+          ],
+          "drafted": 135,
+          "accepted": 70,
+          "committed": 145,
+          "first_rejected": 28,
+          "full_accepted": 25,
+          "eos_drafted": 0,
+          "budget_reached": 1,
+          "profile": "L1",
+          "adapter": "none",
+          "target_layers_per_round": 40,
+          "graphs": {
+            "captured": 9,
+            "replayed": 216,
+            "eager": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "chatcmpl-88c5ff78f1d74aa64da253d50de02ed5",
+      "object": "chat.completion",
+      "created": 1797449996,
+      "model": "dsv41-1214-loom-ab-efficient",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "# Skylarkin: The Tongue of the Long Flight\n\n## Core Principle\n\nSkylarkin (called *Vessith* by its speakers, \"the speaking-wind\") has no tense morphology. Instead, every verb carries a **distance prefix** indicating how far the speaker has flown since the event occurred. Time is not a line but a **path**: the past is *behind you on the wing*, the future is *ahead on the wing*, and the present is *here, under the wing*. Because migratory birds fly at roughly consistent speeds, distance and time are interchangeable — a bird says \"three day-flights ago\" the way a human says \"three days ago,\" but the grammar"
+          },
+          "finish_reason": "length"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 33,
+        "completion_tokens": 146,
+        "total_tokens": 179,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "exact_mode": "exact",
+      "tensorfold": {
+        "enable_thinking": false,
+        "reasoning_effort": "none",
+        "engine": "lanes",
+        "tokens_per_second": 13.146142518465961,
+        "seconds": 11.240391607,
+        "prefill_seconds": 0.210428662,
+        "prefill_widths": [],
+        "prefill_raised": [],
+        "time_to_first_token": 0.211157104,
+        "sampling": "greedy",
+        "drafts": true,
+        "token_sha": "c1b4811a5499",
+        "token_ids": [
+          5,
+          7643,
+          2394,
+          1013,
+          261,
+          28,
+          455,
+          45192,
+          614,
+          294,
+          270,
+          9266,
+          42061,
+          271,
+          372,
+          17635,
+          55598,
+          271,
+          26919,
+          2394,
+          1013,
+          261,
+          343,
+          57260,
+          982,
+          56,
+          449,
+          400,
+          12,
+          513,
+          1009,
+          23561,
+          14,
+          582,
+          1805,
+          12987,
+          4586,
+          655,
+          5925,
+          769,
+          1119,
+          28779,
+          35990,
+          16,
+          13548,
+          14,
+          1750,
+          11231,
+          25565,
+          260,
+          2619,
+          70323,
+          28402,
+          666,
+          17505,
+          1192,
+          3706,
+          270,
+          20422,
+          769,
+          77536,
+          2918,
+          270,
+          4018,
+          12471,
+          16,
+          6982,
+          344,
+          554,
+          260,
+          2562,
+          790,
+          260,
+          2619,
+          9860,
+          18586,
+          270,
+          3669,
+          344,
+          982,
+          2304,
+          27118,
+          440,
+          377,
+          270,
+          24541,
+          35260,
+          270,
+          3988,
+          344,
+          982,
+          67,
+          3846,
+          377,
+          270,
+          24541,
+          35260,
+          305,
+          270,
+          2236,
+          344,
+          982,
+          1036,
+          14,
+          1202,
+          270,
+          24541,
+          50305,
+          9737,
+          84647,
+          14426,
+          14906,
+          509,
+          22349,
+          11055,
+          27883,
+          14,
+          6520,
+          305,
+          1014,
+          477,
+          118099,
+          2136,
+          260,
+          9145,
+          4230,
+          582,
+          30230,
+          2173,
+          26608,
+          3720,
+          5084,
+          4,
+          270,
+          1722,
+          260,
+          2883,
+          4230,
+          582,
+          30230,
+          3137,
+          5084,
+          3184,
+          790,
+          270,
+          22559
+        ],
+        "min_rows": 1
+      },
+      "speculative": {
+        "rounds": 73,
+        "drafted": 136,
+        "accepted": 72,
+        "acceptance_rate": 0.5294117647058824,
+        "tokens_per_round": 2.0,
+        "proposer": {
+          "rounds_by_rows": {
+            "1": [
+              4,
+              106.457,
+              2836.111
+            ],
+            "2": [
+              23,
+              776.109,
+              26224.104
+            ],
+            "3": [
+              30,
+              1160.265,
+              44949.867
+            ],
+            "4": [
+              12,
+              767.721,
+              98793.345
+            ],
+            "5": [
+              3,
+              144.716,
+              7025.393
+            ],
+            "6": [
+              1,
+              49.719,
+              2472.023
+            ]
+          },
+          "draft_ms": [
+            73,
+            513.75,
+            3623.56
+          ],
+          "drafted": 136,
+          "accepted": 72,
+          "committed": 145,
+          "first_rejected": 26,
+          "full_accepted": 24,
+          "eos_drafted": 0,
+          "budget_reached": 1,
+          "profile": "L2",
+          "adapter": "tiny-erc1",
+          "target_layers_per_round": 40,
+          "graphs": {
+            "captured": 12,
+            "replayed": 207,
+            "eager": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "chatcmpl-099fc7c193f8b2df66edac8b5bc72a2f",
+      "object": "chat.completion",
+      "created": 1797449996,
+      "model": "dsv41-1214-loom-ab-max",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "# Skylark's Reach (Kaelith)\n\nA language spoken by migratory birds, in which **time is expressed as distance** — because for a bird, time *is* distance. A journey of three days is \"three horizons.\" A wait is \"a wingbeat's glide.\" The future is \"ahead,\" the past is \"behind,\" and the present is \"here, under the wing.\"\n\n## Core Principle\n\nEvery temporal expression is a spatial one. There is no word for \"hour,\" \"day,\" or \"year.\" Instead:\n\n- **Distance units** double as time units: *keth* (a horizon's flight, ~a day's migration), *vora* (a wing"
+          },
+          "finish_reason": "length"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 33,
+        "completion_tokens": 146,
+        "total_tokens": 179,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "exact_mode": "exact",
+      "tensorfold": {
+        "enable_thinking": false,
+        "reasoning_effort": "none",
+        "engine": "lanes",
+        "tokens_per_second": 11.223459905646989,
+        "seconds": 13.80375534,
+        "prefill_seconds": 0.235677044,
+        "prefill_widths": [],
+        "prefill_raised": [],
+        "time_to_first_token": 0.884831758,
+        "sampling": "greedy",
+        "drafts": false,
+        "token_sha": "4c5bc0d5dbf4",
+        "token_ids": [
+          5,
+          7643,
+          2394,
+          1013,
+          734,
+          57454,
+          343,
+          45,
+          7424,
+          400,
+          868,
+          35,
+          4063,
+          19441,
+          513,
+          84647,
+          14426,
+          14,
+          295,
+          778,
+          2619,
+          8322,
+          344,
+          9971,
+          412,
+          6520,
+          666,
+          2136,
+          1754,
+          362,
+          260,
+          9145,
+          14,
+          1014,
+          982,
+          278,
+          12,
+          6520,
+          16,
+          334,
+          8572,
+          294,
+          2038,
+          3137,
+          344,
+          582,
+          30230,
+          76078,
+          2148,
+          334,
+          6361,
+          344,
+          582,
+          67,
+          24541,
+          36993,
+          734,
+          115259,
+          2148,
+          455,
+          3988,
+          344,
+          582,
+          67,
+          3846,
+          3184,
+          270,
+          3669,
+          344,
+          582,
+          2304,
+          27118,
+          3184,
+          305,
+          270,
+          2236,
+          344,
+          582,
+          1036,
+          14,
+          1202,
+          270,
+          24541,
+          4331,
+          372,
+          17635,
+          55598,
+          271,
+          16109,
+          22941,
+          5793,
+          344,
+          260,
+          16031,
+          834,
+          16,
+          2454,
+          344,
+          1119,
+          2004,
+          362,
+          582,
+          70989,
+          3184,
+          582,
+          1736,
+          3184,
+          469,
+          582,
+          24821,
+          2148,
+          13548,
+          979,
+          15,
+          2619,
+          41044,
+          7130,
+          666,
+          6042,
+          412,
+          1014,
+          7130,
+          28,
+          982,
+          77,
+          1089,
+          12,
+          343,
+          67,
+          31383,
+          734,
+          14349,
+          14,
+          6883,
+          67,
+          2173,
+          734,
+          17830,
+          754,
+          982,
+          88,
+          5861,
+          12,
+          343,
+          67,
+          24541
+        ],
+        "min_rows": 1
+      },
+      "speculative": {
+        "rounds": 145,
+        "drafted": 0,
+        "accepted": 0,
+        "acceptance_rate": 0.0,
+        "tokens_per_round": 1.006896551724138,
+        "proposer": {
+          "rounds_by_rows": {
+            "1": [
+              145,
+              6653.442,
+              327906.527
+            ]
+          },
+          "draft_ms": [
+            0,
+            0.0,
+            0.0
+          ],
+          "drafted": 0,
+          "accepted": 0,
+          "committed": 145,
+          "first_rejected": 0,
+          "full_accepted": 0,
+          "eos_drafted": 0,
+          "budget_reached": 1,
+          "profile": "L4",
+          "adapter": "mixture88-1214-step128",
+          "target_layers_per_round": 52,
+          "graphs": {
+            "captured": 9,
+            "replayed": 426,
+            "eager": 0
+          }
+        }
+      }
+    }
+  ],
+  "long_squares_l4": [
+    {
+      "id": "chatcmpl-b06278d711819a64e2b7afd5e44720fe",
+      "object": "chat.completion",
+      "created": 1797450041,
+      "model": "dsv41-1214-loom-ab-max",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "[1,4,9,16,25,36,49,64,81,100,121,144,169,196,225,256]"
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 2151,
+        "completion_tokens": 34,
+        "total_tokens": 2185,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "exact_mode": "exact",
+      "tensorfold": {
+        "enable_thinking": false,
+        "reasoning_effort": "none",
+        "engine": "lanes",
+        "tokens_per_second": 26.415402461926075,
+        "seconds": 2.726571954,
+        "prefill_seconds": 1.477215873,
+        "prefill_widths": [],
+        "prefill_raised": [],
+        "time_to_first_token": 1.479154858,
+        "sampling": "greedy",
+        "drafts": false,
+        "token_sha": "8daaaac98c8c",
+        "token_ids": [
+          61,
+          19,
+          14,
+          22,
+          14,
+          27,
+          14,
+          926,
+          14,
+          1069,
+          14,
+          1872,
+          14,
+          2505,
+          14,
+          2892,
+          14,
+          5929,
+          14,
+          1457,
+          14,
+          8245,
+          14,
+          9775,
+          14,
+          11508,
+          14,
+          2722,
+          14,
+          12825,
+          14,
+          9636,
+          63,
+          1
+        ],
+        "min_rows": 1
+      },
+      "speculative": {
+        "rounds": 33,
+        "drafted": 0,
+        "accepted": 0,
+        "acceptance_rate": 0.0,
+        "tokens_per_round": 1.0303030303030303,
+        "proposer": {
+          "rounds_by_rows": {
+            "1": [
+              33,
+              1248.94,
+              47476.921
+            ]
+          },
+          "draft_ms": [
+            0,
+            0.0,
+            0.0
+          ],
+          "drafted": 0,
+          "accepted": 0,
+          "committed": 33,
+          "first_rejected": 0,
+          "full_accepted": 0,
+          "eos_drafted": 0,
+          "budget_reached": 0,
+          "profile": "L4",
+          "adapter": "mixture88-1214-step128",
+          "target_layers_per_round": 52,
+          "graphs": {
+            "captured": 3,
+            "replayed": 96,
+            "eager": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "chatcmpl-fe0b1bbb5ee1c4ae6f3aa0be86d1d0e7",
+      "object": "chat.completion",
+      "created": 1797450044,
+      "model": "dsv41-1214-loom-ab-max",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "[1,4,9,16,25,36,49,64,81,100,121,144,169,196,225,256]"
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 2151,
+        "completion_tokens": 34,
+        "total_tokens": 2185,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "exact_mode": "exact",
+      "tensorfold": {
+        "enable_thinking": false,
+        "reasoning_effort": "none",
+        "engine": "lanes",
+        "tokens_per_second": 68.53222045148117,
+        "seconds": 1.955932813,
+        "prefill_seconds": 1.474379642,
+        "prefill_widths": [],
+        "prefill_raised": [],
+        "time_to_first_token": 1.474947032,
+        "sampling": "greedy",
+        "drafts": true,
+        "token_sha": "8daaaac98c8c",
+        "token_ids": [
+          61,
+          19,
+          14,
+          22,
+          14,
+          27,
+          14,
+          926,
+          14,
+          1069,
+          14,
+          1872,
+          14,
+          2505,
+          14,
+          2892,
+          14,
+          5929,
+          14,
+          1457,
+          14,
+          8245,
+          14,
+          9775,
+          14,
+          11508,
+          14,
+          2722,
+          14,
+          12825,
+          14,
+          9636,
+          63,
+          1
+        ],
+        "min_rows": 3
+      },
+      "speculative": {
+        "rounds": 7,
+        "drafted": 31,
+        "accepted": 27,
+        "acceptance_rate": 0.8709677419354839,
+        "tokens_per_round": 4.857142857142857,
+        "proposer": {
+          "rounds_by_rows": {
+            "3": [
+              1,
+              54.829,
+              3006.203
+            ],
+            "5": [
+              1,
+              90.395,
+              8171.272
+            ],
+            "6": [
+              5,
+              309.039,
+              19127.542
+            ]
+          },
+          "draft_ms": [
+            7,
+            33.01,
+            157.518
+          ],
+          "drafted": 31,
+          "accepted": 27,
+          "committed": 34,
+          "first_rejected": 0,
+          "full_accepted": 5,
+          "eos_drafted": 1,
+          "budget_reached": 0,
+          "profile": "L4",
+          "adapter": "mixture88-1214-step128",
+          "target_layers_per_round": 52,
+          "graphs": {
+            "captured": 9,
+            "replayed": 12,
+            "eager": 0
+          }
+        }
+      }
+    }
+  ],
+  "stock_control": {
+    "18089": [
+      {
+        "model": "dsv41-1214-loom",
+        "port": "18089",
+        "draft": false,
+        "finish": "length",
+        "task_sha256": "ddc9bd4e37c7702652264944de65269e042e0b7505088f656e0e5d8f9a8046d3",
+        "prompt_tokens": 30,
+        "cached_tokens": 0,
+        "generated": 1,
+        "ttft_ms": 202.45717908255756,
+        "elapsed_s": 0.20263981213793159,
+        "prefill_tps": 149.2718348234701,
+        "decode_tps": null,
+        "token_sha256": "9adb1464d8e0a4fc5be50834f82b5eaa4ee75dd784e012043086ad995bbc0b21",
+        "answer": "["
+      },
+      {
+        "model": "dsv41-1214-loom",
+        "port": "18089",
+        "draft": false,
+        "finish": "stop",
+        "task_sha256": "60296a7d355bb96485f0e2995959c25b8e924481203de3baa82ecad5d1121a06",
+        "prompt_tokens": 30,
+        "cached_tokens": 0,
+        "generated": 49,
+        "ttft_ms": 154.95911403559148,
+        "elapsed_s": 1.605257892049849,
+        "prefill_tps": 195.2235766776128,
+        "decode_tps": 33.0966285896768,
+        "token_sha256": "db160c9f4b6495977b0d0ad0cce9d4fdca3d677e9cca9b6cba6d426fff1c2115",
+        "answer": "[1, 4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144, 169, 196, 225, 256]"
+      },
+      {
+        "model": "dsv41-1214-loom",
+        "port": "18089",
+        "draft": true,
+        "finish": "stop",
+        "task_sha256": "71efcd3a76a468c7f3dbe1947099cca9ad7ee49d4722fe6f88e8c5f6ff8ce40d",
+        "prompt_tokens": 30,
+        "cached_tokens": 0,
+        "generated": 49,
+        "ttft_ms": 160.18917900510132,
+        "elapsed_s": 0.6075860920827836,
+        "prefill_tps": 188.84780679711096,
+        "decode_tps": 107.28728472846142,
+        "token_sha256": "db160c9f4b6495977b0d0ad0cce9d4fdca3d677e9cca9b6cba6d426fff1c2115",
+        "answer": "[1, 4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144, 169, 196, 225, 256]"
+      }
+    ],
+    "18091": [
+      {
+        "model": "dsv41-1214-loom-ab",
+        "port": "18091",
+        "draft": false,
+        "finish": "length",
+        "task_sha256": "ddc9bd4e37c7702652264944de65269e042e0b7505088f656e0e5d8f9a8046d3",
+        "prompt_tokens": 30,
+        "cached_tokens": 0,
+        "generated": 1,
+        "ttft_ms": 155.58669180609286,
+        "elapsed_s": 0.15584402484819293,
+        "prefill_tps": 194.88812476431124,
+        "decode_tps": null,
+        "token_sha256": "9adb1464d8e0a4fc5be50834f82b5eaa4ee75dd784e012043086ad995bbc0b21",
+        "answer": "["
+      },
+      {
+        "model": "dsv41-1214-loom-ab",
+        "port": "18091",
+        "draft": false,
+        "finish": "stop",
+        "task_sha256": "60296a7d355bb96485f0e2995959c25b8e924481203de3baa82ecad5d1121a06",
+        "prompt_tokens": 30,
+        "cached_tokens": 0,
+        "generated": 49,
+        "ttft_ms": 155.9021130669862,
+        "elapsed_s": 1.3827943860087544,
+        "prefill_tps": 194.05110465208415,
+        "decode_tps": 39.123239308459006,
+        "token_sha256": "db160c9f4b6495977b0d0ad0cce9d4fdca3d677e9cca9b6cba6d426fff1c2115",
+        "answer": "[1, 4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144, 169, 196, 225, 256]"
+      },
+      {
+        "model": "dsv41-1214-loom-ab",
+        "port": "18091",
+        "draft": true,
+        "finish": "stop",
+        "task_sha256": "71efcd3a76a468c7f3dbe1947099cca9ad7ee49d4722fe6f88e8c5f6ff8ce40d",
+        "prompt_tokens": 30,
+        "cached_tokens": 0,
+        "generated": 49,
+        "ttft_ms": 159.78486114181578,
+        "elapsed_s": 0.5986116610001773,
+        "prefill_tps": 189.4840579640576,
+        "decode_tps": 109.38256281405964,
+        "token_sha256": "db160c9f4b6495977b0d0ad0cce9d4fdca3d677e9cca9b6cba6d426fff1c2115",
+        "answer": "[1, 4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144, 169, 196, 225, 256]"
+      }
+    ]
+  },
+  "economics": {
+    "url": "http://192.168.88.240:18091/v1",
+    "draft": true,
+    "max_tokens": 256,
+    "max_attempts": 1,
+    "panel_sha256": "9c04ec0f026251728f8b763df6986b5c3ec92d89a213a365a64204b48c319b8d",
+    "power_scope": "amdgpu hwmon, not wall; samples [seconds from batch start, watts]",
+    "runs": [
+      {
+        "repetition": 1,
+        "models": [
+          "dsv41-1214-loom-ab"
+        ],
+        "warmup": [
+          {
+            "model": "dsv41-1214-loom-ab",
+            "task": "warmup",
+            "attempt": 1,
+            "task_sha256": "ba9017d17c235194d4a494dcb397bfb96a07e4d1089af0d7d0d61b4e5a7be85b",
+            "draft": true,
+            "finish": "stop",
+            "ttft_ms": 166.56476599746384,
+            "success": true,
+            "error": null,
+            "start_s": 0.0005410810117609799,
+            "generated": 18,
+            "prompt_tokens": 32,
+            "cached_tokens": 0,
+            "token_sha256": "d63c40125fc036f0e668b64b0634055ef691a0231e03b409019fbccc9aae5afe",
+            "speculative": {
+              "rounds": 4,
+              "drafted": 20,
+              "accepted": 14,
+              "acceptance_rate": 0.7,
+              "tokens_per_round": 4.5,
+              "proposer": {
+                "rounds_by_rows": {
+                  "6": [
+                    4,
+                    185.389,
+                    8607.35
+                  ]
+                },
+                "draft_ms": [
+                  4,
+                  18.242,
+                  83.517
+                ],
+                "drafted": 20,
+                "accepted": 14,
+                "committed": 18,
+                "first_rejected": 0,
+                "full_accepted": 2,
+                "eos_drafted": 1,
+                "budget_reached": 0,
+                "profile": "L1",
+                "adapter": "none",
+                "target_layers_per_round": 40,
+                "graphs": {
+                  "captured": 0,
+                  "replayed": 12,
+                  "eager": 0
+                }
+              }
+            },
+            "prefill_tps": 194.10456045085976,
+            "decode_tps": 85.45819006951957,
+            "elapsed_s": 0.3654924519942142,
+            "answer": "[2,4,6,8,10,12,14,16]"
+          }
+        ],
+        "attempts": [
+          {
+            "model": "dsv41-1214-loom-ab",
+            "task": "dedupe",
+            "attempt": 1,
+            "task_sha256": "0de8809d9a09f317cabc39903caed0615658bbe97715f3d41b347b8753f3af17",
+            "draft": true,
+            "finish": "stop",
+            "ttft_ms": 207.81323401024565,
+            "success": true,
+            "error": null,
+            "start_s": 0.0003527789958752692,
+            "generated": 9,
+            "prompt_tokens": 41,
+            "cached_tokens": 0,
+            "token_sha256": "5eea9e1bc6d8c8179a5a635d6dcf115c20c7ad221a1becd522c21cfb7cffd2e7",
+            "speculative": {
+              "rounds": 2,
+              "drafted": 10,
+              "accepted": 7,
+              "acceptance_rate": 0.7,
+              "tokens_per_round": 4.5,
+              "proposer": {
+                "rounds_by_rows": {
+                  "6": [
+                    2,
+                    97.505,
+                    4759.13
+                  ]
+                },
+                "draft_ms": [
+                  2,
+                  9.804,
+                  48.093
+                ],
+                "drafted": 10,
+                "accepted": 7,
+                "committed": 9,
+                "first_rejected": 0,
+                "full_accepted": 1,
+                "eos_drafted": 1,
+                "budget_reached": 0,
+                "profile": "L1",
+                "adapter": "none",
+                "target_layers_per_round": 40,
+                "graphs": {
+                  "captured": 0,
+                  "replayed": 6,
+                  "eager": 0
+                }
+              }
+            },
+            "prefill_tps": 199.20850283304614,
+            "decode_tps": 78.29087880050169,
+            "elapsed_s": 0.3099962740088813,
+            "answer": "list(dict.fromkeys(xs))"
+          },
+          {
+            "model": "dsv41-1214-loom-ab",
+            "task": "ledger",
+            "attempt": 1,
+            "task_sha256": "cbf6a6236edb0fdcfa50066891f93bd66fc5038df7a349fbef0a13451e6a9ec5",
+            "draft": true,
+            "finish": "stop",
+            "ttft_ms": 245.1938719896134,
+            "success": true,
+            "error": null,
+            "start_s": 0.3202688340097666,
+            "generated": 11,
+            "prompt_tokens": 64,
+            "cached_tokens": 0,
+            "token_sha256": "6bee7a07eea9e80f8bd7cd0acf6751d2aea85bf6433437f49670134ad39c3ea6",
+            "speculative": {
+              "rounds": 2,
+              "drafted": 10,
+              "accepted": 9,
+              "acceptance_rate": 0.9,
+              "tokens_per_round": 5.5,
+              "proposer": {
+                "rounds_by_rows": {
+                  "6": [
+                    2,
+                    105.689,
+                    5591.303
+                  ]
+                },
+                "draft_ms": [
+                  2,
+                  10.173,
+                  51.805
+                ],
+                "drafted": 10,
+                "accepted": 9,
+                "committed": 11,
+                "first_rejected": 0,
+                "full_accepted": 1,
+                "eos_drafted": 1,
+                "budget_reached": 0,
+                "profile": "L1",
+                "adapter": "none",
+                "target_layers_per_round": 40,
+                "graphs": {
+                  "captured": 0,
+                  "replayed": 6,
+                  "eager": 0
+                }
+              }
+            },
+            "prefill_tps": 262.6208879339428,
+            "decode_tps": 90.53710276191921,
+            "elapsed_s": 0.3556458269886207,
+            "answer": "{\"A\":3,\"B\":-3}"
+          },
+          {
+            "model": "dsv41-1214-loom-ab",
+            "task": "alias",
+            "attempt": 1,
+            "task_sha256": "56276007d5e8aba36ce06824f2288e7bf92dcd5362293b6f2b223b5fbfeb94c3",
+            "draft": true,
+            "finish": "stop",
+            "ttft_ms": 250.00860099680722,
+            "success": true,
+            "error": null,
+            "start_s": 0.6765878899896052,
+            "generated": 12,
+            "prompt_tokens": 53,
+            "cached_tokens": 0,
+            "token_sha256": "35a439dca6a5b0efc5a7ef516fb9ac03d89a98c85de84bd3c5f8715f7e6762d9",
+            "speculative": {
+              "rounds": 4,
+              "drafted": 15,
+              "accepted": 8,
+              "acceptance_rate": 0.5333333333333333,
+              "tokens_per_round": 3.0,
+              "proposer": {
+                "rounds_by_rows": {
+                  "4": [
+                    2,
+                    78.433,
+                    3082.693
+                  ],
+                  "5": [
+                    1,
+                    41.562,
+                    1727.409
+                  ],
+                  "6": [
+                    1,
+                    51.718,
+                    2674.716
+                  ]
+                },
+                "draft_ms": [
+                  4,
+                  18.506,
+                  85.8
+                ],
+                "drafted": 15,
+                "accepted": 8,
+                "committed": 12,
+                "first_rejected": 1,
+                "full_accepted": 0,
+                "eos_drafted": 1,
+                "budget_reached": 0,
+                "profile": "L1",
+                "adapter": "none",
+                "target_layers_per_round": 40,
+                "graphs": {
+                  "captured": 0,
+                  "replayed": 12,
+                  "eager": 0
+                }
+              }
+            },
+            "prefill_tps": 213.40874527294596,
+            "decode_tps": 59.391239787307576,
+            "elapsed_s": 0.4352211010118481,
+            "answer": "[[9],[0,5],[0,5]]"
+          }
+        ],
+        "power": {
+          "strix4": {
+            "samples": [
+              [
+                -0.1743425489985384,
+                114.019
+              ],
+              [
+                -0.0738937749993056,
+                104.499
+              ],
+              [
+                0.02665773601620458,
+                98.778
+              ],
+              [
+                0.12728305949713103,
+                102.964
+              ],
+              [
+                0.2281726869987324,
+                106.767
+              ],
+              [
+                0.3287146804796066,
+                109.374
+              ],
+              [
+                0.42928171998937614,
+                112.896
+              ],
+              [
+                0.530244388995925,
+                116.317
+              ],
+              [
+                0.6312590954767074,
+                119.51
+              ],
+              [
+                0.7322668439883273,
+                122.788
+              ],
+              [
+                0.8332460545061622,
+                125.553
+              ],
+              [
+                0.9341913310054224,
+                127.461
+              ],
+              [
+                1.0351589694910217,
+                129.305
+              ],
+              [
+                1.1126606730103958,
+                131.1
+              ]
+            ],
+            "error": null,
+            "source": "/sys/class/hwmon/hwmon2/power1_average",
+            "joules": 129.4644624673343
+          },
+          "strix3": {
+            "samples": [
+              [
+                -0.0003072445106226951,
+                93.406
+              ],
+              [
+                0.10121877799974754,
+                96.815
+              ],
+              [
+                0.20349343898124062,
+                100.771
+              ],
+              [
+                0.3048725069966167,
+                104.305
+              ],
+              [
+                0.40695641198544763,
+                106.799
+              ],
+              [
+                0.5095773004868533,
+                110.003
+              ],
+              [
+                0.6114986365137156,
+                112.869
+              ],
+              [
+                0.7145918530004565,
+                116.097
+              ],
+              [
+                0.8176591205119621,
+                118.839
+              ],
+              [
+                0.9194932839891408,
+                121.314
+              ],
+              [
+                1.0213662445021328,
+                122.267
+              ],
+              [
+                1.1139649509859737,
+                123.942
+              ]
+            ],
+            "error": null,
+            "source": "/sys/class/hwmon/hwmon2/power1_average",
+            "joules": 123.12592765210651
+          }
+        },
+        "summary": {
+          "tasks": 3,
+          "successes": 3,
+          "first_try_successes": 3,
+          "success_rate": 1.0,
+          "attempts": 3,
+          "errors": 0,
+          "attempts_per_success": 1.0,
+          "median_ttft_ms": 245.1938719896134,
+          "request_seconds": 1.10086320200935,
+          "generated": 32,
+          "prompt_tokens": 158,
+          "cached_tokens": 0,
+          "generated_per_success": 10.666666666666666,
+          "elapsed_s": 1.1123369279957842,
+          "joules": 252.59039011944083,
+          "seconds_per_success": 0.3707789759985947,
+          "joules_per_success": 84.19679670648027
+        }
+      },
+      {
+        "repetition": 1,
+        "models": [
+          "dsv41-1214-loom-ab-efficient"
+        ],
+        "warmup": [
+          {
+            "model": "dsv41-1214-loom-ab-efficient",
+            "task": "warmup",
+            "attempt": 1,
+            "task_sha256": "ba9017d17c235194d4a494dcb397bfb96a07e4d1089af0d7d0d61b4e5a7be85b",
+            "draft": true,
+            "finish": "stop",
+            "ttft_ms": 166.6131870006211,
+            "success": true,
+            "error": null,
+            "start_s": 0.0004899959894828498,
+            "generated": 18,
+            "prompt_tokens": 32,
+            "cached_tokens": 0,
+            "token_sha256": "d63c40125fc036f0e668b64b0634055ef691a0231e03b409019fbccc9aae5afe",
+            "speculative": {
+              "rounds": 4,
+              "drafted": 20,
+              "accepted": 14,
+              "acceptance_rate": 0.7,
+              "tokens_per_round": 4.5,
+              "proposer": {
+                "rounds_by_rows": {
+                  "6": [
+                    4,
+                    187.409,
+                    8797.756
+                  ]
+                },
+                "draft_ms": [
+                  4,
+                  18.116,
+                  82.376
+                ],
+                "drafted": 20,
+                "accepted": 14,
+                "committed": 18,
+                "first_rejected": 0,
+                "full_accepted": 2,
+                "eos_drafted": 1,
+                "budget_reached": 0,
+                "profile": "L2",
+                "adapter": "tiny-erc1",
+                "target_layers_per_round": 40,
+                "graphs": {
+                  "captured": 0,
+                  "replayed": 12,
+                  "eager": 0
+                }
+              }
+            },
+            "prefill_tps": 194.12778966486943,
+            "decode_tps": 84.79527368531079,
+            "elapsed_s": 0.3670960589952301,
+            "answer": "[2,4,6,8,10,12,14,16]"
+          }
+        ],
+        "attempts": [
+          {
+            "model": "dsv41-1214-loom-ab-efficient",
+            "task": "dedupe",
+            "attempt": 1,
+            "task_sha256": "0de8809d9a09f317cabc39903caed0615658bbe97715f3d41b347b8753f3af17",
+            "draft": true,
+            "finish": "stop",
+            "ttft_ms": 210.26820200495422,
+            "success": true,
+            "error": null,
+            "start_s": 0.0002489049802534282,
+            "generated": 9,
+            "prompt_tokens": 41,
+            "cached_tokens": 0,
+            "token_sha256": "5eea9e1bc6d8c8179a5a635d6dcf115c20c7ad221a1becd522c21cfb7cffd2e7",
+            "speculative": {
+              "rounds": 2,
+              "drafted": 10,
+              "accepted": 7,
+              "acceptance_rate": 0.7,
+              "tokens_per_round": 4.5,
+              "proposer": {
+                "rounds_by_rows": {
+                  "6": [
+                    2,
+                    98.305,
+                    4839.096
+                  ]
+                },
+                "draft_ms": [
+                  2,
+                  9.834,
+                  48.414
+                ],
+                "drafted": 10,
+                "accepted": 7,
+                "committed": 9,
+                "first_rejected": 0,
+                "full_accepted": 1,
+                "eos_drafted": 1,
+                "budget_reached": 0,
+                "profile": "L2",
+                "adapter": "tiny-erc1",
+                "target_layers_per_round": 40,
+                "graphs": {
+                  "captured": 0,
+                  "replayed": 6,
+                  "eager": 0
+                }
+              }
+            },
+            "prefill_tps": 196.73088733758533,
+            "decode_tps": 77.94415282234193,
+            "elapsed_s": 0.312905792001402,
+            "answer": "list(dict.fromkeys(xs))"
+          },
+          {
+            "model": "dsv41-1214-loom-ab-efficient",
+            "task": "ledger",
+            "attempt": 1,
+            "task_sha256": "cbf6a6236edb0fdcfa50066891f93bd66fc5038df7a349fbef0a13451e6a9ec5",
+            "draft": true,
+            "finish": "stop",
+            "ttft_ms": 249.25297798472457,
+            "success": true,
+            "error": null,
+            "start_s": 0.3138832389959134,
+            "generated": 11,
+            "prompt_tokens": 64,
+            "cached_tokens": 0,
+            "token_sha256": "6bee7a07eea9e80f8bd7cd0acf6751d2aea85bf6433437f49670134ad39c3ea6",
+            "speculative": {
+              "rounds": 2,
+              "drafted": 10,
+              "accepted": 9,
+              "acceptance_rate": 0.9,
+              "tokens_per_round": 5.5,
+              "proposer": {
+                "rounds_by_rows": {
+                  "6": [
+                    2,
+                    104.867,
+                    5516.191
+                  ]
+                },
+                "draft_ms": [
+                  2,
+                  10.216,
+                  52.223
+                ],
+                "drafted": 10,
+                "accepted": 9,
+                "committed": 11,
+                "first_rejected": 0,
+                "full_accepted": 1,
+                "eos_drafted": 1,
+                "budget_reached": 0,
+                "profile": "L2",
+                "adapter": "tiny-erc1",
+                "target_layers_per_round": 40,
+                "graphs": {
+                  "captured": 0,
+                  "replayed": 6,
+                  "eager": 0
+                }
+              }
+            },
+            "prefill_tps": 259.0517330358556,
+            "decode_tps": 91.00130582995004,
+            "elapsed_s": 0.35914151099859737,
+            "answer": "{\"A\":3,\"B\":-3}"
+          },
+          {
+            "model": "dsv41-1214-loom-ab-efficient",
+            "task": "alias",
+            "attempt": 1,
+            "task_sha256": "56276007d5e8aba36ce06824f2288e7bf92dcd5362293b6f2b223b5fbfeb94c3",
+            "draft": true,
+            "finish": "stop",
+            "ttft_ms": 253.69849801063538,
+            "success": true,
+            "error": null,
+            "start_s": 0.6734351169725414,
+            "generated": 12,
+            "prompt_tokens": 53,
+            "cached_tokens": 0,
+            "token_sha256": "35a439dca6a5b0efc5a7ef516fb9ac03d89a98c85de84bd3c5f8715f7e6762d9",
+            "speculative": {
+              "rounds": 4,
+              "drafted": 15,
+              "accepted": 8,
+              "acceptance_rate": 0.5333333333333333,
+              "tokens_per_round": 3.0,
+              "proposer": {
+                "rounds_by_rows": {
+                  "4": [
+                    2,
+                    76.769,
+                    2948.966
+                  ],
+                  "5": [
+                    1,
+                    42.02,
+                    1765.645
+                  ],
+                  "6": [
+                    1,
+                    52.479,
+                    2754.059
+                  ]
+                },
+                "draft_ms": [
+                  4,
+                  18.545,
+                  86.158
+                ],
+                "drafted": 15,
+                "accepted": 8,
+                "committed": 12,
+                "first_rejected": 1,
+                "full_accepted": 0,
+                "eos_drafted": 1,
+                "budget_reached": 0,
+                "profile": "L2",
+                "adapter": "tiny-erc1",
+                "target_layers_per_round": 40,
+                "graphs": {
+                  "captured": 0,
+                  "replayed": 12,
+                  "eager": 0
+                }
+              }
+            },
+            "prefill_tps": 210.79313342561034,
+            "decode_tps": 59.716516794168854,
+            "elapsed_s": 0.43790214200271294,
+            "answer": "[[9],[0,5],[0,5]]"
+          }
+        ],
+        "power": {
+          "strix4": {
+            "samples": [
+              [
+                -0.1725519114988856,
+                133.636
+              ],
+              [
+                -0.07213605451397598,
+                122.4
+              ],
+              [
+                0.028318805969320238,
+                114.999
+              ],
+              [
+                0.1289036989910528,
+                117.652
+              ],
+              [
+                0.22987654147436842,
+                120.1
+              ],
+              [
+                0.33088709047297016,
+                122.287
+              ],
+              [
+                0.4318922094826121,
+                124.604
+              ],
+              [
+                0.5329316919960547,
+                126.933
+              ],
+              [
+                0.6339933715062216,
+                129.135
+              ],
+              [
+                0.7349304225062951,
+                130.887
+              ],
+              [
+                0.8359319794690236,
+                132.301
+              ],
+              [
+                0.9368891489866655,
+                133.653
+              ],
+              [
+                1.0374063449853566,
+                134.474
+              ],
+              [
+                1.112673347000964,
+                135.223
+              ]
+            ],
+            "error": null,
+            "source": "/sys/class/hwmon/hwmon2/power1_average",
+            "joules": 140.68756679125525
+          },
+          "strix3": {
+            "samples": [
+              [
+                -0.00030819152016192675,
+                110.525
+              ],
+              [
+                0.10080341150751337,
+                112.421
+              ],
+              [
+                0.20280787796946242,
+                114.984
+              ],
+              [
+                0.30478992249118164,
+                117.151
+              ],
+              [
+                0.40615315549075603,
+                119.269
+              ],
+              [
+                0.5076867014868185,
+                121.435
+              ],
+              [
+                0.6107381699839607,
+                123.651
+              ],
+              [
+                0.7137375460006297,
+                125.767
+              ],
+              [
+                0.8157139954855666,
+                127.576
+              ],
+              [
+                0.9181982234877069,
+                129.16
+              ],
+              [
+                1.0206693319778424,
+                129.765
+              ],
+              [
+                1.113114901992958,
+                130.522
+              ]
+            ],
+            "error": null,
+            "source": "/sys/class/hwmon/hwmon2/power1_average",
+            "joules": 135.54021703089742
+          }
+        },
+        "summary": {
+          "tasks": 3,
+          "successes": 3,
+          "first_try_successes": 3,
+          "success_rate": 1.0,
+          "attempts": 3,
+          "errors": 0,
+          "attempts_per_success": 1.0,
+          "median_ttft_ms": 249.25297798472457,
+          "request_seconds": 1.1099494450027123,
+          "generated": 32,
+          "prompt_tokens": 158,
+          "cached_tokens": 0,
+          "generated_per_success": 10.666666666666666,
+          "elapsed_s": 1.1117544889857527,
+          "joules": 276.2277838221527,
+          "seconds_per_success": 0.3705848296619176,
+          "joules_per_success": 92.07592794071756
+        }
+      },
+      {
+        "repetition": 1,
+        "models": [
+          "dsv41-1214-loom-ab-max"
+        ],
+        "warmup": [
+          {
+            "model": "dsv41-1214-loom-ab-max",
+            "task": "warmup",
+            "attempt": 1,
+            "task_sha256": "ba9017d17c235194d4a494dcb397bfb96a07e4d1089af0d7d0d61b4e5a7be85b",
+            "draft": true,
+            "finish": "stop",
+            "ttft_ms": 213.05167500395328,
+            "success": true,
+            "error": null,
+            "start_s": 0.0004903759981971234,
+            "generated": 18,
+            "prompt_tokens": 32,
+            "cached_tokens": 0,
+            "token_sha256": "d63c40125fc036f0e668b64b0634055ef691a0231e03b409019fbccc9aae5afe",
+            "speculative": {
+              "rounds": 3,
+              "drafted": 15,
+              "accepted": 15,
+              "acceptance_rate": 1.0,
+              "tokens_per_round": 6.0,
+              "proposer": {
+                "rounds_by_rows": {
+                  "6": [
+                    3,
+                    188.082,
+                    11809.373
+                  ]
+                },
+                "draft_ms": [
+                  3,
+                  13.699,
+                  62.636
+                ],
+                "drafted": 15,
+                "accepted": 15,
+                "committed": 18,
+                "first_rejected": 0,
+                "full_accepted": 3,
+                "eos_drafted": 1,
+                "budget_reached": 0,
+                "profile": "L4",
+                "adapter": "mixture88-1214-step128",
+                "target_layers_per_round": 52,
+                "graphs": {
+                  "captured": 0,
+                  "replayed": 9,
+                  "eager": 0
+                }
+              }
+            },
+            "prefill_tps": 151.53900742859366,
+            "decode_tps": 86.44523904905864,
+            "elapsed_s": 0.4097079650091473,
+            "answer": "[2,4,6,8,10,12,14,16]"
+          }
+        ],
+        "attempts": [
+          {
+            "model": "dsv41-1214-loom-ab-max",
+            "task": "dedupe",
+            "attempt": 1,
+            "task_sha256": "0de8809d9a09f317cabc39903caed0615658bbe97715f3d41b347b8753f3af17",
+            "draft": true,
+            "finish": "stop",
+            "ttft_ms": 269.0420059952885,
+            "success": true,
+            "error": null,
+            "start_s": 0.0002367020060773939,
+            "generated": 9,
+            "prompt_tokens": 41,
+            "cached_tokens": 0,
+            "token_sha256": "5eea9e1bc6d8c8179a5a635d6dcf115c20c7ad221a1becd522c21cfb7cffd2e7",
+            "speculative": {
+              "rounds": 2,
+              "drafted": 10,
+              "accepted": 7,
+              "acceptance_rate": 0.7,
+              "tokens_per_round": 4.5,
+              "proposer": {
+                "rounds_by_rows": {
+                  "6": [
+                    2,
+                    128.882,
+                    8312.657
+                  ]
+                },
+                "draft_ms": [
+                  2,
+                  9.993,
+                  50.004
+                ],
+                "drafted": 10,
+                "accepted": 7,
+                "committed": 9,
+                "first_rejected": 0,
+                "full_accepted": 1,
+                "eos_drafted": 1,
+                "budget_reached": 0,
+                "profile": "L4",
+                "adapter": "mixture88-1214-step128",
+                "target_layers_per_round": 52,
+                "graphs": {
+                  "captured": 0,
+                  "replayed": 6,
+                  "eager": 0
+                }
+              }
+            },
+            "prefill_tps": 153.09380378855113,
+            "decode_tps": 59.80631828382033,
+            "elapsed_s": 0.40280713699758053,
+            "answer": "list(dict.fromkeys(xs))"
+          },
+          {
+            "model": "dsv41-1214-loom-ab-max",
+            "task": "ledger",
+            "attempt": 1,
+            "task_sha256": "cbf6a6236edb0fdcfa50066891f93bd66fc5038df7a349fbef0a13451e6a9ec5",
+            "draft": true,
+            "finish": "stop",
+            "ttft_ms": 320.23884798400104,
+            "success": true,
+            "error": null,
+            "start_s": 0.40386558501631953,
+            "generated": 11,
+            "prompt_tokens": 64,
+            "cached_tokens": 0,
+            "token_sha256": "6bee7a07eea9e80f8bd7cd0acf6751d2aea85bf6433437f49670134ad39c3ea6",
+            "speculative": {
+              "rounds": 2,
+              "drafted": 10,
+              "accepted": 9,
+              "acceptance_rate": 0.9,
+              "tokens_per_round": 5.5,
+              "proposer": {
+                "rounds_by_rows": {
+                  "6": [
+                    2,
+                    138.116,
+                    9565.852
+                  ]
+                },
+                "draft_ms": [
+                  2,
+                  9.898,
+                  48.999
+                ],
+                "drafted": 10,
+                "accepted": 9,
+                "committed": 11,
+                "first_rejected": 0,
+                "full_accepted": 1,
+                "eos_drafted": 1,
+                "budget_reached": 0,
+                "profile": "L4",
+                "adapter": "mixture88-1214-step128",
+                "target_layers_per_round": 52,
+                "graphs": {
+                  "captured": 0,
+                  "replayed": 6,
+                  "eager": 0
+                }
+              }
+            },
+            "prefill_tps": 200.8429876020785,
+            "decode_tps": 69.92428870454167,
+            "elapsed_s": 0.46325067098950967,
+            "answer": "{\"A\":3,\"B\":-3}"
+          },
+          {
+            "model": "dsv41-1214-loom-ab-max",
+            "task": "alias",
+            "attempt": 1,
+            "task_sha256": "56276007d5e8aba36ce06824f2288e7bf92dcd5362293b6f2b223b5fbfeb94c3",
+            "draft": true,
+            "finish": "stop",
+            "ttft_ms": 324.78220100165345,
+            "success": true,
+            "error": null,
+            "start_s": 0.867938072013203,
+            "generated": 12,
+            "prompt_tokens": 53,
+            "cached_tokens": 0,
+            "token_sha256": "35a439dca6a5b0efc5a7ef516fb9ac03d89a98c85de84bd3c5f8715f7e6762d9",
+            "speculative": {
+              "rounds": 4,
+              "drafted": 14,
+              "accepted": 8,
+              "acceptance_rate": 0.5714285714285714,
+              "tokens_per_round": 3.0,
+              "proposer": {
+                "rounds_by_rows": {
+                  "4": [
+                    3,
+                    154.897,
+                    7997.807
+                  ],
+                  "6": [
+                    1,
+                    68.254,
+                    4658.58
+                  ]
+                },
+                "draft_ms": [
+                  4,
+                  18.64,
+                  87.013
+                ],
+                "drafted": 14,
+                "accepted": 8,
+                "committed": 12,
+                "first_rejected": 1,
+                "full_accepted": 1,
+                "eos_drafted": 1,
+                "budget_reached": 0,
+                "profile": "L4",
+                "adapter": "mixture88-1214-step128",
+                "target_layers_per_round": 52,
+                "graphs": {
+                  "captured": 0,
+                  "replayed": 12,
+                  "eager": 0
+                }
+              }
+            },
+            "prefill_tps": 164.02854451966658,
+            "decode_tps": 46.43028440792693,
+            "elapsed_s": 0.5616965369845275,
+            "answer": "[[9],[0,5],[0,5]]"
+          }
+        ],
+        "power": {
+          "strix4": {
+            "samples": [
+              [
+                -0.16671974601922557,
+                136.152
+              ],
+              [
+                -0.06547399249393493,
+                124.526
+              ],
+              [
+                0.0360966180160176,
+                117.93
+              ],
+              [
+                0.13724549050675705,
+                120.338
+              ],
+              [
+                0.23825091449543834,
+                122.687
+              ],
+              [
+                0.341388975008158,
+                124.397
+              ],
+              [
+                0.44424697651993483,
+                125.927
+              ],
+              [
+                0.5449494845233858,
+                127.727
+              ],
+              [
+                0.6470373265328817,
+                130.015
+              ],
+              [
+                0.7490381064999383,
+                132.307
+              ],
+              [
+                0.8499463039916009,
+                134.245
+              ],
+              [
+                0.9509184110211208,
+                135.355
+              ],
+              [
+                1.0519426855025813,
+                136.47
+              ],
+              [
+                1.1530027065309696,
+                137.527
+              ],
+              [
+                1.253907201520633,
+                137.594
+              ],
+              [
+                1.3543793844874017,
+                137.433
+              ],
+              [
+                1.435186145507032,
+                137.268
+              ]
+            ],
+            "error": null,
+            "source": "/sys/class/hwmon/hwmon2/power1_average",
+            "joules": 186.2719626314156
+          },
+          "strix3": {
+            "samples": [
+              [
+                -0.0002756949979811907,
+                114.127
+              ],
+              [
+                0.10129514551954344,
+                115.659
+              ],
+              [
+                0.20367055048700422,
+                117.767
+              ],
+              [
+                0.30568511551246047,
+                119.582
+              ],
+              [
+                0.4081095270230435,
+                120.805
+              ],
+              [
+                0.5111216570076067,
+                122.839
+              ],
+              [
+                0.6132378774927929,
+                124.867
+              ],
+              [
+                0.7145930750120897,
+                127.41
+              ],
+              [
+                0.8163731070235372,
+                128.92
+              ],
+              [
+                0.9184986850013956,
+                130.384
+              ],
+              [
+                1.0211803925049026,
+                131.76
+              ],
+              [
+                1.1236712579848245,
+                132.797
+              ],
+              [
+                1.2256331100070383,
+                133.249
+              ],
+              [
+                1.32764411350945,
+                133.069
+              ],
+              [
+                1.4295031584915705,
+                133.266
+              ],
+              [
+                1.4306377689936198,
+                133.266
+              ]
+            ],
+            "error": null,
+            "source": "/sys/class/hwmon/hwmon2/power1_average",
+            "joules": 180.07208746034135
+          }
+        },
+        "summary": {
+          "tasks": 3,
+          "successes": 3,
+          "first_try_successes": 3,
+          "success_rate": 1.0,
+          "attempts": 3,
+          "errors": 0,
+          "attempts_per_success": 1.0,
+          "median_ttft_ms": 320.23884798400104,
+          "request_seconds": 1.4277543449716177,
+          "generated": 32,
+          "prompt_tokens": 158,
+          "cached_tokens": 0,
+          "generated_per_success": 10.666666666666666,
+          "elapsed_s": 1.4300576400128193,
+          "joules": 366.3440500917569,
+          "seconds_per_success": 0.4766858800042731,
+          "joules_per_success": 122.11468336391897
+        }
+      }
+    ],
+    "comparisons": [
+      {
+        "repetition": 1,
+        "baseline": "dsv41-1214-loom-ab",
+        "candidate": "dsv41-1214-loom-ab-efficient",
+        "extra_successes": 0,
+        "delta_seconds": -0.0005824390100315213,
+        "delta_joules": 23.637393702711847,
+        "delta_generated": 0,
+        "seconds_per_extra_success": null,
+        "joules_per_extra_success": null
+      },
+      {
+        "repetition": 1,
+        "baseline": "dsv41-1214-loom-ab",
+        "candidate": "dsv41-1214-loom-ab-max",
+        "extra_successes": 0,
+        "delta_seconds": 0.3177207120170351,
+        "delta_joules": 113.75365997231609,
+        "delta_generated": 0,
+        "seconds_per_extra_success": null,
+        "joules_per_extra_success": null
+      }
+    ]
+  },
+  "dashboard": [
+    {
+      "benchId": "001afca1-4540-4d9a-b510-49afe2aa8bff",
+      "startedAt": 1797450487835,
+      "config": {
+        "port": 18091,
+        "modelId": "dsv41-1214-loom-ab",
+        "concurrencies": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "maxTokens": 200,
+        "promptType": "prose"
+      },
+      "status": "completed",
+      "results": [
+        {
+          "concurrency": 1,
+          "streamsOk": 1,
+          "streamsFailed": 0,
+          "meanDecodeTps": 60.06,
+          "medianDecodeTps": 60.06,
+          "minDecodeTps": 60.06,
+          "maxDecodeTps": 60.06,
+          "meanTtftMs": 165.26,
+          "medianTtftMs": 165.26,
+          "aggregateDecodeTps": 60.06,
+          "meanPrefillTps": 193.64,
+          "medianPrefillTps": 193.64,
+          "aggregatePrefillTps": 193.64,
+          "totalPrefillTokens": 32,
+          "totalDecodeTokens": 199,
+          "totalCompletionTokens": 200,
+          "durationMs": 3481.99,
+          "error": null,
+          "model": "dsv41-1214-loom-ab"
+        },
+        {
+          "concurrency": 2,
+          "streamsOk": 2,
+          "streamsFailed": 0,
+          "meanDecodeTps": 39.54,
+          "medianDecodeTps": 39.54,
+          "minDecodeTps": 36.79,
+          "maxDecodeTps": 42.29,
+          "meanTtftMs": 305.73,
+          "medianTtftMs": 305.73,
+          "aggregateDecodeTps": 73.59,
+          "meanPrefillTps": 144.89,
+          "medianPrefillTps": 144.89,
+          "aggregatePrefillTps": 189.39,
+          "totalPrefillTokens": 78,
+          "totalDecodeTokens": 398,
+          "totalCompletionTokens": 400,
+          "durationMs": 5611.54,
+          "error": null,
+          "model": "dsv41-1214-loom-ab"
+        },
+        {
+          "concurrency": 3,
+          "streamsOk": 3,
+          "streamsFailed": 0,
+          "meanDecodeTps": 34.71,
+          "medianDecodeTps": 34.91,
+          "minDecodeTps": 33.82,
+          "maxDecodeTps": 35.41,
+          "meanTtftMs": 398.86,
+          "medianTtftMs": 398.97,
+          "aggregateDecodeTps": 97.95,
+          "meanPrefillTps": 118.8,
+          "medianPrefillTps": 97.75,
+          "aggregatePrefillTps": 196.03,
+          "totalPrefillTokens": 117,
+          "totalDecodeTokens": 597,
+          "totalCompletionTokens": 600,
+          "durationMs": 6300.72,
+          "error": null,
+          "model": "dsv41-1214-loom-ab"
+        },
+        {
+          "concurrency": 4,
+          "streamsOk": 4,
+          "streamsFailed": 0,
+          "meanDecodeTps": 27.29,
+          "medianDecodeTps": 26.69,
+          "minDecodeTps": 25.59,
+          "maxDecodeTps": 30.19,
+          "meanTtftMs": 498.12,
+          "medianTtftMs": 497.8,
+          "aggregateDecodeTps": 102.38,
+          "meanPrefillTps": 101.15,
+          "medianPrefillTps": 81.57,
+          "aggregatePrefillTps": 196.09,
+          "totalPrefillTokens": 156,
+          "totalDecodeTokens": 796,
+          "totalCompletionTokens": 800,
+          "durationMs": 7981.75,
+          "error": null,
+          "model": "dsv41-1214-loom-ab"
+        },
+        {
+          "concurrency": 5,
+          "streamsOk": 5,
+          "streamsFailed": 0,
+          "meanDecodeTps": 33.89,
+          "medianDecodeTps": 28.75,
+          "minDecodeTps": 26.58,
+          "maxDecodeTps": 57.81,
+          "meanTtftMs": 1903.05,
+          "medianTtftMs": 597.41,
+          "aggregateDecodeTps": 92.47,
+          "meanPrefillTps": 81.83,
+          "medianPrefillTps": 65.28,
+          "aggregatePrefillTps": 25.93,
+          "totalPrefillTokens": 195,
+          "totalDecodeTokens": 995,
+          "totalCompletionTokens": 1000,
+          "durationMs": 10967.01,
+          "error": null,
+          "model": "dsv41-1214-loom-ab"
+        },
+        {
+          "concurrency": 6,
+          "streamsOk": 6,
+          "streamsFailed": 0,
+          "meanDecodeTps": 32.52,
+          "medianDecodeTps": 28.42,
+          "minDecodeTps": 26.42,
+          "maxDecodeTps": 42.81,
+          "meanTtftMs": 2904.62,
+          "medianTtftMs": 699.48,
+          "aggregateDecodeTps": 97.07,
+          "meanPrefillTps": 68.79,
+          "medianPrefillTps": 56.93,
+          "aggregatePrefillTps": 29.79,
+          "totalPrefillTokens": 234,
+          "totalDecodeTokens": 1194,
+          "totalCompletionTokens": 1200,
+          "durationMs": 12508.32,
+          "error": null,
+          "model": "dsv41-1214-loom-ab"
+        }
+      ]
+    },
+    {
+      "benchId": "90066d1d-f34b-4fad-bbbf-bdf603b1b81e",
+      "startedAt": 1797444774724,
+      "config": {
+        "port": 18089,
+        "modelId": "dsv41-1214-loom",
+        "concurrencies": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "maxTokens": 200,
+        "promptType": "prose"
+      },
+      "status": "completed",
+      "results": [
+        {
+          "concurrency": 1,
+          "streamsOk": 1,
+          "streamsFailed": 0,
+          "meanDecodeTps": 62.51,
+          "medianDecodeTps": 62.51,
+          "minDecodeTps": 62.51,
+          "maxDecodeTps": 62.51,
+          "meanTtftMs": 167.03,
+          "medianTtftMs": 167.03,
+          "aggregateDecodeTps": 62.51,
+          "meanPrefillTps": 191.58,
+          "medianPrefillTps": 191.58,
+          "aggregatePrefillTps": 191.58,
+          "totalPrefillTokens": 32,
+          "totalDecodeTokens": 199,
+          "totalCompletionTokens": 200,
+          "durationMs": 3353.9,
+          "error": null,
+          "model": "dsv41-1214-loom"
+        },
+        {
+          "concurrency": 2,
+          "streamsOk": 2,
+          "streamsFailed": 0,
+          "meanDecodeTps": 44.25,
+          "medianDecodeTps": 44.25,
+          "minDecodeTps": 43.47,
+          "maxDecodeTps": 45.02,
+          "meanTtftMs": 298.86,
+          "medianTtftMs": 298.86,
+          "aggregateDecodeTps": 83.35,
+          "meanPrefillTps": 146.48,
+          "medianPrefillTps": 146.48,
+          "aggregatePrefillTps": 196.2,
+          "totalPrefillTokens": 78,
+          "totalDecodeTokens": 398,
+          "totalCompletionTokens": 400,
+          "durationMs": 4978.21,
+          "error": null,
+          "model": "dsv41-1214-loom"
+        },
+        {
+          "concurrency": 3,
+          "streamsOk": 3,
+          "streamsFailed": 0,
+          "meanDecodeTps": 34.42,
+          "medianDecodeTps": 33.92,
+          "minDecodeTps": 33.48,
+          "maxDecodeTps": 35.85,
+          "meanTtftMs": 397.49,
+          "medianTtftMs": 397.79,
+          "aggregateDecodeTps": 98.45,
+          "meanPrefillTps": 119.19,
+          "medianPrefillTps": 98.04,
+          "aggregatePrefillTps": 196.7,
+          "totalPrefillTokens": 117,
+          "totalDecodeTokens": 597,
+          "totalCompletionTokens": 600,
+          "durationMs": 6269.24,
+          "error": null,
+          "model": "dsv41-1214-loom"
+        },
+        {
+          "concurrency": 4,
+          "streamsOk": 4,
+          "streamsFailed": 0,
+          "meanDecodeTps": 27.73,
+          "medianDecodeTps": 27.89,
+          "minDecodeTps": 26.31,
+          "maxDecodeTps": 28.84,
+          "meanTtftMs": 498,
+          "medianTtftMs": 497.79,
+          "aggregateDecodeTps": 104.12,
+          "meanPrefillTps": 101.13,
+          "medianPrefillTps": 81.53,
+          "aggregatePrefillTps": 196.21,
+          "totalPrefillTokens": 156,
+          "totalDecodeTokens": 796,
+          "totalCompletionTokens": 800,
+          "durationMs": 7851.81,
+          "error": null,
+          "model": "dsv41-1214-loom"
+        },
+        {
+          "concurrency": 5,
+          "streamsOk": 5,
+          "streamsFailed": 0,
+          "meanDecodeTps": 34.01,
+          "medianDecodeTps": 27.97,
+          "minDecodeTps": 27.28,
+          "maxDecodeTps": 58.59,
+          "meanTtftMs": 1901.69,
+          "medianTtftMs": 596.94,
+          "aggregateDecodeTps": 92.91,
+          "meanPrefillTps": 81.9,
+          "medianPrefillTps": 65.33,
+          "aggregatePrefillTps": 25.95,
+          "totalPrefillTokens": 195,
+          "totalDecodeTokens": 995,
+          "totalCompletionTokens": 1000,
+          "durationMs": 10917.69,
+          "error": null,
+          "model": "dsv41-1214-loom"
+        },
+        {
+          "concurrency": 6,
+          "streamsOk": 6,
+          "streamsFailed": 0,
+          "meanDecodeTps": 33.54,
+          "medianDecodeTps": 29.61,
+          "minDecodeTps": 27.65,
+          "maxDecodeTps": 43.93,
+          "meanTtftMs": 2846.18,
+          "medianTtftMs": 723.71,
+          "aggregateDecodeTps": 100.12,
+          "meanPrefillTps": 63.24,
+          "medianPrefillTps": 54.9,
+          "aggregatePrefillTps": 30.68,
+          "totalPrefillTokens": 234,
+          "totalDecodeTokens": 1194,
+          "totalCompletionTokens": 1200,
+          "durationMs": 12161.04,
+          "error": null,
+          "model": "dsv41-1214-loom"
+        }
+      ]
+    },
+    {
+      "benchId": "7c1d55b6-d098-4b11-8c6c-e68704ee3f51",
+      "startedAt": 1797442381986,
+      "config": {
+        "port": 18089,
+        "modelId": "dsv41-1214-loom",
+        "concurrencies": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "maxTokens": 200,
+        "promptType": "prose"
+      },
+      "status": "completed",
+      "results": [
+        {
+          "concurrency": 1,
+          "streamsOk": 1,
+          "streamsFailed": 0,
+          "meanDecodeTps": 63.44,
+          "medianDecodeTps": 63.44,
+          "minDecodeTps": 63.44,
+          "maxDecodeTps": 63.44,
+          "meanTtftMs": 164.24,
+          "medianTtftMs": 164.24,
+          "aggregateDecodeTps": 63.44,
+          "meanPrefillTps": 194.84,
+          "medianPrefillTps": 194.84,
+          "aggregatePrefillTps": 194.84,
+          "totalPrefillTokens": 32,
+          "totalDecodeTokens": 199,
+          "totalCompletionTokens": 200,
+          "durationMs": 3304.33,
+          "error": null,
+          "model": "dsv41-1214-loom"
+        },
+        {
+          "concurrency": 2,
+          "streamsOk": 2,
+          "streamsFailed": 0,
+          "meanDecodeTps": 43.39,
+          "medianDecodeTps": 43.39,
+          "minDecodeTps": 42.66,
+          "maxDecodeTps": 44.11,
+          "meanTtftMs": 299,
+          "medianTtftMs": 299,
+          "aggregateDecodeTps": 81.88,
+          "meanPrefillTps": 146.29,
+          "medianPrefillTps": 146.29,
+          "aggregatePrefillTps": 196.27,
+          "totalPrefillTokens": 78,
+          "totalDecodeTokens": 398,
+          "totalCompletionTokens": 400,
+          "durationMs": 5064.25,
+          "error": null,
+          "model": "dsv41-1214-loom"
+        },
+        {
+          "concurrency": 3,
+          "streamsOk": 3,
+          "streamsFailed": 0,
+          "meanDecodeTps": 34.35,
+          "medianDecodeTps": 33.83,
+          "minDecodeTps": 33.43,
+          "maxDecodeTps": 35.79,
+          "meanTtftMs": 397.84,
+          "medianTtftMs": 397.61,
+          "aggregateDecodeTps": 98.21,
+          "meanPrefillTps": 119.1,
+          "medianPrefillTps": 98.09,
+          "aggregatePrefillTps": 196.65,
+          "totalPrefillTokens": 117,
+          "totalDecodeTokens": 597,
+          "totalCompletionTokens": 600,
+          "durationMs": 6283.32,
+          "error": null,
+          "model": "dsv41-1214-loom"
+        },
+        {
+          "concurrency": 4,
+          "streamsOk": 4,
+          "streamsFailed": 0,
+          "meanDecodeTps": 27.49,
+          "medianDecodeTps": 26.96,
+          "minDecodeTps": 25.84,
+          "maxDecodeTps": 30.21,
+          "meanTtftMs": 501.04,
+          "medianTtftMs": 500.66,
+          "aggregateDecodeTps": 103.34,
+          "meanPrefillTps": 100.71,
+          "medianPrefillTps": 81.09,
+          "aggregatePrefillTps": 194.73,
+          "totalPrefillTokens": 156,
+          "totalDecodeTokens": 796,
+          "totalCompletionTokens": 800,
+          "durationMs": 7909.4,
+          "error": null,
+          "model": "dsv41-1214-loom"
+        },
+        {
+          "concurrency": 5,
+          "streamsOk": 5,
+          "streamsFailed": 0,
+          "meanDecodeTps": 32.77,
+          "medianDecodeTps": 27.62,
+          "minDecodeTps": 25.3,
+          "maxDecodeTps": 56.68,
+          "meanTtftMs": 1947.56,
+          "medianTtftMs": 603.62,
+          "aggregateDecodeTps": 90.18,
+          "meanPrefillTps": 81.3,
+          "medianPrefillTps": 64.61,
+          "aggregatePrefillTps": 25.24,
+          "totalPrefillTokens": 195,
+          "totalDecodeTokens": 995,
+          "totalCompletionTokens": 1000,
+          "durationMs": 11240.56,
+          "error": null,
+          "model": "dsv41-1214-loom"
+        },
+        {
+          "concurrency": 6,
+          "streamsOk": 6,
+          "streamsFailed": 0,
+          "meanDecodeTps": 32.21,
+          "medianDecodeTps": 29.65,
+          "minDecodeTps": 26.01,
+          "maxDecodeTps": 41.79,
+          "meanTtftMs": 2856.64,
+          "medianTtftMs": 716.46,
+          "aggregateDecodeTps": 97.5,
+          "meanPrefillTps": 67.11,
+          "medianPrefillTps": 55.54,
+          "aggregatePrefillTps": 30.42,
+          "totalPrefillTokens": 234,
+          "totalDecodeTokens": 1194,
+          "totalCompletionTokens": 1200,
+          "durationMs": 12457.77,
+          "error": null,
+          "model": "dsv41-1214-loom"
+        }
+      ]
+    },
+    {
+      "benchId": "517722f7-857b-49db-89b3-bd8c70faa765",
+      "startedAt": 1797450232306,
+      "config": {
+        "port": 18091,
+        "modelId": "dsv41-1214-loom-ab",
+        "contextSizes": [
+          65536,
+          131072
+        ],
+        "contextLength": null
+      },
+      "status": "completed",
+      "results": [
+        {
+          "targetTokens": 65536,
+          "promptTokens": 65556,
+          "promptChars": 279696,
+          "prefillTps": 1225.62,
+          "method": "ttft",
+          "cachedTokens": 0,
+          "samples": 2,
+          "samplesRequested": 2,
+          "lowConfidence": false,
+          "overheadMs": 270.65,
+          "ttftMs": 53758.49,
+          "ttftContentMs": 53758.49,
+          "completionTokens": 2,
+          "durationMs": 87709.35,
+          "model": "dsv41-1214-loom-ab",
+          "error": null
+        },
+        {
+          "targetTokens": 131072,
+          "promptTokens": 131091,
+          "promptChars": 559570,
+          "prefillTps": 1712.57,
+          "method": "ttft",
+          "cachedTokens": 0,
+          "samples": 2,
+          "samplesRequested": 2,
+          "lowConfidence": false,
+          "overheadMs": 270.65,
+          "ttftMs": 76816.84,
+          "ttftContentMs": 76816.84,
+          "completionTokens": 2,
+          "durationMs": 148335.15,
+          "model": "dsv41-1214-loom-ab",
+          "error": null
+        }
+      ]
+    },
+    {
+      "benchId": "5e68f487-b8a3-4b06-ac73-5de252a1b7ba",
+      "startedAt": 1797445210467,
+      "config": {
+        "port": 18089,
+        "modelId": "dsv41-1214-loom",
+        "contextSizes": [
+          65536,
+          131072
+        ],
+        "contextLength": null
+      },
+      "status": "completed",
+      "results": [
+        {
+          "targetTokens": 65536,
+          "promptTokens": 65557,
+          "promptChars": 279696,
+          "prefillTps": 1999.36,
+          "method": "ttft",
+          "cachedTokens": 0,
+          "samples": 2,
+          "samplesRequested": 2,
+          "lowConfidence": false,
+          "overheadMs": 216.5,
+          "ttftMs": 33005.43,
+          "ttftContentMs": 33005.43,
+          "completionTokens": 2,
+          "durationMs": 65652.16,
+          "model": "dsv41-1214-loom",
+          "error": null
+        },
+        {
+          "targetTokens": 131072,
+          "promptTokens": 131093,
+          "promptChars": 559570,
+          "prefillTps": 1922.77,
+          "method": "ttft",
+          "cachedTokens": 0,
+          "samples": 2,
+          "samplesRequested": 2,
+          "lowConfidence": false,
+          "overheadMs": 216.5,
+          "ttftMs": 68395.9,
+          "ttftContentMs": 68395.9,
+          "completionTokens": 2,
+          "durationMs": 136766.39,
+          "model": "dsv41-1214-loom",
+          "error": null
+        }
+      ]
+    },
+    {
+      "benchId": "9bb70258-a35e-480c-9af7-cf38a2f69f9a",
+      "startedAt": 1797444968017,
+      "config": {
+        "port": 18089,
+        "modelId": "dsv41-1214-loom",
+        "contextSizes": [
+          65536,
+          131072
+        ],
+        "contextLength": null
+      },
+      "status": "completed",
+      "results": [
+        {
+          "targetTokens": 65536,
+          "promptTokens": 65554,
+          "promptChars": 279696,
+          "prefillTps": 1288.75,
+          "method": "ttft",
+          "cachedTokens": 0,
+          "samples": 2,
+          "samplesRequested": 2,
+          "lowConfidence": false,
+          "overheadMs": 238.99,
+          "ttftMs": 51105.43,
+          "ttftContentMs": 51105.43,
+          "completionTokens": 2,
+          "durationMs": 84221.69,
+          "model": "dsv41-1214-loom",
+          "error": null
+        },
+        {
+          "targetTokens": 131072,
+          "promptTokens": 131092,
+          "promptChars": 559570,
+          "prefillTps": 1834.58,
+          "method": "ttft",
+          "cachedTokens": 0,
+          "samples": 2,
+          "samplesRequested": 2,
+          "lowConfidence": false,
+          "overheadMs": 238.99,
+          "ttftMs": 71695.25,
+          "ttftContentMs": 71695.25,
+          "completionTokens": 2,
+          "durationMs": 141027.74,
+          "model": "dsv41-1214-loom",
+          "error": null
+        }
+      ]
+    }
+  ]
+}

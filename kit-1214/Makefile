@@ -7,7 +7,7 @@ BIN := host/zig-out/native-hip/bin
 LOCK := flock -w 60 -E 75 /var/tmp/halo-gpu.lock
 
 .DELETE_ON_ERROR:
-.PHONY: all ranks cpu check compare heads index
+.PHONY: all ranks cpu check compare heads index lora workspace
 all: ranks
 
 build/ds41.loom: kernels/exl3.py
@@ -19,7 +19,7 @@ build/ds41.hsaco: build/ds41.loom
 
 HIP_SRC := host/zig/kernels/hip/dsv41
 build/decode.hsaco: kernels/decode.hip kernels/gather.hip kernels/experts.hip kernels/greedy.hip kernels/prefill.hip \
-		kernels/index.hip kernels/dense_f16.hip $(HIP_SRC)/aux_index.hip \
+		kernels/index.hip kernels/dense_f16.hip kernels/lora.hip kernels/workspace.hip $(HIP_SRC)/aux_index.hip \
 		$(HIP_SRC)/exl3.hip $(HIP_SRC)/exl3_pf.hip $(HIP_SRC)/coll.hip $(HIP_SRC)/abi.h
 	mkdir -p $(@D)
 	$(ROCM)/bin/hipcc --offload-arch=gfx1151 --offload-device-only --no-gpu-bundle-output -O3 -std=c++20 \
@@ -33,12 +33,18 @@ cpu:
 ranks: build/ds41.hsaco build/decode.hsaco
 	$(ZIG_BUILD) ds41-loom --summary all
 
-build/compare build/index: build/%: tests/%.cpp runtime/hip_launch.hpp $(HIP_SRC)/abi.h
+build/compare build/index build/lora build/workspace: build/%: tests/%.cpp runtime/hip_launch.hpp $(HIP_SRC)/abi.h
 	mkdir -p $(@D)
 	$(CXX) -std=c++17 -O2 -Wall -Wextra -Werror -D__HIP_PLATFORM_AMD__ -isystem $(ROCM)/include -Ihost/zig/kernels/hip/dsv41 -Iruntime $< -L$(ROCM)/lib -Wl,-rpath,$(ROCM)/lib -lamdhip64 -o $@
 
 compare: build/ds41.hsaco build/compare
 	OPENBLAS_NUM_THREADS=1 $(LOCK) $(PYTHON) -m tests.compare
+
+lora: build/decode.hsaco build/lora
+	OPENBLAS_NUM_THREADS=1 $(LOCK) $(PYTHON) -m tests.lora "$(ADAPTER)"
+
+workspace: build/decode.hsaco build/workspace
+	OPENBLAS_NUM_THREADS=1 $(LOCK) $(PYTHON) -m tests.workspace "$(ADAPTER)"
 
 INDEX_MODULES = 'def aligned: all(.triton.params[]?; .div16); \
 		def pick($$id; test): first(.kernels[] | select(.id == $$id and aligned and test)) | $$kit + .object; \
