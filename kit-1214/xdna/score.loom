@@ -1,0 +1,69 @@
+// One DSpark batch: sixteen chains of up to eight conditional probabilities.
+// Each word holds Q14 prior | samples << 16 | hits << 24. Up to 16 recent
+// observations in the same position and confidence band replace up to half
+// the prior mass. Output: Q14 probability the whole prefix is accepted.
+aie2p.target<array> @score_array
+
+pipeline.def<kernel> public retain target(@score_array) @score() run(%storage: buffer) {
+  %external = buffer.assume.alignment %storage {minimum_alignment = 64} : buffer
+  %memory = pipeline.memory<workgroup>[0, 3] : pool
+  %origin = index.constant 0 : offset
+  %bytes = index.constant 512 : offset
+  %capacity = index.constant 1 : index
+  %in = buffer.alloca<workgroup> pool(%memory) align(64) %bytes : buffer
+  %out = buffer.alloca<workgroup> pool(%memory) align(64) %bytes : buffer
+  %input_slots = buffer.view %in[%origin] : buffer -> view<1x128xi32>
+  %output_slots = buffer.view %out[%origin] : buffer -> view<1x128xi32>
+  %inputs = channel.bind<fifo> %input_slots, %capacity : view<1x128xi32>, index -> channel<tile<128xi32>>
+  %outputs = channel.bind<fifo> %output_slots, %capacity : view<1x128xi32>, index -> channel<tile<128xi32>>
+  pipeline.strand workers([0, 2], [1, 1], [1, 1]) {
+    %view = buffer.view %external[%origin] : buffer -> view<128xi32>
+    %write, %incoming = channel.reserve %inputs : channel<tile<128xi32>> -> (write<tile<128xi32>>, view<128xi32>)
+    %ingress = kernel.async.copy %view to %incoming {cache_scope = workgroup, cache_temporal = regular, direction = global_to_workgroup} : view<128xi32> to view<128xi32> -> kernel.async.token
+    %push = kernel.async.group %ingress : kernel.async.token -> kernel.async.group
+    kernel.async.wait %push {newer_groups = 0} : kernel.async.group
+    channel.publish %write : write<tile<128xi32>>
+    %read, %outgoing = channel.acquire %outputs : channel<tile<128xi32>> -> (read<tile<128xi32>>, view<128xi32>)
+    %egress = kernel.async.copy %outgoing to %view {cache_scope = workgroup, cache_temporal = regular, direction = workgroup_to_global} : view<128xi32> to view<128xi32> -> kernel.async.token
+    %pull = kernel.async.group %egress : kernel.async.token -> kernel.async.group
+    kernel.async.wait %pull {newer_groups = 0} : kernel.async.group
+    channel.release %read : read<tile<128xi32>>
+  }
+  pipeline.strand workers([0, 3], [1, 1], [1, 1]) {
+    %read, %incoming = channel.acquire %inputs : channel<tile<128xi32>> -> (read<tile<128xi32>>, view<128xi32>)
+    %write, %outgoing = channel.reserve %outputs : channel<tile<128xi32>> -> (write<tile<128xi32>>, view<128xi32>)
+    %begin = index.constant 0 : index
+    %end = index.constant 128 : index
+    %step = index.constant 1 : index
+    %depth = index.constant 8 : index
+    %one = scalar.constant 16384 : i32
+    %q = scalar.constant 14 : i32
+    %shift = scalar.constant 5 : i32
+    %mass = scalar.constant 32 : i32
+    %p_mask = scalar.constant 65535 : i32
+    %n_shift = scalar.constant 16 : i32
+    %n_mask = scalar.constant 255 : i32
+    %h_shift = scalar.constant 24 : i32
+    scf.for %base = [%begin to %end step %depth] {
+      %last = scf.for %j = [%begin to %depth step %step](%prefix = %one : i32) -> (i32) {
+        %i = index.add %base, %j : index
+        %word = view.load %incoming[%i] : view<128xi32> -> i32
+        %p = scalar.andi %word, %p_mask : i32
+        %counts = scalar.shrui %word, %n_shift : i32
+        %n = scalar.andi %counts, %n_mask : i32
+        %hits = scalar.shrui %word, %h_shift : i32
+        %weight = scalar.subi %mass, %n : i32
+        %prior = scalar.muli %weight, %p : i32
+        %history = scalar.shli %hits, %q : i32
+        %total = scalar.addi %prior, %history : i32
+        %conditional = scalar.shrui %total, %shift : i32
+        %joint = scalar.muli %prefix, %conditional : i32
+        %next = scalar.shrui %joint, %q : i32
+        view.store %next, %outgoing[%i] : i32, view<128xi32>
+        scf.yield %next : i32
+      }
+    }
+    channel.publish %write : write<tile<128xi32>>
+    channel.release %read : read<tile<128xi32>>
+  }
+}

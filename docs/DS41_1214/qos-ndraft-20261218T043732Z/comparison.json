@@ -1,0 +1,3451 @@
+{
+  "checkpoint": {
+    "kit": {
+      "branch": "comparison/1214-18091",
+      "tag": "1214-18091-pre-qos-20261218",
+      "sha": "65bcbd05be41e32ebbe1d0a4a8459735ebe63a72"
+    },
+    "engine": {
+      "branch": "agent/loom-dsv41-1214-18091",
+      "tag": "1214-18091-engine-pre-qos-20261218",
+      "sha": "998029ce61086e83f6053fc0b39bbf7bbd52cf1a"
+    },
+    "original_manifest": "b779f476aad96d18a190c68b2a34b6e660ddc77bc062a43e7dfb74415681b29f",
+    "candidate_manifest": "09e49f2af6301c5f09a061a4a6effad24a267057c5aecc2af7510ae79a7e89d1"
+  },
+  "control": {
+    "reads": [
+      {
+        "case": "cold0",
+        "time": 4785.38,
+        "rate": 1714.79,
+        "passed": true,
+        "sha": "be648d07500f1a64585a59470cd165199a1fa693c8aba87e14a64771af92eb6f",
+        "ranks": {
+          "3": {
+            "physical_MiB": 671.703125,
+            "device_MiB": 671.828125,
+            "read_ios": 163147,
+            "await_ms": 1.4191,
+            "device_active_ms": 2114,
+            "early_MiB": 529.7421875,
+            "read_bytes": 704331776,
+            "syscr": 250478,
+            "write_bytes": 0,
+            "rx_write_requests": 1294,
+            "roce_adp_retrans": 0,
+            "np_cnp_sent": 71810,
+            "rp_cnp_handled": 71280,
+            "np_ecn_marked_roce_packets": 404764,
+            "local_ack_timeout_err": 0,
+            "packet_seq_err": 8,
+            "active_ms": 0,
+            "n": 21,
+            "med": {
+              "PPT": 137.22,
+              "GFX": 49.95,
+              "CPU": 10.27,
+              "IPU": 0.0,
+              "gfx": 2721,
+              "fclk": 1605,
+              "uclk": 1000,
+              "gpu_busy": 95,
+              "gfx_pct": 95,
+              "gfx_temp": 64.75,
+              "nic": 96.0,
+              "npuclk": 0,
+              "dramRraw": 13281,
+              "dramWraw": 23563
+            },
+            "peak": {
+              "nic": 96.0,
+              "gfx_temp": 67.5,
+              "PPT": 142.435,
+              "ssd1": 60.85,
+              "nvme": 44.85,
+              "IPU": 0.0
+            },
+            "throttle": [
+              0,
+              0,
+              1237,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "4": {
+            "physical_MiB": 10.9140625,
+            "device_MiB": 10.9140625,
+            "read_ios": 2605,
+            "await_ms": 1.4449,
+            "device_active_ms": 2103,
+            "early_MiB": 10.78515625,
+            "read_bytes": 11444224,
+            "syscr": 152218,
+            "write_bytes": 0,
+            "rx_write_requests": 1294,
+            "roce_adp_retrans": 0,
+            "np_cnp_sent": 71272,
+            "rp_cnp_handled": 71819,
+            "np_ecn_marked_roce_packets": 401818,
+            "local_ack_timeout_err": 0,
+            "packet_seq_err": 9,
+            "active_ms": 0,
+            "n": 22,
+            "med": {
+              "PPT": 136.33,
+              "GFX": 52.62,
+              "CPU": 7.13,
+              "IPU": 0.0,
+              "gfx": 2700.0,
+              "fclk": 1601.5,
+              "uclk": 1000.0,
+              "gpu_busy": 94.5,
+              "gfx_pct": 94.5,
+              "gfx_temp": 63.19,
+              "nic": 96.0,
+              "npuclk": 0.0,
+              "dramRraw": 12345.5,
+              "dramWraw": 23158.5
+            },
+            "peak": {
+              "nic": 96.0,
+              "gfx_temp": 65.5,
+              "PPT": 143.174,
+              "ssd1": 56.85,
+              "nvme": 50.85,
+              "IPU": 0.0
+            },
+            "throttle": [
+              0,
+              0,
+              1301,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "case": "warm0",
+        "time": 4622.88,
+        "rate": 1775.17,
+        "passed": true,
+        "sha": "be648d07500f1a64585a59470cd165199a1fa693c8aba87e14a64771af92eb6f",
+        "ranks": {
+          "3": {
+            "physical_MiB": 0.65234375,
+            "device_MiB": 0.65234375,
+            "read_ios": 149,
+            "await_ms": 0.5101,
+            "device_active_ms": 29,
+            "early_MiB": 0.62109375,
+            "read_bytes": 684032,
+            "syscr": 140333,
+            "write_bytes": 0,
+            "rx_write_requests": 1294,
+            "roce_adp_retrans": 0,
+            "np_cnp_sent": 69905,
+            "rp_cnp_handled": 72160,
+            "np_ecn_marked_roce_packets": 395270,
+            "local_ack_timeout_err": 0,
+            "packet_seq_err": 7,
+            "active_ms": 0,
+            "n": 20,
+            "med": {
+              "PPT": 138.91,
+              "GFX": 52.34,
+              "CPU": 7.53,
+              "IPU": 0.0,
+              "gfx": 2805.0,
+              "fclk": 1603.5,
+              "uclk": 1000.0,
+              "gpu_busy": 99.0,
+              "gfx_pct": 99.0,
+              "gfx_temp": 66.12,
+              "nic": 96.0,
+              "npuclk": 0.0,
+              "dramRraw": 15902.0,
+              "dramWraw": 23863.5
+            },
+            "peak": {
+              "nic": 96.0,
+              "gfx_temp": 69.38,
+              "PPT": 142.848,
+              "ssd1": 53.85,
+              "nvme": 43.85,
+              "IPU": 0.0
+            },
+            "throttle": [
+              0,
+              0,
+              1111,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "4": {
+            "physical_MiB": 0.1640625,
+            "device_MiB": 0.1640625,
+            "read_ios": 39,
+            "await_ms": 0.3846,
+            "device_active_ms": 19,
+            "early_MiB": 0.1640625,
+            "read_bytes": 172032,
+            "syscr": 152219,
+            "write_bytes": 0,
+            "rx_write_requests": 1294,
+            "roce_adp_retrans": 0,
+            "np_cnp_sent": 72153,
+            "rp_cnp_handled": 69912,
+            "np_ecn_marked_roce_packets": 409013,
+            "local_ack_timeout_err": 0,
+            "packet_seq_err": 7,
+            "active_ms": 0,
+            "n": 19,
+            "med": {
+              "PPT": 141.16,
+              "GFX": 54.56,
+              "CPU": 8.29,
+              "IPU": 0.0,
+              "gfx": 2751,
+              "fclk": 1603,
+              "uclk": 1000,
+              "gpu_busy": 97,
+              "gfx_pct": 97,
+              "gfx_temp": 65.5,
+              "nic": 96.0,
+              "npuclk": 0,
+              "dramRraw": 15836,
+              "dramWraw": 23834
+            },
+            "peak": {
+              "nic": 96.0,
+              "gfx_temp": 67.5,
+              "PPT": 144.902,
+              "ssd1": 52.85,
+              "nvme": 47.85,
+              "IPU": 0.0
+            },
+            "throttle": [
+              0,
+              0,
+              1174,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "case": "cold1",
+        "time": 4683.31,
+        "rate": 1751.55,
+        "passed": true,
+        "sha": "2f48cd92e9d3245d73fb9fc3cd3f35f0cb59d5752b8c2377fc00eeb1e76b589a",
+        "ranks": {
+          "3": {
+            "physical_MiB": 414.7890625,
+            "device_MiB": 414.7890625,
+            "read_ios": 99333,
+            "await_ms": 1.385,
+            "device_active_ms": 1972,
+            "early_MiB": 318.02734375,
+            "read_bytes": 434937856,
+            "syscr": 211419,
+            "write_bytes": 0,
+            "rx_write_requests": 1294,
+            "roce_adp_retrans": 0,
+            "np_cnp_sent": 75326,
+            "rp_cnp_handled": 72138,
+            "np_ecn_marked_roce_packets": 426440,
+            "local_ack_timeout_err": 0,
+            "packet_seq_err": 15,
+            "active_ms": 0,
+            "n": 21,
+            "med": {
+              "PPT": 142.03,
+              "GFX": 57.38,
+              "CPU": 10.91,
+              "IPU": 0.0,
+              "gfx": 2785,
+              "fclk": 1602,
+              "uclk": 1000,
+              "gpu_busy": 99,
+              "gfx_pct": 99,
+              "gfx_temp": 68.0,
+              "nic": 96.0,
+              "npuclk": 0,
+              "dramRraw": 16325,
+              "dramWraw": 23842
+            },
+            "peak": {
+              "nic": 96.0,
+              "gfx_temp": 69.88,
+              "PPT": 144.609,
+              "ssd1": 56.85,
+              "nvme": 42.85,
+              "IPU": 0.0
+            },
+            "throttle": [
+              0,
+              0,
+              1220,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "4": {
+            "physical_MiB": 11.60546875,
+            "device_MiB": 11.60546875,
+            "read_ios": 2782,
+            "await_ms": 1.7527,
+            "device_active_ms": 830,
+            "early_MiB": 11.48828125,
+            "read_bytes": 12169216,
+            "syscr": 153704,
+            "write_bytes": 0,
+            "rx_write_requests": 1294,
+            "roce_adp_retrans": 0,
+            "np_cnp_sent": 72123,
+            "rp_cnp_handled": 75344,
+            "np_ecn_marked_roce_packets": 391203,
+            "local_ack_timeout_err": 0,
+            "packet_seq_err": 18,
+            "active_ms": 0,
+            "n": 21,
+            "med": {
+              "PPT": 142.45,
+              "GFX": 55.03,
+              "CPU": 8.24,
+              "IPU": 0.0,
+              "gfx": 2766,
+              "fclk": 1607,
+              "uclk": 1000,
+              "gpu_busy": 98,
+              "gfx_pct": 98,
+              "gfx_temp": 67.25,
+              "nic": 96.0,
+              "npuclk": 0,
+              "dramRraw": 15613,
+              "dramWraw": 23801
+            },
+            "peak": {
+              "nic": 96.0,
+              "gfx_temp": 70.38,
+              "PPT": 146.421,
+              "ssd1": 50.85,
+              "nvme": 45.85,
+              "IPU": 0.0
+            },
+            "throttle": [
+              0,
+              0,
+              1376,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "case": "warm1",
+        "time": 4638.72,
+        "rate": 1768.48,
+        "passed": true,
+        "sha": "2f48cd92e9d3245d73fb9fc3cd3f35f0cb59d5752b8c2377fc00eeb1e76b589a",
+        "ranks": {
+          "3": {
+            "physical_MiB": 0.53515625,
+            "device_MiB": 0.53515625,
+            "read_ios": 130,
+            "await_ms": 0.9538,
+            "device_active_ms": 34,
+            "early_MiB": 0.5234375,
+            "read_bytes": 561152,
+            "syscr": 141739,
+            "write_bytes": 0,
+            "rx_write_requests": 1294,
+            "roce_adp_retrans": 0,
+            "np_cnp_sent": 77992,
+            "rp_cnp_handled": 72646,
+            "np_ecn_marked_roce_packets": 455572,
+            "local_ack_timeout_err": 0,
+            "packet_seq_err": 12,
+            "active_ms": 0,
+            "n": 20,
+            "med": {
+              "PPT": 140.08,
+              "GFX": 53.23,
+              "CPU": 7.65,
+              "IPU": 0.0,
+              "gfx": 2804.0,
+              "fclk": 1609.5,
+              "uclk": 1000.0,
+              "gpu_busy": 99.0,
+              "gfx_pct": 99.0,
+              "gfx_temp": 70.88,
+              "nic": 96.0,
+              "npuclk": 0.0,
+              "dramRraw": 15132.5,
+              "dramWraw": 23628.5
+            },
+            "peak": {
+              "nic": 96.0,
+              "gfx_temp": 74.12,
+              "PPT": 143.693,
+              "ssd1": 48.85,
+              "nvme": 40.85,
+              "IPU": 0.0
+            },
+            "throttle": [
+              0,
+              0,
+              1190,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "4": {
+            "physical_MiB": 0.16015625,
+            "device_MiB": 0.16015625,
+            "read_ios": 40,
+            "await_ms": 0.375,
+            "device_active_ms": 15,
+            "early_MiB": 0.16015625,
+            "read_bytes": 167936,
+            "syscr": 153705,
+            "write_bytes": 0,
+            "rx_write_requests": 1294,
+            "roce_adp_retrans": 0,
+            "np_cnp_sent": 72634,
+            "rp_cnp_handled": 78003,
+            "np_ecn_marked_roce_packets": 390275,
+            "local_ack_timeout_err": 0,
+            "packet_seq_err": 11,
+            "active_ms": 0,
+            "n": 20,
+            "med": {
+              "PPT": 143.06,
+              "GFX": 55.5,
+              "CPU": 8.85,
+              "IPU": 0.0,
+              "gfx": 2736.0,
+              "fclk": 1618.0,
+              "uclk": 1000.0,
+              "gpu_busy": 97.0,
+              "gfx_pct": 97.0,
+              "gfx_temp": 69.62,
+              "nic": 96.0,
+              "npuclk": 0.0,
+              "dramRraw": 15012.0,
+              "dramWraw": 23558.0
+            },
+            "peak": {
+              "nic": 96.0,
+              "gfx_temp": 72.25,
+              "PPT": 146.923,
+              "ssd1": 48.85,
+              "nvme": 44.85,
+              "IPU": 0.0
+            },
+            "throttle": [
+              0,
+              0,
+              1408,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "case": "cold2",
+        "time": 4633.58,
+        "rate": 1770.88,
+        "passed": true,
+        "sha": "b8c8b6f422af92e84932555ea7231894387d1172ba069eb8d30921cf281b5a2c",
+        "ranks": {
+          "3": {
+            "physical_MiB": 343.875,
+            "device_MiB": 343.875,
+            "read_ios": 80269,
+            "await_ms": 1.4301,
+            "device_active_ms": 3734,
+            "early_MiB": 261.578125,
+            "read_bytes": 360579072,
+            "syscr": 198739,
+            "write_bytes": 0,
+            "rx_write_requests": 1294,
+            "roce_adp_retrans": 0,
+            "np_cnp_sent": 77369,
+            "rp_cnp_handled": 73925,
+            "np_ecn_marked_roce_packets": 454187,
+            "local_ack_timeout_err": 0,
+            "packet_seq_err": 14,
+            "active_ms": 0,
+            "n": 20,
+            "med": {
+              "PPT": 144.4,
+              "GFX": 54.24,
+              "CPU": 10.52,
+              "IPU": 0.0,
+              "gfx": 2780.5,
+              "fclk": 1601.5,
+              "uclk": 1000.0,
+              "gpu_busy": 99.0,
+              "gfx_pct": 99.0,
+              "gfx_temp": 72.75,
+              "nic": 96.0,
+              "npuclk": 0.0,
+              "dramRraw": 17277.5,
+              "dramWraw": 24117.0
+            },
+            "peak": {
+              "nic": 96.0,
+              "gfx_temp": 76.0,
+              "PPT": 147.06,
+              "ssd1": 48.85,
+              "nvme": 40.85,
+              "IPU": 0.0
+            },
+            "throttle": [
+              0,
+              0,
+              1265,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "4": {
+            "physical_MiB": 10.40625,
+            "device_MiB": 10.40625,
+            "read_ios": 2514,
+            "await_ms": 1.6671,
+            "device_active_ms": 179,
+            "early_MiB": 10.26171875,
+            "read_bytes": 10911744,
+            "syscr": 154137,
+            "write_bytes": 0,
+            "rx_write_requests": 1294,
+            "roce_adp_retrans": 0,
+            "np_cnp_sent": 73911,
+            "rp_cnp_handled": 77384,
+            "np_ecn_marked_roce_packets": 403723,
+            "local_ack_timeout_err": 0,
+            "packet_seq_err": 15,
+            "active_ms": 0,
+            "n": 20,
+            "med": {
+              "PPT": 144.91,
+              "GFX": 56.84,
+              "CPU": 8.93,
+              "IPU": 0.0,
+              "gfx": 2783.5,
+              "fclk": 1601.0,
+              "uclk": 1000.0,
+              "gpu_busy": 99.0,
+              "gfx_pct": 99.0,
+              "gfx_temp": 71.25,
+              "nic": 96.0,
+              "npuclk": 0.0,
+              "dramRraw": 16687.0,
+              "dramWraw": 23908.0
+            },
+            "peak": {
+              "nic": 96.0,
+              "gfx_temp": 74.12,
+              "PPT": 147.923,
+              "ssd1": 47.85,
+              "nvme": 42.85,
+              "IPU": 0.0
+            },
+            "throttle": [
+              0,
+              0,
+              1415,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "case": "warm2",
+        "time": 4613.94,
+        "rate": 1778.39,
+        "passed": true,
+        "sha": "b8c8b6f422af92e84932555ea7231894387d1172ba069eb8d30921cf281b5a2c",
+        "ranks": {
+          "3": {
+            "physical_MiB": 0.5703125,
+            "device_MiB": 0.5703125,
+            "read_ios": 139,
+            "await_ms": 0.8705,
+            "device_active_ms": 51,
+            "early_MiB": 0.55859375,
+            "read_bytes": 598016,
+            "syscr": 141482,
+            "write_bytes": 0,
+            "rx_write_requests": 1294,
+            "roce_adp_retrans": 0,
+            "np_cnp_sent": 64512,
+            "rp_cnp_handled": 73446,
+            "np_ecn_marked_roce_packets": 334920,
+            "local_ack_timeout_err": 0,
+            "packet_seq_err": 9,
+            "active_ms": 0,
+            "n": 19,
+            "med": {
+              "PPT": 141.79,
+              "GFX": 54.53,
+              "CPU": 7.39,
+              "IPU": 0.0,
+              "gfx": 2794,
+              "fclk": 1604,
+              "uclk": 1000,
+              "gpu_busy": 99,
+              "gfx_pct": 99,
+              "gfx_temp": 74.12,
+              "nic": 96.0,
+              "npuclk": 0,
+              "dramRraw": 16129,
+              "dramWraw": 23780
+            },
+            "peak": {
+              "nic": 96.0,
+              "gfx_temp": 77.38,
+              "PPT": 144.258,
+              "ssd1": 48.85,
+              "nvme": 39.85,
+              "IPU": 0.0
+            },
+            "throttle": [
+              0,
+              0,
+              1169,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "4": {
+            "physical_MiB": 0.16015625,
+            "device_MiB": 0.16015625,
+            "read_ios": 38,
+            "await_ms": 1.2368,
+            "device_active_ms": 124,
+            "early_MiB": 0.16015625,
+            "read_bytes": 167936,
+            "syscr": 154170,
+            "write_bytes": 0,
+            "rx_write_requests": 1294,
+            "roce_adp_retrans": 1,
+            "np_cnp_sent": 73437,
+            "rp_cnp_handled": 64521,
+            "np_ecn_marked_roce_packets": 428090,
+            "local_ack_timeout_err": 0,
+            "packet_seq_err": 8,
+            "active_ms": 0,
+            "n": 20,
+            "med": {
+              "PPT": 144.8,
+              "GFX": 56.76,
+              "CPU": 8.46,
+              "IPU": 0.0,
+              "gfx": 2751.0,
+              "fclk": 1602.5,
+              "uclk": 1000.0,
+              "gpu_busy": 98.0,
+              "gfx_pct": 98.0,
+              "gfx_temp": 72.75,
+              "nic": 96.0,
+              "npuclk": 0.0,
+              "dramRraw": 16069.5,
+              "dramWraw": 23692.0
+            },
+            "peak": {
+              "nic": 96.0,
+              "gfx_temp": 75.62,
+              "PPT": 147.917,
+              "ssd1": 45.85,
+              "nvme": 40.85,
+              "IPU": 0.0
+            },
+            "throttle": [
+              0,
+              0,
+              1468,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "case": "long",
+        "time": 9065.43,
+        "rate": 1809.93,
+        "passed": true,
+        "sha": "331618e04c515d65401c3896e4b6beac76cb6f2ecd32bbb89467463458baa82e",
+        "ranks": {
+          "3": {
+            "physical_MiB": 637.01953125,
+            "device_MiB": 637.03515625,
+            "read_ios": 142149,
+            "await_ms": 1.5153,
+            "device_active_ms": 5270,
+            "early_MiB": 378.0703125,
+            "read_bytes": 667963392,
+            "syscr": 384387,
+            "write_bytes": 0,
+            "rx_write_requests": 2254,
+            "roce_adp_retrans": 0,
+            "np_cnp_sent": 150748,
+            "rp_cnp_handled": 147437,
+            "np_ecn_marked_roce_packets": 858055,
+            "local_ack_timeout_err": 0,
+            "packet_seq_err": 25,
+            "active_ms": 0,
+            "n": 55,
+            "med": {
+              "PPT": 146.86,
+              "GFX": 55.07,
+              "CPU": 10.79,
+              "IPU": 0.0,
+              "gfx": 2792,
+              "fclk": 1602,
+              "uclk": 1000,
+              "gpu_busy": 100,
+              "gfx_pct": 100,
+              "gfx_temp": 76.0,
+              "nic": 96.0,
+              "npuclk": 0,
+              "dramRraw": 16392,
+              "dramWraw": 24458
+            },
+            "peak": {
+              "nic": 96.0,
+              "gfx_temp": 80.25,
+              "PPT": 149.391,
+              "ssd1": 52.85,
+              "nvme": 38.85,
+              "IPU": 0.0
+            },
+            "throttle": [
+              0,
+              0,
+              3906,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "4": {
+            "physical_MiB": 22.5234375,
+            "device_MiB": 22.5234375,
+            "read_ios": 5391,
+            "await_ms": 1.5272,
+            "device_active_ms": 2905,
+            "early_MiB": 16.0703125,
+            "read_bytes": 23617536,
+            "syscr": 305595,
+            "write_bytes": 0,
+            "rx_write_requests": 2254,
+            "roce_adp_retrans": 0,
+            "np_cnp_sent": 147412,
+            "rp_cnp_handled": 150773,
+            "np_ecn_marked_roce_packets": 819641,
+            "local_ack_timeout_err": 0,
+            "packet_seq_err": 25,
+            "active_ms": 0,
+            "n": 55,
+            "med": {
+              "PPT": 147.1,
+              "GFX": 58.3,
+              "CPU": 8.47,
+              "IPU": 0.0,
+              "gfx": 2778,
+              "fclk": 1602,
+              "uclk": 1000,
+              "gpu_busy": 99,
+              "gfx_pct": 99,
+              "gfx_temp": 75.12,
+              "nic": 96.0,
+              "npuclk": 0,
+              "dramRraw": 16137,
+              "dramWraw": 24265
+            },
+            "peak": {
+              "nic": 96.0,
+              "gfx_temp": 78.0,
+              "PPT": 150.116,
+              "ssd1": 44.85,
+              "nvme": 39.85,
+              "IPU": 0.0
+            },
+            "throttle": [
+              0,
+              0,
+              4137,
+              10,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    ],
+    "waits": {
+      "('0', '1', 'false')": {
+        "count": 32,
+        "total_ms": 226.5,
+        "median_ms": 5.37,
+        "p90_ms": 16.15
+      },
+      "('0', '14', 'false')": {
+        "count": 7,
+        "total_ms": 21.63,
+        "median_ms": 3.67,
+        "p90_ms": 5.22
+      },
+      "('1', '1', 'false')": {
+        "count": 32,
+        "total_ms": 807.85,
+        "median_ms": 0.28,
+        "p90_ms": 105.36
+      },
+      "('1', '14', 'false')": {
+        "count": 7,
+        "total_ms": 1.52,
+        "median_ms": 0.27,
+        "p90_ms": 0.49
+      }
+    },
+    "rates": {
+      "C12:N:1": {
+        "med": 40.387,
+        "rate": 40.435,
+        "nd": 0,
+        "ac": 0
+      },
+      "C12:N:2": {
+        "med": 59.946,
+        "rate": 59.363,
+        "nd": 0,
+        "ac": 0
+      },
+      "C12:D:1": {
+        "med": 73.937,
+        "rate": 66.494,
+        "nd": 172,
+        "ac": 126
+      },
+      "C12:D:2": {
+        "med": 88.687,
+        "rate": 81.537,
+        "nd": 347,
+        "ac": 242
+      },
+      "C34:N:3": {
+        "med": 58.317,
+        "rate": 58.599,
+        "nd": 0,
+        "ac": 0
+      },
+      "C34:N:4": {
+        "med": 64.067,
+        "rate": 64.402,
+        "nd": 0,
+        "ac": 0
+      },
+      "C34:D:3": {
+        "med": 66.61,
+        "rate": 67.547,
+        "nd": 326,
+        "ac": 242
+      },
+      "C34:D:4": {
+        "med": 69.064,
+        "rate": 69.299,
+        "nd": 425,
+        "ac": 318
+      },
+      "sampled:N:1": {
+        "med": 40.524,
+        "rate": 40.524,
+        "nd": 0,
+        "ac": 0
+      },
+      "sampled:N:4": {
+        "med": 77.256,
+        "rate": 77.256,
+        "nd": 0,
+        "ac": 0
+      },
+      "sampled:D:1": {
+        "med": 102.185,
+        "rate": 102.185,
+        "nd": 25,
+        "ac": 25
+      },
+      "sampled:D:4": {
+        "med": 92.096,
+        "rate": 92.096,
+        "nd": 91,
+        "ac": 90
+      }
+    },
+    "counters": {},
+    "c1": {
+      "(False, 'coding')": 40.636,
+      "(True, 'coding')": 92.684,
+      "(False, 'prose')": 40.236,
+      "(True, 'prose')": 51.844
+    },
+    "process_read_MiB": {
+      "3": 2069.14,
+      "4": 55.93
+    },
+    "process_read_MiB_notes": "Engine process physical reads over the input and short answer, including non-weight I/O."
+  },
+  "treatment": {
+    "reads": [
+      {
+        "case": "cold0",
+        "time": 4732.92,
+        "rate": 1733.47,
+        "passed": true,
+        "sha": "b06636ad65ac6b1fcc2bdec8ed528963457035c2f25fb597a26abaa417ba4523",
+        "ranks": {
+          "3": {
+            "physical_MiB": 553.12890625,
+            "device_MiB": 553.12890625,
+            "read_ios": 125523,
+            "await_ms": 1.5753,
+            "device_active_ms": 3623,
+            "early_MiB": 447.66015625,
+            "read_bytes": 579997696,
+            "syscr": 250921,
+            "write_bytes": 0,
+            "rx_write_requests": 1294,
+            "roce_adp_retrans": 0,
+            "np_cnp_sent": 77426,
+            "rp_cnp_handled": 69633,
+            "np_ecn_marked_roce_packets": 453064,
+            "local_ack_timeout_err": 0,
+            "packet_seq_err": 18,
+            "active_ms": 0,
+            "n": 20,
+            "med": {
+              "PPT": 139.09,
+              "GFX": 53.2,
+              "CPU": 9.5,
+              "IPU": 0.0,
+              "gfx": 2714.0,
+              "fclk": 1604.0,
+              "uclk": 1000.0,
+              "gpu_busy": 95.5,
+              "gfx_pct": 95.5,
+              "gfx_temp": 68.0,
+              "nic": 96.0,
+              "npuclk": 0.0,
+              "dramRraw": 14165.0,
+              "dramWraw": 23688.0
+            },
+            "peak": {
+              "nic": 96.0,
+              "gfx_temp": 70.88,
+              "PPT": 143.404,
+              "ssd1": 61.85,
+              "nvme": 46.85,
+              "IPU": 0.0
+            },
+            "throttle": [
+              0,
+              0,
+              1189,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "4": {
+            "physical_MiB": 175.68359375,
+            "device_MiB": 180.9453125,
+            "read_ios": 41994,
+            "await_ms": 1.5251,
+            "device_active_ms": 1112,
+            "early_MiB": 175.55859375,
+            "read_bytes": 184217600,
+            "syscr": 153114,
+            "write_bytes": 0,
+            "rx_write_requests": 1294,
+            "roce_adp_retrans": 0,
+            "np_cnp_sent": 69615,
+            "rp_cnp_handled": 77436,
+            "np_ecn_marked_roce_packets": 373838,
+            "local_ack_timeout_err": 0,
+            "packet_seq_err": 10,
+            "active_ms": 0,
+            "n": 21,
+            "med": {
+              "PPT": 140.18,
+              "GFX": 54.34,
+              "CPU": 7.96,
+              "IPU": 0.0,
+              "gfx": 2720,
+              "fclk": 1601,
+              "uclk": 1000,
+              "gpu_busy": 96,
+              "gfx_pct": 96,
+              "gfx_temp": 68.0,
+              "nic": 97.0,
+              "npuclk": 0,
+              "dramRraw": 13951,
+              "dramWraw": 23386
+            },
+            "peak": {
+              "nic": 97.0,
+              "gfx_temp": 70.88,
+              "PPT": 145.791,
+              "ssd1": 54.85,
+              "nvme": 45.85,
+              "IPU": 0.0
+            },
+            "throttle": [
+              0,
+              0,
+              1401,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "case": "warm0",
+        "time": 4547.7,
+        "rate": 1803.68,
+        "passed": true,
+        "sha": "b06636ad65ac6b1fcc2bdec8ed528963457035c2f25fb597a26abaa417ba4523",
+        "ranks": {
+          "3": {
+            "physical_MiB": 0.5234375,
+            "device_MiB": 0.5234375,
+            "read_ios": 126,
+            "await_ms": 1.3016,
+            "device_active_ms": 50,
+            "early_MiB": 0.515625,
+            "read_bytes": 548864,
+            "syscr": 140779,
+            "write_bytes": 0,
+            "rx_write_requests": 1294,
+            "roce_adp_retrans": 0,
+            "np_cnp_sent": 74866,
+            "rp_cnp_handled": 78342,
+            "np_ecn_marked_roce_packets": 417225,
+            "local_ack_timeout_err": 0,
+            "packet_seq_err": 10,
+            "active_ms": 0,
+            "n": 19,
+            "med": {
+              "PPT": 142.55,
+              "GFX": 54.45,
+              "CPU": 7.39,
+              "IPU": 0.0,
+              "gfx": 2800,
+              "fclk": 1602,
+              "uclk": 1000,
+              "gpu_busy": 99,
+              "gfx_pct": 99,
+              "gfx_temp": 71.25,
+              "nic": 96.0,
+              "npuclk": 0,
+              "dramRraw": 17080,
+              "dramWraw": 24286
+            },
+            "peak": {
+              "nic": 96.0,
+              "gfx_temp": 73.62,
+              "PPT": 144.836,
+              "ssd1": 56.85,
+              "nvme": 44.85,
+              "IPU": 0.0
+            },
+            "throttle": [
+              0,
+              0,
+              1113,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "4": {
+            "physical_MiB": 0.1640625,
+            "device_MiB": 0.1640625,
+            "read_ios": 40,
+            "await_ms": 0.475,
+            "device_active_ms": 23,
+            "early_MiB": 0.1640625,
+            "read_bytes": 172032,
+            "syscr": 153079,
+            "write_bytes": 0,
+            "rx_write_requests": 1294,
+            "roce_adp_retrans": 0,
+            "np_cnp_sent": 78332,
+            "rp_cnp_handled": 74878,
+            "np_ecn_marked_roce_packets": 458826,
+            "local_ack_timeout_err": 0,
+            "packet_seq_err": 12,
+            "active_ms": 0,
+            "n": 19,
+            "med": {
+              "PPT": 145.19,
+              "GFX": 56.72,
+              "CPU": 8.51,
+              "IPU": 0.0,
+              "gfx": 2781,
+              "fclk": 1601,
+              "uclk": 1000,
+              "gpu_busy": 99,
+              "gfx_pct": 99,
+              "gfx_temp": 70.5,
+              "nic": 97.0,
+              "npuclk": 0,
+              "dramRraw": 16944,
+              "dramWraw": 23988
+            },
+            "peak": {
+              "nic": 97.0,
+              "gfx_temp": 71.88,
+              "PPT": 147.639,
+              "ssd1": 51.85,
+              "nvme": 44.85,
+              "IPU": 0.0
+            },
+            "throttle": [
+              0,
+              0,
+              1320,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "case": "cold1",
+        "time": 4638.21,
+        "rate": 1768.96,
+        "passed": true,
+        "sha": "2033ca0caa1dc6a8c56a183072d4e6f0bc454b44b33092e833efcf2660130b57",
+        "ranks": {
+          "3": {
+            "physical_MiB": 394.015625,
+            "device_MiB": 394.015625,
+            "read_ios": 86338,
+            "await_ms": 1.6373,
+            "device_active_ms": 3507,
+            "early_MiB": 329.67578125,
+            "read_bytes": 413155328,
+            "syscr": 211424,
+            "write_bytes": 0,
+            "rx_write_requests": 1294,
+            "roce_adp_retrans": 0,
+            "np_cnp_sent": 72084,
+            "rp_cnp_handled": 74131,
+            "np_ecn_marked_roce_packets": 389419,
+            "local_ack_timeout_err": 0,
+            "packet_seq_err": 10,
+            "active_ms": 0,
+            "n": 19,
+            "med": {
+              "PPT": 144.5,
+              "GFX": 53.77,
+              "CPU": 10.83,
+              "IPU": 0.0,
+              "gfx": 2774,
+              "fclk": 1610,
+              "uclk": 1000,
+              "gpu_busy": 99,
+              "gfx_pct": 99,
+              "gfx_temp": 71.75,
+              "nic": 96.0,
+              "npuclk": 0,
+              "dramRraw": 16760,
+              "dramWraw": 24199
+            },
+            "peak": {
+              "nic": 96.0,
+              "gfx_temp": 74.62,
+              "PPT": 146.13,
+              "ssd1": 57.85,
+              "nvme": 43.85,
+              "IPU": 0.0
+            },
+            "throttle": [
+              0,
+              0,
+              1237,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "4": {
+            "physical_MiB": 66.62890625,
+            "device_MiB": 67.99609375,
+            "read_ios": 15907,
+            "await_ms": 1.6236,
+            "device_active_ms": 1281,
+            "early_MiB": 66.49609375,
+            "read_bytes": 69865472,
+            "syscr": 153450,
+            "write_bytes": 0,
+            "rx_write_requests": 1294,
+            "roce_adp_retrans": 0,
+            "np_cnp_sent": 74121,
+            "rp_cnp_handled": 72094,
+            "np_ecn_marked_roce_packets": 415056,
+            "local_ack_timeout_err": 0,
+            "packet_seq_err": 10,
+            "active_ms": 0,
+            "n": 20,
+            "med": {
+              "PPT": 146.13,
+              "GFX": 56.74,
+              "CPU": 9.0,
+              "IPU": 0.0,
+              "gfx": 2779.5,
+              "fclk": 1607.5,
+              "uclk": 1000.0,
+              "gpu_busy": 99.0,
+              "gfx_pct": 99.0,
+              "gfx_temp": 71.38,
+              "nic": 97.0,
+              "npuclk": 0.0,
+              "dramRraw": 16737.5,
+              "dramWraw": 24052.5
+            },
+            "peak": {
+              "nic": 97.0,
+              "gfx_temp": 74.12,
+              "PPT": 148.773,
+              "ssd1": 49.85,
+              "nvme": 42.85,
+              "IPU": 0.0
+            },
+            "throttle": [
+              0,
+              0,
+              1470,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "case": "warm1",
+        "time": 4547.34,
+        "rate": 1804.39,
+        "passed": true,
+        "sha": "2033ca0caa1dc6a8c56a183072d4e6f0bc454b44b33092e833efcf2660130b57",
+        "ranks": {
+          "3": {
+            "physical_MiB": 0.5625,
+            "device_MiB": 0.59375,
+            "read_ios": 131,
+            "await_ms": 0.6641,
+            "device_active_ms": 46,
+            "early_MiB": 0.5546875,
+            "read_bytes": 589824,
+            "syscr": 140870,
+            "write_bytes": 0,
+            "rx_write_requests": 1294,
+            "roce_adp_retrans": 0,
+            "np_cnp_sent": 77200,
+            "rp_cnp_handled": 74785,
+            "np_ecn_marked_roce_packets": 445526,
+            "local_ack_timeout_err": 0,
+            "packet_seq_err": 11,
+            "active_ms": 0,
+            "n": 20,
+            "med": {
+              "PPT": 143.59,
+              "GFX": 55.32,
+              "CPU": 7.49,
+              "IPU": 0.0,
+              "gfx": 2794.0,
+              "fclk": 1602.0,
+              "uclk": 1000.0,
+              "gpu_busy": 99.0,
+              "gfx_pct": 99.0,
+              "gfx_temp": 75.25,
+              "nic": 96.0,
+              "npuclk": 0.0,
+              "dramRraw": 17111.5,
+              "dramWraw": 24072.0
+            },
+            "peak": {
+              "nic": 96.0,
+              "gfx_temp": 77.38,
+              "PPT": 146.216,
+              "ssd1": 51.85,
+              "nvme": 42.85,
+              "IPU": 0.0
+            },
+            "throttle": [
+              0,
+              0,
+              1315,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "4": {
+            "physical_MiB": 0.22265625,
+            "device_MiB": 0.60546875,
+            "read_ios": 91,
+            "await_ms": 2.1319,
+            "device_active_ms": 115,
+            "early_MiB": 0.22265625,
+            "read_bytes": 233472,
+            "syscr": 153446,
+            "write_bytes": 0,
+            "rx_write_requests": 1294,
+            "roce_adp_retrans": 0,
+            "np_cnp_sent": 74774,
+            "rp_cnp_handled": 77211,
+            "np_ecn_marked_roce_packets": 412201,
+            "local_ack_timeout_err": 0,
+            "packet_seq_err": 11,
+            "active_ms": 0,
+            "n": 19,
+            "med": {
+              "PPT": 146.49,
+              "GFX": 57.68,
+              "CPU": 8.69,
+              "IPU": 0.0,
+              "gfx": 2778,
+              "fclk": 1601,
+              "uclk": 1000,
+              "gpu_busy": 99,
+              "gfx_pct": 99,
+              "gfx_temp": 74.62,
+              "nic": 97.0,
+              "npuclk": 0,
+              "dramRraw": 17029,
+              "dramWraw": 24154
+            },
+            "peak": {
+              "nic": 97.0,
+              "gfx_temp": 76.12,
+              "PPT": 149.206,
+              "ssd1": 46.85,
+              "nvme": 41.85,
+              "IPU": 0.0
+            },
+            "throttle": [
+              0,
+              0,
+              1382,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "case": "cold2",
+        "time": 4638.64,
+        "rate": 1768.86,
+        "passed": true,
+        "sha": "de783462d5332b4f5540b42004fa322315b35a666585ac9e902b6ba781561209",
+        "ranks": {
+          "3": {
+            "physical_MiB": 341.5,
+            "device_MiB": 341.5,
+            "read_ios": 72880,
+            "await_ms": 1.7368,
+            "device_active_ms": 3105,
+            "early_MiB": 292.4765625,
+            "read_bytes": 358088704,
+            "syscr": 197898,
+            "write_bytes": 0,
+            "rx_write_requests": 1294,
+            "roce_adp_retrans": 1,
+            "np_cnp_sent": 69410,
+            "rp_cnp_handled": 62845,
+            "np_ecn_marked_roce_packets": 389658,
+            "local_ack_timeout_err": 0,
+            "packet_seq_err": 8,
+            "active_ms": 0,
+            "n": 20,
+            "med": {
+              "PPT": 144.41,
+              "GFX": 54.81,
+              "CPU": 10.07,
+              "IPU": 0.0,
+              "gfx": 2776.0,
+              "fclk": 1601.5,
+              "uclk": 1000.0,
+              "gpu_busy": 99.0,
+              "gfx_pct": 99.0,
+              "gfx_temp": 76.0,
+              "nic": 96.0,
+              "npuclk": 0.0,
+              "dramRraw": 16771.5,
+              "dramWraw": 24100.0
+            },
+            "peak": {
+              "nic": 96.0,
+              "gfx_temp": 78.38,
+              "PPT": 146.769,
+              "ssd1": 51.85,
+              "nvme": 41.85,
+              "IPU": 0.0
+            },
+            "throttle": [
+              0,
+              0,
+              1318,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "4": {
+            "physical_MiB": 48.01171875,
+            "device_MiB": 48.01171875,
+            "read_ios": 11492,
+            "await_ms": 1.5155,
+            "device_active_ms": 3012,
+            "early_MiB": 47.87890625,
+            "read_bytes": 50343936,
+            "syscr": 153443,
+            "write_bytes": 0,
+            "rx_write_requests": 1294,
+            "roce_adp_retrans": 0,
+            "np_cnp_sent": 62836,
+            "rp_cnp_handled": 69419,
+            "np_ecn_marked_roce_packets": 336314,
+            "local_ack_timeout_err": 0,
+            "packet_seq_err": 9,
+            "active_ms": 0,
+            "n": 20,
+            "med": {
+              "PPT": 146.18,
+              "GFX": 57.67,
+              "CPU": 8.92,
+              "IPU": 0.0,
+              "gfx": 2775.5,
+              "fclk": 1601.0,
+              "uclk": 1000.0,
+              "gpu_busy": 99.0,
+              "gfx_pct": 99.0,
+              "gfx_temp": 75.12,
+              "nic": 97.0,
+              "npuclk": 0.0,
+              "dramRraw": 16095.0,
+              "dramWraw": 23838.5
+            },
+            "peak": {
+              "nic": 97.0,
+              "gfx_temp": 77.5,
+              "PPT": 148.504,
+              "ssd1": 46.85,
+              "nvme": 40.85,
+              "IPU": 0.0
+            },
+            "throttle": [
+              0,
+              0,
+              1512,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "case": "warm2",
+        "time": 4569.63,
+        "rate": 1795.8,
+        "passed": true,
+        "sha": "de783462d5332b4f5540b42004fa322315b35a666585ac9e902b6ba781561209",
+        "ranks": {
+          "3": {
+            "physical_MiB": 0.44921875,
+            "device_MiB": 0.44921875,
+            "read_ios": 108,
+            "await_ms": 1.6019,
+            "device_active_ms": 25,
+            "early_MiB": 0.44921875,
+            "read_bytes": 471040,
+            "syscr": 141261,
+            "write_bytes": 0,
+            "rx_write_requests": 1294,
+            "roce_adp_retrans": 0,
+            "np_cnp_sent": 75664,
+            "rp_cnp_handled": 68159,
+            "np_ecn_marked_roce_packets": 441707,
+            "local_ack_timeout_err": 0,
+            "packet_seq_err": 9,
+            "active_ms": 0,
+            "n": 19,
+            "med": {
+              "PPT": 144.54,
+              "GFX": 56.1,
+              "CPU": 7.58,
+              "IPU": 0.0,
+              "gfx": 2789,
+              "fclk": 1602,
+              "uclk": 1000,
+              "gpu_busy": 99,
+              "gfx_pct": 99,
+              "gfx_temp": 78.38,
+              "nic": 96.0,
+              "npuclk": 0,
+              "dramRraw": 16740,
+              "dramWraw": 24166
+            },
+            "peak": {
+              "nic": 96.0,
+              "gfx_temp": 81.12,
+              "PPT": 146.711,
+              "ssd1": 47.85,
+              "nvme": 40.85,
+              "IPU": 0.0
+            },
+            "throttle": [
+              0,
+              0,
+              1267,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "4": {
+            "physical_MiB": 0.15234375,
+            "device_MiB": 0.265625,
+            "read_ios": 42,
+            "await_ms": 0.5238,
+            "device_active_ms": 111,
+            "early_MiB": 0.15234375,
+            "read_bytes": 159744,
+            "syscr": 153410,
+            "write_bytes": 0,
+            "rx_write_requests": 1294,
+            "roce_adp_retrans": 0,
+            "np_cnp_sent": 68150,
+            "rp_cnp_handled": 75673,
+            "np_ecn_marked_roce_packets": 362385,
+            "local_ack_timeout_err": 0,
+            "packet_seq_err": 9,
+            "active_ms": 0,
+            "n": 19,
+            "med": {
+              "PPT": 147.07,
+              "GFX": 58.16,
+              "CPU": 8.41,
+              "IPU": 0.0,
+              "gfx": 2770,
+              "fclk": 1601,
+              "uclk": 1000,
+              "gpu_busy": 99,
+              "gfx_pct": 99,
+              "gfx_temp": 76.12,
+              "nic": 97.0,
+              "npuclk": 0,
+              "dramRraw": 16870,
+              "dramWraw": 24058
+            },
+            "peak": {
+              "nic": 97.0,
+              "gfx_temp": 77.75,
+              "PPT": 149.453,
+              "ssd1": 42.85,
+              "nvme": 39.85,
+              "IPU": 0.0
+            },
+            "throttle": [
+              0,
+              0,
+              1447,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "case": "long",
+        "time": 9048.17,
+        "rate": 1813.03,
+        "passed": true,
+        "sha": "bb50c0c9480a0d70241c17422b6c4b482ac4bbaed1e10d2004a3894ee4e69a3c",
+        "ranks": {
+          "3": {
+            "physical_MiB": 578.17578125,
+            "device_MiB": 578.17578125,
+            "read_ios": 124064,
+            "await_ms": 1.7514,
+            "device_active_ms": 4511,
+            "early_MiB": 387.7265625,
+            "read_bytes": 606261248,
+            "syscr": 382208,
+            "write_bytes": 0,
+            "rx_write_requests": 2254,
+            "roce_adp_retrans": 0,
+            "np_cnp_sent": 149049,
+            "rp_cnp_handled": 139777,
+            "np_ecn_marked_roce_packets": 861480,
+            "local_ack_timeout_err": 0,
+            "packet_seq_err": 17,
+            "active_ms": 0,
+            "n": 55,
+            "med": {
+              "PPT": 146.76,
+              "GFX": 55.72,
+              "CPU": 10.36,
+              "IPU": 0.0,
+              "gfx": 2788,
+              "fclk": 1603,
+              "uclk": 1000,
+              "gpu_busy": 100,
+              "gfx_pct": 100,
+              "gfx_temp": 78.38,
+              "nic": 96.0,
+              "npuclk": 0,
+              "dramRraw": 16713,
+              "dramWraw": 24461
+            },
+            "peak": {
+              "nic": 96.0,
+              "gfx_temp": 82.5,
+              "PPT": 149.16,
+              "ssd1": 52.85,
+              "nvme": 39.85,
+              "IPU": 0.0
+            },
+            "throttle": [
+              0,
+              0,
+              4028,
+              1,
+              0,
+              0,
+              0
+            ]
+          },
+          "4": {
+            "physical_MiB": 122.97265625,
+            "device_MiB": 123.25390625,
+            "read_ios": 29326,
+            "await_ms": 1.655,
+            "device_active_ms": 451,
+            "early_MiB": 80.0859375,
+            "read_bytes": 128946176,
+            "syscr": 305266,
+            "write_bytes": 0,
+            "rx_write_requests": 2254,
+            "roce_adp_retrans": 0,
+            "np_cnp_sent": 139760,
+            "rp_cnp_handled": 149066,
+            "np_ecn_marked_roce_packets": 755756,
+            "local_ack_timeout_err": 0,
+            "packet_seq_err": 17,
+            "active_ms": 0,
+            "n": 55,
+            "med": {
+              "PPT": 149.28,
+              "GFX": 60.5,
+              "CPU": 9.34,
+              "IPU": 0.0,
+              "gfx": 2780,
+              "fclk": 1603,
+              "uclk": 1000,
+              "gpu_busy": 100,
+              "gfx_pct": 100,
+              "gfx_temp": 78.5,
+              "nic": 97.0,
+              "npuclk": 0,
+              "dramRraw": 16408,
+              "dramWraw": 24403
+            },
+            "peak": {
+              "nic": 97.0,
+              "gfx_temp": 81.38,
+              "PPT": 151.425,
+              "ssd1": 46.85,
+              "nvme": 38.85,
+              "IPU": 0.0
+            },
+            "throttle": [
+              0,
+              0,
+              4416,
+              166,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    ],
+    "waits": {
+      "('0', '1', 'false')": {
+        "count": 32,
+        "total_ms": 1045.4,
+        "median_ms": 18.67,
+        "p90_ms": 92.06
+      },
+      "('0', '14', 'false')": {
+        "count": 7,
+        "total_ms": 153.38,
+        "median_ms": 13.48,
+        "p90_ms": 89.25
+      },
+      "('1', '1', 'true')": {
+        "count": 32,
+        "total_ms": 537.13,
+        "median_ms": 0.0,
+        "p90_ms": 83.24
+      },
+      "('1', '14', 'true')": {
+        "count": 32,
+        "total_ms": 0.01,
+        "median_ms": 0.0,
+        "p90_ms": 0.0
+      }
+    },
+    "rates": {
+      "C12:N:1": {
+        "med": 40.421,
+        "rate": 40.456,
+        "nd": 0,
+        "ac": 0
+      },
+      "C12:N:2": {
+        "med": 59.941,
+        "rate": 59.301,
+        "nd": 0,
+        "ac": 0
+      },
+      "C12:D:1": {
+        "med": 74.176,
+        "rate": 66.574,
+        "nd": 171,
+        "ac": 126
+      },
+      "C12:D:2": {
+        "med": 87.467,
+        "rate": 80.95,
+        "nd": 348,
+        "ac": 241
+      },
+      "C34:N:3": {
+        "med": 59.25,
+        "rate": 59.02,
+        "nd": 0,
+        "ac": 0
+      },
+      "C34:N:4": {
+        "med": 64.144,
+        "rate": 64.15,
+        "nd": 0,
+        "ac": 0
+      },
+      "C34:D:3": {
+        "med": 66.715,
+        "rate": 67.848,
+        "nd": 323,
+        "ac": 241
+      },
+      "C34:D:4": {
+        "med": 69.507,
+        "rate": 70.279,
+        "nd": 424,
+        "ac": 317
+      },
+      "sampled:N:1": {
+        "med": 40.562,
+        "rate": 40.562,
+        "nd": 0,
+        "ac": 0
+      },
+      "sampled:N:4": {
+        "med": 77.409,
+        "rate": 77.409,
+        "nd": 0,
+        "ac": 0
+      },
+      "sampled:D:1": {
+        "med": 103.036,
+        "rate": 103.036,
+        "nd": 25,
+        "ac": 25
+      },
+      "sampled:D:4": {
+        "med": 92.14,
+        "rate": 92.14,
+        "nd": 91,
+        "ac": 90
+      }
+    },
+    "counters": {
+      "cold": 102,
+      "unavailable": 0,
+      "busy": 0,
+      "submitted": 459,
+      "unused": 0,
+      "timeout": 20,
+      "stale": 0,
+      "invalid": 0,
+      "failed": 0,
+      "used": 439,
+      "verified": 1105,
+      "accepted": 819,
+      "dispatch_ns": 75683537,
+      "wait_ns": 50541897
+    },
+    "c1": {
+      "(False, 'coding')": 40.492,
+      "(True, 'coding')": 92.705,
+      "(False, 'prose')": 40.42,
+      "(True, 'prose')": 51.935
+    },
+    "process_read_MiB": {
+      "3": 1868.36,
+      "4": 413.84
+    },
+    "process_read_MiB_notes": "Engine process physical reads over the input and short answer, including non-weight I/O."
+  },
+  "control_Engram": {
+    "rows": 1572864,
+    "duplicates": 445225,
+    "hits": 787838,
+    "weight_reads": 339801,
+    "scale_reads": 1127639,
+    "rank_read_bytes": 2168012800,
+    "us": 5868989,
+    "exposed_time_us": 809373,
+    "later_chunks_us": 260965,
+    "layer1_startup_us": 546889,
+    "by_request_ms": [
+      490.516,
+      3.5,
+      126.153,
+      3.953,
+      102.4,
+      5.164,
+      77.687
+    ],
+    "gathers": 64
+  },
+  "treatment_Engram": {
+    "rows": 1572864,
+    "duplicates": 447118,
+    "hits": 787267,
+    "weight_reads": 338479,
+    "scale_reads": 1125746,
+    "rank_read_bytes": 1957502976,
+    "us": 5141615,
+    "exposed_time_us": 537138,
+    "later_chunks_us": 5,
+    "layer1_startup_us": 537132,
+    "by_request_ms": [
+      228.983,
+      1.898,
+      122.215,
+      1.919,
+      95.717,
+      3.167,
+      83.239
+    ],
+    "gathers": 64
+  },
+  "power": {
+    "burst": {
+      "rate": 1808.86,
+      "tele": {
+        "3": {
+          "gfx": 2794,
+          "uclk": 1000,
+          "fclk": 1604,
+          "PPT": 142.49,
+          "GFX": 54.05,
+          "CPU": 7.66,
+          "gpu_busy": 99,
+          "nic": 96.0,
+          "gfx_temp": 70.88,
+          "SPPT": 0,
+          "FPPT": 5650
+        },
+        "4": {
+          "gfx": 2777,
+          "uclk": 1000,
+          "fclk": 1605,
+          "PPT": 145.15,
+          "GFX": 56.52,
+          "CPU": 8.56,
+          "gpu_busy": 99,
+          "nic": 97.0,
+          "gfx_temp": 70.38,
+          "SPPT": 0,
+          "FPPT": 6338
+        }
+      }
+    },
+    "transition": {
+      "rate": 1780.76,
+      "tele": {
+        "3": {
+          "gfx": 2788.25,
+          "uclk": 1000.0,
+          "fclk": 1604.25,
+          "PPT": 143.12,
+          "GFX": 55.43,
+          "CPU": 7.73,
+          "gpu_busy": 99.0,
+          "nic": 96.0,
+          "gfx_temp": 77.03,
+          "SPPT": 944,
+          "FPPT": 5067
+        },
+        "4": {
+          "gfx": 2752.5,
+          "uclk": 1000.0,
+          "fclk": 1605.0,
+          "PPT": 145.7,
+          "GFX": 58.0,
+          "CPU": 8.98,
+          "gpu_busy": 98.0,
+          "nic": 97.0,
+          "gfx_temp": 77.31,
+          "SPPT": 2731,
+          "FPPT": 5617
+        }
+      }
+    },
+    "a": {
+      "rate": 1790.9,
+      "tele": {
+        "3": {
+          "gfx": 2806,
+          "uclk": 1000,
+          "fclk": 1606,
+          "PPT": 139.51,
+          "GFX": 56.75,
+          "CPU": 3.27,
+          "gpu_busy": 99,
+          "nic": 96.0,
+          "gfx_temp": 79.75,
+          "SPPT": 6391,
+          "FPPT": 3062
+        },
+        "4": {
+          "gfx": 2737.5,
+          "uclk": 1000.0,
+          "fclk": 1605,
+          "PPT": 135.47,
+          "GFX": 57.25,
+          "CPU": 1.31,
+          "gpu_busy": 98,
+          "nic": 97.0,
+          "gfx_temp": 78.75,
+          "SPPT": 7144,
+          "FPPT": 2366
+        }
+      }
+    },
+    "spin": {
+      "rate": 1783.4,
+      "tele": {
+        "3": {
+          "gfx": 2756.0,
+          "uclk": 1000.0,
+          "fclk": 1605,
+          "PPT": 134.52,
+          "GFX": 55.35,
+          "CPU": 3.01,
+          "gpu_busy": 99.0,
+          "nic": 96.0,
+          "gfx_temp": 79.25,
+          "SPPT": 7088,
+          "FPPT": 2358
+        },
+        "4": {
+          "gfx": 2716,
+          "uclk": 1000,
+          "fclk": 1604,
+          "PPT": 134.35,
+          "GFX": 56.44,
+          "CPU": 2.58,
+          "gpu_busy": 99,
+          "nic": 97.0,
+          "gfx_temp": 78.0,
+          "SPPT": 7036,
+          "FPPT": 2269
+        }
+      }
+    },
+    "c": {
+      "rate": 1792.58,
+      "tele": {
+        "3": {
+          "gfx": 2787,
+          "uclk": 1000,
+          "fclk": 1606,
+          "PPT": 134.59,
+          "GFX": 56.18,
+          "CPU": 2.52,
+          "gpu_busy": 99,
+          "nic": 96.0,
+          "gfx_temp": 79.75,
+          "SPPT": 7142,
+          "FPPT": 2432
+        },
+        "4": {
+          "gfx": 2715,
+          "uclk": 1000,
+          "fclk": 1605,
+          "PPT": 134.96,
+          "GFX": 57.34,
+          "CPU": 1.71,
+          "gpu_busy": 98,
+          "nic": 97.0,
+          "gfx_temp": 79.0,
+          "SPPT": 7154,
+          "FPPT": 2233
+        }
+      }
+    }
+  },
+  "sidecar": {
+    "3": {
+      "samples": 512,
+      "verified_words": 66560,
+      "roundtrip_us": [
+        92.6,
+        164.0,
+        333.0
+      ],
+      "dispatch_us": [
+        85.5,
+        141.1,
+        324.2
+      ],
+      "below350": 512
+    },
+    "4": {
+      "samples": 512,
+      "verified_words": 66560,
+      "roundtrip_us": [
+        91.0,
+        222.4,
+        319.3
+      ],
+      "dispatch_us": [
+        83.6,
+        215.4,
+        309.0
+      ],
+      "below350": 512
+    }
+  },
+  "scoring": {
+    "C12:1": {
+      "cold": 6,
+      "unavailable": 0,
+      "busy": 0,
+      "submitted": 59,
+      "unused": 0,
+      "timeout": 0,
+      "stale": 0,
+      "invalid": 0,
+      "failed": 0,
+      "used": 59,
+      "verified": 157,
+      "accepted": 114,
+      "dispatch_ns": 7882280,
+      "wait_ns": 9639679
+    },
+    "C12:2": {
+      "cold": 15,
+      "unavailable": 0,
+      "busy": 0,
+      "submitted": 125,
+      "unused": 0,
+      "timeout": 12,
+      "stale": 0,
+      "invalid": 0,
+      "failed": 0,
+      "used": 113,
+      "verified": 274,
+      "accepted": 185,
+      "dispatch_ns": 15930538,
+      "wait_ns": 12523794
+    },
+    "C34:3": {
+      "cold": 28,
+      "unavailable": 0,
+      "busy": 0,
+      "submitted": 106,
+      "unused": 0,
+      "timeout": 0,
+      "stale": 0,
+      "invalid": 0,
+      "failed": 0,
+      "used": 106,
+      "verified": 263,
+      "accepted": 197,
+      "dispatch_ns": 20538913,
+      "wait_ns": 12934836
+    },
+    "C34:4": {
+      "cold": 44,
+      "unavailable": 0,
+      "busy": 0,
+      "submitted": 138,
+      "unused": 0,
+      "timeout": 0,
+      "stale": 0,
+      "invalid": 0,
+      "failed": 0,
+      "used": 138,
+      "verified": 342,
+      "accepted": 255,
+      "dispatch_ns": 24720781,
+      "wait_ns": 12218234
+    },
+    "sampled:1": {
+      "cold": 1,
+      "unavailable": 0,
+      "busy": 0,
+      "submitted": 5,
+      "unused": 0,
+      "timeout": 0,
+      "stale": 0,
+      "invalid": 0,
+      "failed": 0,
+      "used": 5,
+      "verified": 22,
+      "accepted": 22,
+      "dispatch_ns": 581819,
+      "wait_ns": 659302
+    },
+    "sampled:4": {
+      "cold": 8,
+      "unavailable": 0,
+      "busy": 0,
+      "submitted": 26,
+      "unused": 0,
+      "timeout": 8,
+      "stale": 0,
+      "invalid": 0,
+      "failed": 0,
+      "used": 18,
+      "verified": 47,
+      "accepted": 46,
+      "dispatch_ns": 6029206,
+      "wait_ns": 2566052
+    }
+  },
+  "correctness": {
+    "equal_decode_requests": 90,
+    "equal_tokens": 3264,
+    "equal_long_responses": 4,
+    "unavailable_equal_requests": 10,
+    "unavailable": {
+      "cold": 24,
+      "unavailable": 103,
+      "busy": 0,
+      "submitted": 0,
+      "unused": 0,
+      "timeout": 0,
+      "stale": 0,
+      "invalid": 0,
+      "failed": 0,
+      "used": 0,
+      "verified": 0,
+      "accepted": 0,
+      "dispatch_ns": 0,
+      "wait_ns": 0
+    }
+  },
+  "linux": {
+    "sl0": {
+      "bw": [
+        [
+          20480,
+          1,
+          true,
+          30.16
+        ],
+        [
+          122880,
+          1,
+          true,
+          69.53
+        ],
+        [
+          4194304,
+          1,
+          true,
+          93.19
+        ],
+        [
+          20971520,
+          1,
+          true,
+          91.49
+        ],
+        [
+          20480,
+          1,
+          true,
+          30.2
+        ],
+        [
+          122880,
+          1,
+          true,
+          69.38
+        ],
+        [
+          4194304,
+          1,
+          true,
+          93.16
+        ],
+        [
+          20971520,
+          1,
+          true,
+          91.47
+        ],
+        [
+          20480,
+          1,
+          true,
+          30.24
+        ],
+        [
+          122880,
+          1,
+          true,
+          69.96
+        ],
+        [
+          4194304,
+          1,
+          true,
+          93.21
+        ],
+        [
+          20971520,
+          1,
+          true,
+          91.53
+        ]
+      ],
+      "latency_us": {
+        "20480": [
+          8.19,
+          9.09,
+          9.07
+        ],
+        "122880": [
+          26.43,
+          26.23,
+          26.24
+        ],
+        "258560": [
+          48.8,
+          48.63,
+          48.71
+        ]
+      },
+      "physical": {
+        "strix4": {
+          "rx_vport_rdma_unicast_bytes": 6827726690,
+          "tx_vport_rdma_unicast_bytes": 6827732108,
+          "rx_prio0_bytes": 6834834190,
+          "tx_prio0_bytes": 6834790795,
+          "rx_prio1_bytes": 0,
+          "rx_prio2_bytes": 0,
+          "rx_prio3_bytes": 0,
+          "rx_prio4_bytes": 0,
+          "rx_prio5_bytes": 0,
+          "rx_prio6_bytes": 0,
+          "rx_prio7_bytes": 0,
+          "rx_write_requests": 52608,
+          "np_ecn_marked_roce_packets": 333,
+          "np_cnp_sent": 197
+        },
+        "strix3": {
+          "rx_vport_rdma_unicast_bytes": 6827732108,
+          "tx_vport_rdma_unicast_bytes": 6827726690,
+          "rx_prio0_bytes": 6834798238,
+          "tx_prio0_bytes": 6834838927,
+          "rx_prio1_bytes": 0,
+          "rx_prio2_bytes": 0,
+          "rx_prio3_bytes": 0,
+          "rx_prio4_bytes": 0,
+          "rx_prio5_bytes": 0,
+          "rx_prio6_bytes": 0,
+          "rx_prio7_bytes": 0,
+          "rx_write_requests": 52608,
+          "np_ecn_marked_roce_packets": 308,
+          "np_cnp_sent": 195
+        }
+      }
+    },
+    "sl3": {
+      "bw": [
+        [
+          20480,
+          1,
+          true,
+          30.17
+        ],
+        [
+          122880,
+          1,
+          true,
+          68.72
+        ],
+        [
+          4194304,
+          1,
+          true,
+          93.2
+        ],
+        [
+          20971520,
+          1,
+          true,
+          91.63
+        ],
+        [
+          20480,
+          1,
+          true,
+          30.29
+        ],
+        [
+          122880,
+          1,
+          true,
+          65.19
+        ],
+        [
+          4194304,
+          1,
+          true,
+          93.17
+        ],
+        [
+          20971520,
+          1,
+          true,
+          91.35
+        ],
+        [
+          20480,
+          1,
+          true,
+          30.23
+        ],
+        [
+          122880,
+          1,
+          true,
+          69.55
+        ],
+        [
+          4194304,
+          1,
+          true,
+          93.19
+        ],
+        [
+          20971520,
+          1,
+          true,
+          91.61
+        ]
+      ],
+      "latency_us": {
+        "20480": [
+          8.17,
+          9.06,
+          9.11
+        ],
+        "122880": [
+          26.23,
+          26.2,
+          26.11
+        ],
+        "258560": [
+          48.66,
+          48.66,
+          48.63
+        ]
+      },
+      "physical": {
+        "strix4": {
+          "rx_vport_rdma_unicast_bytes": 6827733432,
+          "tx_vport_rdma_unicast_bytes": 6827809902,
+          "rx_prio0_bytes": 6834841897,
+          "tx_prio0_bytes": 6834788815,
+          "rx_prio1_bytes": 0,
+          "rx_prio2_bytes": 0,
+          "rx_prio3_bytes": 0,
+          "rx_prio4_bytes": 0,
+          "rx_prio5_bytes": 0,
+          "rx_prio6_bytes": 0,
+          "rx_prio7_bytes": 0,
+          "rx_write_requests": 52608,
+          "np_ecn_marked_roce_packets": 306,
+          "np_cnp_sent": 191
+        },
+        "strix3": {
+          "rx_vport_rdma_unicast_bytes": 6827729990,
+          "tx_vport_rdma_unicast_bytes": 6827821002,
+          "rx_prio0_bytes": 6834803839,
+          "tx_prio0_bytes": 6834851093,
+          "rx_prio1_bytes": 0,
+          "rx_prio2_bytes": 0,
+          "rx_prio3_bytes": 0,
+          "rx_prio4_bytes": 0,
+          "rx_prio5_bytes": 0,
+          "rx_prio6_bytes": 0,
+          "rx_prio7_bytes": 0,
+          "rx_write_requests": 52608,
+          "np_ecn_marked_roce_packets": 343,
+          "np_cnp_sent": 204
+        }
+      }
+    },
+    "sl0b": {
+      "bw": [
+        [
+          20480,
+          1,
+          true,
+          30.16
+        ],
+        [
+          122880,
+          1,
+          true,
+          69.56
+        ],
+        [
+          4194304,
+          1,
+          true,
+          93.2
+        ],
+        [
+          20971520,
+          1,
+          true,
+          91.46
+        ],
+        [
+          20480,
+          1,
+          true,
+          30.2
+        ],
+        [
+          122880,
+          1,
+          true,
+          66.66
+        ],
+        [
+          4194304,
+          1,
+          true,
+          93.21
+        ],
+        [
+          20971520,
+          1,
+          true,
+          91.57
+        ],
+        [
+          20480,
+          1,
+          true,
+          30.14
+        ],
+        [
+          122880,
+          1,
+          true,
+          69.25
+        ],
+        [
+          4194304,
+          1,
+          true,
+          92.52
+        ],
+        [
+          20971520,
+          1,
+          true,
+          91.45
+        ]
+      ],
+      "latency_us": {
+        "20480": [
+          8.24,
+          9.16,
+          9.15
+        ],
+        "122880": [
+          26.15,
+          26.21,
+          26.43
+        ],
+        "258560": [
+          48.79,
+          48.7,
+          48.68
+        ]
+      },
+      "physical": {
+        "strix4": {
+          "rx_vport_rdma_unicast_bytes": 6827730078,
+          "tx_vport_rdma_unicast_bytes": 6827732256,
+          "rx_prio0_bytes": 6834836868,
+          "tx_prio0_bytes": 6834790811,
+          "rx_prio1_bytes": 0,
+          "rx_prio2_bytes": 0,
+          "rx_prio3_bytes": 0,
+          "rx_prio4_bytes": 0,
+          "rx_prio5_bytes": 0,
+          "rx_prio6_bytes": 0,
+          "rx_prio7_bytes": 0,
+          "rx_write_requests": 52608,
+          "np_ecn_marked_roce_packets": 336,
+          "np_cnp_sent": 199
+        },
+        "strix3": {
+          "rx_vport_rdma_unicast_bytes": 6827732256,
+          "tx_vport_rdma_unicast_bytes": 6827730078,
+          "rx_prio0_bytes": 6834798394,
+          "tx_prio0_bytes": 6834841465,
+          "rx_prio1_bytes": 0,
+          "rx_prio2_bytes": 0,
+          "rx_prio3_bytes": 0,
+          "rx_prio4_bytes": 0,
+          "rx_prio5_bytes": 0,
+          "rx_prio6_bytes": 0,
+          "rx_prio7_bytes": 0,
+          "rx_write_requests": 52608,
+          "np_ecn_marked_roce_packets": 377,
+          "np_cnp_sent": 219
+        }
+      }
+    },
+    "vlan0": {
+      "bw": [
+        [
+          20480,
+          1,
+          true,
+          30.25
+        ],
+        [
+          122880,
+          1,
+          true,
+          69.11
+        ],
+        [
+          4194304,
+          1,
+          true,
+          93.09
+        ],
+        [
+          20971520,
+          1,
+          true,
+          91.51
+        ],
+        [
+          20480,
+          1,
+          true,
+          30.1
+        ],
+        [
+          122880,
+          1,
+          true,
+          67.28
+        ],
+        [
+          4194304,
+          1,
+          true,
+          93.12
+        ],
+        [
+          20971520,
+          1,
+          true,
+          91.49
+        ],
+        [
+          20480,
+          1,
+          true,
+          30.1
+        ],
+        [
+          122880,
+          1,
+          true,
+          66.87
+        ],
+        [
+          4194304,
+          1,
+          true,
+          93.09
+        ],
+        [
+          20971520,
+          1,
+          true,
+          91.1
+        ]
+      ],
+      "latency_us": {
+        "20480": [
+          8.19,
+          9.13,
+          9.15
+        ],
+        "122880": [
+          26.15,
+          26.19,
+          26.13
+        ],
+        "258560": [
+          48.86,
+          48.84,
+          48.67
+        ]
+      },
+      "physical": {
+        "strix4": {
+          "rx_vport_rdma_unicast_bytes": 6834621888,
+          "tx_vport_rdma_unicast_bytes": 6834617664,
+          "rx_prio0_bytes": 6841730091,
+          "tx_prio0_bytes": 6841676611,
+          "rx_prio1_bytes": 0,
+          "rx_prio2_bytes": 0,
+          "rx_prio3_bytes": 352,
+          "tx_prio3_bytes": 782,
+          "rx_prio4_bytes": 0,
+          "rx_prio5_bytes": 0,
+          "rx_prio6_bytes": 0,
+          "rx_prio7_bytes": 0,
+          "rx_write_requests": 52608,
+          "np_ecn_marked_roce_packets": 330,
+          "np_cnp_sent": 188
+        },
+        "strix3": {
+          "rx_vport_rdma_unicast_bytes": 6834617664,
+          "tx_vport_rdma_unicast_bytes": 6834621888,
+          "rx_prio0_bytes": 6841685017,
+          "tx_prio0_bytes": 6841733865,
+          "rx_prio1_bytes": 0,
+          "rx_prio2_bytes": 0,
+          "rx_prio3_bytes": 782,
+          "tx_prio3_bytes": 352,
+          "rx_prio4_bytes": 0,
+          "rx_prio5_bytes": 0,
+          "rx_prio6_bytes": 0,
+          "rx_prio7_bytes": 0,
+          "rx_write_requests": 52608,
+          "np_ecn_marked_roce_packets": 325,
+          "np_cnp_sent": 188
+        }
+      }
+    },
+    "vlan3": {
+      "bw": [
+        [
+          20480,
+          1,
+          true,
+          30.2
+        ],
+        [
+          122880,
+          1,
+          true,
+          69.53
+        ],
+        [
+          4194304,
+          1,
+          true,
+          93.04
+        ],
+        [
+          20971520,
+          1,
+          true,
+          90.97
+        ],
+        [
+          20480,
+          1,
+          true,
+          30.2
+        ],
+        [
+          122880,
+          1,
+          true,
+          67.67
+        ],
+        [
+          4194304,
+          1,
+          true,
+          92.24
+        ],
+        [
+          20971520,
+          1,
+          true,
+          91.44
+        ],
+        [
+          20480,
+          1,
+          true,
+          30.15
+        ],
+        [
+          122880,
+          1,
+          true,
+          69.13
+        ],
+        [
+          4194304,
+          1,
+          true,
+          92.89
+        ],
+        [
+          20971520,
+          1,
+          true,
+          91.49
+        ]
+      ],
+      "latency_us": {
+        "20480": [
+          8.22,
+          9.16,
+          9.11
+        ],
+        "122880": [
+          26.42,
+          26.43,
+          26.11
+        ],
+        "258560": [
+          48.69,
+          48.75,
+          48.71
+        ]
+      },
+      "physical": {
+        "strix4": {
+          "rx_vport_rdma_unicast_bytes": 6834616842,
+          "tx_vport_rdma_unicast_bytes": 6834621420,
+          "rx_prio0_bytes": 217190,
+          "tx_prio0_bytes": 168993,
+          "rx_prio1_bytes": 0,
+          "rx_prio2_bytes": 0,
+          "rx_prio3_bytes": 6841506808,
+          "tx_prio3_bytes": 6841511748,
+          "rx_prio4_bytes": 0,
+          "rx_prio5_bytes": 0,
+          "rx_prio6_bytes": 0,
+          "rx_prio7_bytes": 0,
+          "rx_write_requests": 52608,
+          "np_ecn_marked_roce_packets": 226,
+          "np_cnp_sent": 149
+        },
+        "strix3": {
+          "rx_vport_rdma_unicast_bytes": 6834621420,
+          "tx_vport_rdma_unicast_bytes": 6834616842,
+          "rx_prio0_bytes": 176576,
+          "tx_prio0_bytes": 221857,
+          "rx_prio1_bytes": 0,
+          "rx_prio2_bytes": 0,
+          "rx_prio3_bytes": 6841511748,
+          "tx_prio3_bytes": 6841506808,
+          "rx_prio4_bytes": 0,
+          "rx_prio5_bytes": 0,
+          "rx_prio6_bytes": 0,
+          "rx_prio7_bytes": 0,
+          "rx_write_requests": 52608,
+          "np_ecn_marked_roce_packets": 282,
+          "np_cnp_sent": 158
+        }
+      }
+    }
+  },
+  "caveats": [
+    "Disjoint first-touch seeds and different OS residency: no causal throughput estimate from these prefill differences. Warm means changed header, 0 KV reuse.",
+    "Host exposed waits only, not GPU idle. Rank 1 = Strix3.",
+    "Simultaneous C1-4 real request runs; rates aggregate generated tokens excluding first, divided by sum of batch decode seconds.",
+    "Requested SL is not wire PCP. A priority comparison requires separately verified hardware counters.",
+    "Untagged SL0 has 4 intact reply-end call records after the merged log lost startup lines; matched values use those same four steps. SL0 byte window includes the restore. No traffic used priority 3 in either untagged case. Clocked profile disables graphs.",
+    "Tagged GID 7: both 6-reply profiles include initialization and TCP in NIC counters, not a pure RDMA byte fraction. Warm prefill rate excludes first of six 2048-token prompts. Clocked run not comparable to graph-enabled serving."
+  ],
+  "control_flags": [
+    "TF_DS_ENGRAM_TRACE=1",
+    "TF_DS_SCALE_WARM=0",
+    "TF_DS_ENGRAM_LOOKAHEAD=0"
+  ],
+  "treatment_flags": [
+    "TF_DS_ENGRAM_TRACE=1",
+    "TF_DS_SCALE_WARM=0",
+    "TF_DS_ENGRAM_LOOKAHEAD=1",
+    "TF_DS_XDNA_SOCKET=/run/user/1000/ds41-nd-043732z.sock",
+    "TF_DS_XDNA_WAIT_US=350"
+  ],
+  "prior_release_reference": {
+    "C12:N:1": {
+      "med": 40.396,
+      "rate": 40.413,
+      "nd": 0,
+      "ac": 0
+    },
+    "C12:N:2": {
+      "med": 59.889,
+      "rate": 59.372,
+      "nd": 0,
+      "ac": 0
+    },
+    "C12:D:1": {
+      "med": 74.395,
+      "rate": 66.476,
+      "nd": 172,
+      "ac": 126
+    },
+    "C12:D:2": {
+      "med": 88.597,
+      "rate": 81.578,
+      "nd": 347,
+      "ac": 242
+    },
+    "C34:N:3": {
+      "med": 59.999,
+      "rate": 59.653,
+      "nd": 0,
+      "ac": 0
+    },
+    "C34:N:4": {
+      "med": 64.661,
+      "rate": 64.683,
+      "nd": 0,
+      "ac": 0
+    },
+    "C34:D:3": {
+      "med": 66.728,
+      "rate": 68.688,
+      "nd": 326,
+      "ac": 242
+    },
+    "C34:D:4": {
+      "med": 69.114,
+      "rate": 69.267,
+      "nd": 425,
+      "ac": 318
+    },
+    "sampled:N:1": {
+      "med": 40.571,
+      "rate": 40.571,
+      "nd": 0,
+      "ac": 0
+    },
+    "sampled:N:4": {
+      "med": 77.179,
+      "rate": 77.179,
+      "nd": 0,
+      "ac": 0
+    },
+    "sampled:D:1": {
+      "med": 102.969,
+      "rate": 102.969,
+      "nd": 25,
+      "ac": 25
+    },
+    "sampled:D:4": {
+      "med": 92.028,
+      "rate": 92.028,
+      "nd": 91,
+      "ac": 90
+    }
+  },
+  "scoring_mode": "one XDNA column on Strix4; calibrates allocation, unchanged GPU target",
+  "transport": "loom-rdma 1.0.1",
+  "tests": {
+    "focused_zig": 78,
+    "xdna_trials_per_node": 4
+  },
+  "arm_order": [
+    "A",
+    "B",
+    "crossB",
+    "fallback"
+  ],
+  "restored": {
+    "3": "Warning: Permanently added '192.168.88.250' (ED25519) to the list of known hosts.\nstrix3\n04b63941fb5261722a131e4a5c685d4bb8d799b0cd95854aff6b551cf94a3962  host/zig-out/native-hip/bin/tensorfold-native\n3223f6873c08311cefd1791a6a82fd7ae916f38f859dae66f94f752661ddb154  host/zig-out/native-hip/bin/tf-dsv41-lanes\n97000\n58850\n69850\n",
+    "4": "strix4\n04b63941fb5261722a131e4a5c685d4bb8d799b0cd95854aff6b551cf94a3962  host/zig-out/native-hip/bin/tensorfold-native\n3223f6873c08311cefd1791a6a82fd7ae916f38f859dae66f94f752661ddb154  host/zig-out/native-hip/bin/tf-dsv41-lanes\n98000\n45850\n49850\nactive\n801938f44645db3b0a833fb73e1e56d94a8e98622acd508f5f2d9e608bca2a64  /run/user/1000/dsv41-1214-loom-ab.service.profiles\n{\"status\":\"ok\",\"model_ids\":[\"dsv41-1214-loom-ab\",\"dsv41-1214-loom-ab-efficient\"],\"max_batch_size\":4,\"context_length\":524270,\"warming\":false}\n"
+  },
+  "untagged_profiles": {
+    "requested_SL0": {
+      "clocks": {
+        "rounds": 378,
+        "rows": 1.0,
+        "step": 27.8,
+        "forward": 27.63,
+        "send": 0.008,
+        "prefill": 1748.1,
+        "forward_peer": 27.61,
+        "answers": 6,
+        "tokens": 384,
+        "sha": [
+          "d465d867f89c",
+          "110178f77847",
+          "d465d867f89c",
+          "110178f77847",
+          "d465d867f89c",
+          "110178f77847"
+        ],
+        "calls": 4,
+        "prefill_call_ms": 85.157,
+        "prefill_ops": 125.0,
+        "round_call_us": 192.0,
+        "single_call_us": 2.313,
+        "ops": 83.0
+      },
+      "hardware": {
+        "3": {
+          "rx_out_of_buffer": 0,
+          "rx_crc_errors_phy": 0,
+          "rx_pcs_symbol_err_phy": 0,
+          "rx_prio0_bytes": 14523743173,
+          "rx_prio0_discards": 0,
+          "rx_prio1_bytes": 0,
+          "rx_prio1_discards": 0,
+          "rx_prio2_bytes": 0,
+          "rx_prio2_discards": 0,
+          "rx_prio3_bytes": 0,
+          "rx_prio3_discards": 0,
+          "rx_prio4_bytes": 0,
+          "rx_prio4_discards": 0,
+          "rx_prio5_bytes": 0,
+          "rx_prio5_discards": 0,
+          "rx_prio6_bytes": 0,
+          "rx_prio6_discards": 0,
+          "rx_prio7_bytes": 0,
+          "rx_prio7_discards": 0,
+          "rx_prio3_pause": 0,
+          "rx_prio3_pause_duration": 0,
+          "rx_prio3_pause_transition": 0,
+          "fraction_priority3": 0.0
+        },
+        "4": {
+          "rx_out_of_buffer": 0,
+          "rx_crc_errors_phy": 0,
+          "rx_pcs_symbol_err_phy": 0,
+          "rx_prio0_bytes": 14518444428,
+          "rx_prio0_discards": 0,
+          "rx_prio1_bytes": 0,
+          "rx_prio1_discards": 0,
+          "rx_prio2_bytes": 0,
+          "rx_prio2_discards": 0,
+          "rx_prio3_bytes": 0,
+          "rx_prio3_discards": 0,
+          "rx_prio4_bytes": 0,
+          "rx_prio4_discards": 0,
+          "rx_prio5_bytes": 0,
+          "rx_prio5_discards": 0,
+          "rx_prio6_bytes": 0,
+          "rx_prio6_discards": 0,
+          "rx_prio7_bytes": 0,
+          "rx_prio7_discards": 0,
+          "rx_prio3_pause": 0,
+          "rx_prio3_pause_duration": 0,
+          "rx_prio3_pause_transition": 0,
+          "fraction_priority3": 0.0
+        }
+      },
+      "matched": {
+        "steps": [
+          195,
+          260,
+          325,
+          390
+        ],
+        "pass_collective_median_ms": 85.1575,
+        "host_us_per_round": 192.00396825396825,
+        "host_us_per_collective": 2.313300822336967
+      }
+    },
+    "requested_SL3": {
+      "clocks": {
+        "rounds": 378,
+        "rows": 1.0,
+        "step": 28.52,
+        "forward": 28.34,
+        "send": 0.009,
+        "prefill": 1737.8,
+        "forward_peer": 28.32,
+        "answers": 6,
+        "tokens": 384,
+        "sha": [
+          "d465d867f89c",
+          "110178f77847",
+          "d465d867f89c",
+          "110178f77847",
+          "d465d867f89c",
+          "110178f77847"
+        ],
+        "calls": 6,
+        "prefill_call_ms": 98.054,
+        "prefill_ops": 125.0,
+        "round_call_us": 198.37,
+        "single_call_us": 2.39,
+        "ops": 83.0
+      },
+      "hardware": {
+        "3": {
+          "rx_out_of_buffer": 0,
+          "rx_crc_errors_phy": 0,
+          "rx_pcs_symbol_err_phy": 0,
+          "rx_prio0_bytes": 14361113989,
+          "rx_prio0_discards": 0,
+          "rx_prio1_bytes": 0,
+          "rx_prio1_discards": 0,
+          "rx_prio2_bytes": 0,
+          "rx_prio2_discards": 0,
+          "rx_prio3_bytes": 0,
+          "rx_prio3_discards": 0,
+          "rx_prio4_bytes": 0,
+          "rx_prio4_discards": 0,
+          "rx_prio5_bytes": 0,
+          "rx_prio5_discards": 0,
+          "rx_prio6_bytes": 0,
+          "rx_prio6_discards": 0,
+          "rx_prio7_bytes": 0,
+          "rx_prio7_discards": 0,
+          "rx_prio3_pause": 0,
+          "rx_prio3_pause_duration": 0,
+          "rx_prio3_pause_transition": 0,
+          "fraction_priority3": 0.0
+        },
+        "4": {
+          "rx_out_of_buffer": 0,
+          "rx_crc_errors_phy": 0,
+          "rx_pcs_symbol_err_phy": 0,
+          "rx_prio0_bytes": 14357026791,
+          "rx_prio0_discards": 0,
+          "rx_prio1_bytes": 0,
+          "rx_prio1_discards": 0,
+          "rx_prio2_bytes": 0,
+          "rx_prio2_discards": 0,
+          "rx_prio3_bytes": 0,
+          "rx_prio3_discards": 0,
+          "rx_prio4_bytes": 0,
+          "rx_prio4_discards": 0,
+          "rx_prio5_bytes": 0,
+          "rx_prio5_discards": 0,
+          "rx_prio6_bytes": 0,
+          "rx_prio6_discards": 0,
+          "rx_prio7_bytes": 0,
+          "rx_prio7_discards": 0,
+          "rx_prio3_pause": 0,
+          "rx_prio3_pause_duration": 0,
+          "rx_prio3_pause_transition": 0,
+          "fraction_priority3": 0.0
+        }
+      },
+      "matched": {
+        "steps": [
+          195,
+          260,
+          325,
+          390
+        ],
+        "pass_collective_median_ms": 98.054,
+        "host_us_per_round": 195.67460317460316,
+        "host_us_per_collective": 2.3575253394530504
+      }
+    }
+  },
+  "tagged_profiles": {
+    "SL0": {
+      "clocks": {
+        "rounds": 378,
+        "rows": 1.0,
+        "step": 27.82,
+        "forward": 27.64,
+        "send": 0.009,
+        "prefill": 1722.9,
+        "forward_peer": 27.62,
+        "answers": 6,
+        "tokens": 384,
+        "sha": [
+          "d465d867f89c",
+          "110178f77847",
+          "d465d867f89c",
+          "110178f77847",
+          "d465d867f89c",
+          "110178f77847"
+        ],
+        "calls": 6,
+        "prefill_call_ms": 87.729,
+        "prefill_ops": 125.0,
+        "round_call_us": 194.51,
+        "single_call_us": 2.343,
+        "ops": 83.0
+      },
+      "hardware": {
+        "3": {
+          "rx_out_of_buffer": 0,
+          "rx_crc_errors_phy": 0,
+          "rx_pcs_symbol_err_phy": 0,
+          "rx_prio0_bytes": 14382279387,
+          "rx_prio0_discards": 0,
+          "rx_prio1_bytes": 0,
+          "rx_prio1_discards": 0,
+          "rx_prio2_bytes": 0,
+          "rx_prio2_discards": 0,
+          "rx_prio3_bytes": 1244,
+          "rx_prio3_discards": 0,
+          "rx_prio4_bytes": 0,
+          "rx_prio4_discards": 0,
+          "rx_prio5_bytes": 0,
+          "rx_prio5_discards": 0,
+          "rx_prio6_bytes": 0,
+          "rx_prio6_discards": 0,
+          "rx_prio7_bytes": 0,
+          "rx_prio7_discards": 0,
+          "rx_prio3_pause": 0,
+          "rx_prio3_pause_duration": 0,
+          "rx_prio3_pause_transition": 0,
+          "fraction_priority3": 8.649532239821862e-08
+        },
+        "4": {
+          "rx_out_of_buffer": 0,
+          "rx_crc_errors_phy": 0,
+          "rx_pcs_symbol_err_phy": 1,
+          "rx_prio0_bytes": 14371181764,
+          "rx_prio0_discards": 0,
+          "rx_prio1_bytes": 0,
+          "rx_prio1_discards": 0,
+          "rx_prio2_bytes": 0,
+          "rx_prio2_discards": 0,
+          "rx_prio3_bytes": 1244,
+          "rx_prio3_discards": 0,
+          "rx_prio4_bytes": 0,
+          "rx_prio4_discards": 0,
+          "rx_prio5_bytes": 0,
+          "rx_prio5_discards": 0,
+          "rx_prio6_bytes": 0,
+          "rx_prio6_discards": 0,
+          "rx_prio7_bytes": 0,
+          "rx_prio7_discards": 0,
+          "rx_prio3_pause": 0,
+          "rx_prio3_pause_duration": 0,
+          "rx_prio3_pause_transition": 0,
+          "fraction_priority3": 8.656211526271032e-08
+        }
+      },
+      "prefill_seconds": [
+        1.96,
+        1.67,
+        1.67,
+        1.67,
+        1.68,
+        1.69
+      ],
+      "prefill_warm_tps": 1221.96,
+      "phase_clocks": {
+        "0": {
+          "start": 0.0,
+          "embed": 0.157,
+          "engram": 167.472,
+          "mix_attn": 23.896,
+          "attn": 166.567,
+          "gather_a": 81.961,
+          "mix_ffn": 22.537,
+          "moe": 318.914,
+          "gather_m": 77.798,
+          "post": 0.0,
+          "head": 0.762,
+          "a_in": 0.0,
+          "a_q": 0.0,
+          "a_idx": 0.0,
+          "a_core": 0.0,
+          "a_woa": 0.0,
+          "a_x": 0.0,
+          "m_rt": 0.0,
+          "m_gu": 0.0,
+          "m_x": 0.0
+        },
+        "1": {
+          "start": 0.0,
+          "embed": 0.158,
+          "engram": 167.458,
+          "mix_attn": 23.883,
+          "attn": 164.641,
+          "gather_a": 83.871,
+          "mix_ffn": 22.592,
+          "moe": 317.412,
+          "gather_m": 79.256,
+          "post": 0.0,
+          "head": 0.762,
+          "a_in": 0.0,
+          "a_q": 0.0,
+          "a_idx": 0.0,
+          "a_core": 0.0,
+          "a_woa": 0.0,
+          "a_x": 0.0,
+          "m_rt": 0.0,
+          "m_gu": 0.0,
+          "m_x": 0.0
+        }
+      }
+    },
+    "SL3": {
+      "clocks": {
+        "rounds": 378,
+        "rows": 1.0,
+        "step": 27.67,
+        "forward": 27.5,
+        "send": 0.009,
+        "prefill": 1719.9,
+        "forward_peer": 27.48,
+        "answers": 6,
+        "tokens": 384,
+        "sha": [
+          "d465d867f89c",
+          "110178f77847",
+          "d465d867f89c",
+          "110178f77847",
+          "d465d867f89c",
+          "110178f77847"
+        ],
+        "calls": 6,
+        "prefill_call_ms": 88.252,
+        "prefill_ops": 125.0,
+        "round_call_us": 194.79,
+        "single_call_us": 2.347,
+        "ops": 83.0
+      },
+      "hardware": {
+        "3": {
+          "rx_out_of_buffer": 0,
+          "rx_crc_errors_phy": 0,
+          "rx_pcs_symbol_err_phy": 0,
+          "rx_prio0_bytes": 2537056947,
+          "rx_prio0_discards": 0,
+          "rx_prio1_bytes": 0,
+          "rx_prio1_discards": 0,
+          "rx_prio2_bytes": 0,
+          "rx_prio2_discards": 0,
+          "rx_prio3_bytes": 11837877758,
+          "rx_prio3_discards": 0,
+          "rx_prio4_bytes": 0,
+          "rx_prio4_discards": 0,
+          "rx_prio5_bytes": 0,
+          "rx_prio5_discards": 0,
+          "rx_prio6_bytes": 0,
+          "rx_prio6_discards": 0,
+          "rx_prio7_bytes": 0,
+          "rx_prio7_discards": 0,
+          "rx_prio3_pause": 0,
+          "rx_prio3_pause_duration": 0,
+          "rx_prio3_pause_transition": 0,
+          "fraction_priority3": 0.8235082802763938
+        },
+        "4": {
+          "rx_out_of_buffer": 0,
+          "rx_crc_errors_phy": 0,
+          "rx_pcs_symbol_err_phy": 0,
+          "rx_prio0_bytes": 2536692464,
+          "rx_prio0_discards": 0,
+          "rx_prio1_bytes": 0,
+          "rx_prio1_discards": 0,
+          "rx_prio2_bytes": 0,
+          "rx_prio2_discards": 0,
+          "rx_prio3_bytes": 11842844249,
+          "rx_prio3_discards": 0,
+          "rx_prio4_bytes": 0,
+          "rx_prio4_discards": 0,
+          "rx_prio5_bytes": 0,
+          "rx_prio5_discards": 0,
+          "rx_prio6_bytes": 0,
+          "rx_prio6_discards": 0,
+          "rx_prio7_bytes": 0,
+          "rx_prio7_discards": 0,
+          "rx_prio3_pause": 0,
+          "rx_prio3_pause_duration": 0,
+          "rx_prio3_pause_transition": 0,
+          "fraction_priority3": 0.8235901117936107
+        }
+      },
+      "prefill_seconds": [
+        1.94,
+        1.67,
+        1.67,
+        1.67,
+        1.68,
+        1.68
+      ],
+      "prefill_warm_tps": 1223.42,
+      "phase_clocks": {
+        "0": {
+          "start": 0.0,
+          "embed": 0.158,
+          "engram": 167.888,
+          "mix_attn": 23.904,
+          "attn": 165.428,
+          "gather_a": 81.045,
+          "mix_ffn": 22.449,
+          "moe": 318.857,
+          "gather_m": 78.054,
+          "post": 0.0,
+          "head": 0.768,
+          "a_in": 0.0,
+          "a_q": 0.0,
+          "a_idx": 0.0,
+          "a_core": 0.0,
+          "a_woa": 0.0,
+          "a_x": 0.0,
+          "m_rt": 0.0,
+          "m_gu": 0.0,
+          "m_x": 0.0
+        },
+        "1": {
+          "start": 0.0,
+          "embed": 0.157,
+          "engram": 167.983,
+          "mix_attn": 23.87,
+          "attn": 165.449,
+          "gather_a": 80.968,
+          "mix_ffn": 22.616,
+          "moe": 317.858,
+          "gather_m": 78.852,
+          "post": 0.0,
+          "head": 0.767,
+          "a_in": 0.0,
+          "a_q": 0.0,
+          "a_idx": 0.0,
+          "a_core": 0.0,
+          "a_woa": 0.0,
+          "a_x": 0.0,
+          "m_rt": 0.0,
+          "m_gu": 0.0,
+          "m_x": 0.0
+        }
+      }
+    }
+  },
+  "post_tagged_restore": {
+    "manifest_both": "b779f476aad96d18a190c68b2a34b6e660ddc77bc062a43e7dfb74415681b29f",
+    "profile": "801938f44645db3b0a833fb73e1e56d94a8e98622acd508f5f2d9e608bca2a64",
+    "status": "ok",
+    "warming": false,
+    "mlx5_C": [
+      97,
+      97
+    ],
+    "nvme_strix3_C_after_restore": [
+      66.85,
+      95.85
+    ],
+    "nvme_strix3_C_9s_later": [
+      55.85,
+      62.85
+    ],
+    "nvme_composite_alarm_9s_later": [
+      0,
+      0
+    ]
+  }
+}

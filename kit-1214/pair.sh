@@ -12,6 +12,9 @@
 # TF_DS_STABLE_GTT=1 ./pair.sh --serve  # avoid movable ROCr allocations on the worker
 # TF_DS_SCALE_WARM=0 ./pair.sh --serve  # omit rank-local Engram scale read-ahead
 # TF_DS_FILL_SLICE_ROWS=0 ./pair.sh --serve  # disable subdivision during concurrent decode
+# TF_DS_ROCE_VLAN=loom3913 TF_RDMA_SL=3 selects a preconfigured tagged test path.
+# TF_DS_ENGRAM_LOOKAHEAD=1 overlaps the worker's protected buffered prompt reads.
+# TF_DS_XDNA_SOCKET=/absolute/path enables the head's optional DSpark scorer.
 set -euo pipefail
 
 prepare() {
@@ -24,6 +27,18 @@ prepare() {
     printf '%s  %s\n' "$config" "$TF_SERVE_CONF" | sha256sum --quiet -c - || die "$host: unexpected serve.conf"
     serve_load "$1"
     [[ $DEPLOY_DIR == "$deploy" && $COLL_KIND == rdma && $MASTER_IP == 10.10.10.104 ]] || die "$host: wrong deployment or transport"
+    if [[ -n $roce_vlan ]]; then
+        local port=/sys/class/infiniband/rocep101s0/ports/1 f idx
+        RDMA_GID=
+        for f in "$port"/gid_attrs/ndevs/*; do
+            [[ $(cat "$f" 2>/dev/null) == "$roce_vlan" ]] || continue
+            idx=${f##*/}
+            [[ $(<"$port/gid_attrs/types/$idx") == 'RoCE v2' && $(<"$port/gids/$idx") == 0000:0000:0000:0000:0000:ffff:* ]] || continue
+            [[ -z $RDMA_GID ]] || die "$host: multiple IPv4 GIDs for $roce_vlan"
+            RDMA_GID=$idx
+        done
+        [[ -n $RDMA_GID ]] || die "$host: missing RoCE v2 IPv4 GID for $roce_vlan"
+    fi
     [[ $BUNDLE_SHA256 =~ ^[0-9a-f]{64}$ ]] || die "$host: missing 1214 bundle pin"
     [[ $(systemctl show -p ActiveState --value halogen-gpu-watchdog.timer) == inactive ]] || die "$host: legacy GPU watchdog active"
     BIN=$root/host/zig-out/native-hip/bin
@@ -62,17 +77,22 @@ prepare() {
     fi
     SERVE_ENV+=(TF_DS_POLICY="$policy")
     SERVE_ENV+=(TF_DS_INDEX_TOPK="$index_topk" TF_DS_SPARSE_INDEX="$sparse_index")
-    SERVE_ENV+=(TF_COLL_SLOTS=4)
+    SERVE_ENV+=(TF_COLL_SLOTS=4 TF_RDMA_SL="$roce_sl")
     SERVE_ENV+=(TF_DS_SCALE_WARM="$scale_warm")
     SERVE_ENV+=(TF_DS_PROMPT_READS="$prompt_reads")
     SERVE_ENV+=(TF_DS_PROMPT_QD="${prompt_qd[$RANK]}")
     if [[ $engram_trace == 1 ]]; then SERVE_ENV+=(TF_DS_ENGRAM_TRACE_RANK="$RANK"); fi
-    if [[ $RANK == 1 ]]; then SERVE_ENV+=(TF_DS_WEIGHT_CACHE=buffered); fi
+    if [[ $RANK == 1 ]]; then
+        SERVE_ENV+=(TF_DS_WEIGHT_CACHE=buffered TF_DS_ENGRAM_LOOKAHEAD="$lookahead")
+    fi
     if [[ $RANK == 0 ]]; then
         SERVE_ENV+=(TF_DS_FILL_SLICE_ROWS="$slice_rows")
         # A single DSpark chain shares more experts at widths 4 and 5.
         # Concurrent windows still use the deployment's ROUND_MS profile.
         if [[ $dspark == 1 ]]; then
+            if [[ -n $xdna_socket ]]; then
+                SERVE_ENV+=(TF_DS_XDNA_SOCKET="$xdna_socket" TF_DS_XDNA_WAIT_US="$xdna_wait")
+            fi
             SERVE_ENV+=(TF_DS_SOLO_MS=32.7,39.7,45.7,47.8,51.8,55.8)
         fi
     fi
@@ -155,9 +175,10 @@ pair() {
     local ssh=(ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=10 -o ServerAliveInterval=10 -o ServerAliveCountMax=3 strix3)
     local clean='env -i HOME="$HOME" USER="$USER" PATH=/usr/local/bin:/usr/bin:/bin bash -seuo pipefail'
     local code status=0
-    code=$(declare -f prepare run_rank rank1; declare -p inline_hc stable_gtt scale_warm prompt_reads prompt_qd engram_trace slice_rows dspark policy interactive long streams index_topk sparse_index tinyerc1 loop_max)
+    code=$(declare -f prepare run_rank rank1; declare -p inline_hc stable_gtt scale_warm prompt_reads prompt_qd engram_trace lookahead roce_vlan roce_sl slice_rows dspark policy interactive long streams index_topk sparse_index tinyerc1 loop_max)
     if [[ $1 == --dry-run ]]; then
         "${ssh[@]}" "$clean" <<<"$code"$'\nprepare 1 check' || status=1
+        code+=$'\n'$(declare -p xdna_socket xdna_wait)
         bash -seuo pipefail <<<"$code"$'\nprepare 0 check' || status=1
         exit "$status"
     fi
@@ -245,6 +266,16 @@ if [[ $engram_trace != 0 && $engram_trace != 1 ]]; then
     echo 'TF_DS_ENGRAM_TRACE must be 0 or 1' >&2
     exit 2
 fi
+roce_sl=${TF_RDMA_SL-0}
+roce_vlan=${TF_DS_ROCE_VLAN-}
+[[ $roce_sl =~ ^[0-7]$ && $roce_vlan =~ ^[a-zA-Z0-9_.-]{0,15}$ ]] || { echo 'Invalid RoCE service level or VLAN interface' >&2; exit 2; }
+[[ $roce_sl == 0 || -n $roce_vlan ]] || { echo 'Nonzero service level requires TF_DS_ROCE_VLAN' >&2; exit 2; }
+lookahead=${TF_DS_ENGRAM_LOOKAHEAD-0}
+[[ $lookahead == 0 || ( $lookahead == 1 && $prompt_reads == protected && ${prompt_qd[1]} == 0 ) ]] || { echo 'Engram lookahead requires protected buffered worker reads' >&2; exit 2; }
+xdna_socket=${TF_DS_XDNA_SOCKET-}
+xdna_wait=${TF_DS_XDNA_WAIT_US-350}
+[[ -z $xdna_socket || ( $xdna_socket == /* && ${#xdna_socket} -lt 108 && $dspark == 1 ) ]] || { echo 'XDNA requires DSpark and an absolute Unix socket path' >&2; exit 2; }
+[[ $xdna_wait =~ ^(0|[1-9][0-9]{0,3})$ && $xdna_wait -le 2000 ]] || { echo 'XDNA wait must be 0..2000 us' >&2; exit 2; }
 scope=()
 if [[ $mode != --dry-run ]]; then
     scope=(systemd-run --user --scope --quiet --expand-environment=no -p MemoryMax=111G -p MemorySwapMax=0 --)
@@ -252,4 +283,4 @@ fi
 local_scope=("${scope[@]}")
 if [[ $interactive == 1 && -n ${INVOCATION_ID:-} ]]; then local_scope=(); fi
 exec "${local_scope[@]}" env -i HOME="$HOME" USER="$USER" PATH=/usr/local/bin:/usr/bin:/bin \
-    bash -euo pipefail -c "$(declare -f prepare run_rank rank1 pair; declare -p scope inline_hc stable_gtt scale_warm prompt_reads prompt_qd engram_trace slice_rows dspark policy interactive long streams index_topk sparse_index tinyerc1 loop_max); pair $mode" pair.sh
+    bash -euo pipefail -c "$(declare -f prepare run_rank rank1 pair; declare -p scope inline_hc stable_gtt scale_warm prompt_reads prompt_qd engram_trace lookahead roce_vlan roce_sl xdna_socket xdna_wait slice_rows dspark policy interactive long streams index_topk sparse_index tinyerc1 loop_max); pair $mode" pair.sh

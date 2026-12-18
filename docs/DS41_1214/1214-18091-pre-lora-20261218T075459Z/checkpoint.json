@@ -1,0 +1,68 @@
+{
+  "checkpoint_utc": "20261218T075459Z",
+  "project": "beebrox_ai/loom-ds41",
+  "deployment": {
+    "service": "dsv41-1214-loom-ab.service",
+    "directory": "~/loom/deepseek-v4.1-flash-1214-18091",
+    "host_ranks": [
+      "strix4",
+      "strix3"
+    ],
+    "port": 18091,
+    "status": {
+      "status": "ok",
+      "model": "dsv41-1214-loom-ab",
+      "model_ids": [
+        "dsv41-1214-loom-ab",
+        "dsv41-1214-loom-ab-efficient"
+      ],
+      "max_batch_size": 4,
+      "context_length": 524270,
+      "warming": false
+    },
+    "source": {
+      "kit": {
+        "branch": "comparison/1214-18091",
+        "tag": "1214-18091-pre-qos-20261218",
+        "sha": "65bcbd05be41e32ebbe1d0a4a8459735ebe63a72"
+      },
+      "engine": {
+        "branch": "agent/loom-dsv41-1214-18091",
+        "tag": "1214-18091-engine-pre-qos-20261218",
+        "sha": "998029ce61086e83f6053fc0b39bbf7bbd52cf1a"
+      }
+    },
+    "profile_sha256": "801938f44645db3b0a833fb73e1e56d94a8e98622acd508f5f2d9e608bca2a64",
+    "B.sha256": "b779f476aad96d18a190c68b2a34b6e660ddc77bc062a43e7dfb74415681b29f"
+  },
+  "experiment": {
+    "kit_tag": "1214-18091-pre-lora-20261218T075459Z",
+    "engine_tag": "1214-18091-engine-pre-lora-20261218T075459Z",
+    "engine_path": "kit-1214/host",
+    "rdma_source": "loom-rdma/1.0.1",
+    "rdma_build_path": "~/loom/loom-rdma/1.0.1",
+    "candidate.sha256": "09e49f2af6301c5f09a061a4a6effad24a267057c5aecc2af7510ae79a7e89d1",
+    "evidence": "qos-ndraft-20261218T043732Z/comparison.json",
+    "deployed": false,
+    "scope": "Optional worker Engram lookahead, XDNA score sidecar and RDMA priority controls. No larger adapter changes."
+  },
+  "assessment": {
+    "path": "DS41-1214-XDNA-and-GPU-Assessment-2026-12-18.md",
+    "document_id": "BBX-DS41-XDNA-001",
+    "revision": 1
+  },
+  "recovery": {
+    "location": "Strix1: DS41/DS41_1214/1214-18091-pre-lora-20261218T075459Z",
+    "sha256": {
+      "serving-18091.tar.gz": "fbbafc556b6efe83f4e6d7fe271647316690e375155477cb0ab0afca2afdfd46",
+      "active.profiles": "801938f44645db3b0a833fb73e1e56d94a8e98622acd508f5f2d9e608bca2a64",
+      "B.sha256": "b779f476aad96d18a190c68b2a34b6e660ddc77bc062a43e7dfb74415681b29f",
+      "experimental-overlay.tar.gz": "2dbed13cfefa05f0c790279f8fdefd36a4970c8258d7475f778c476c5d381704"
+    },
+    "instructions": [
+      "Use a fresh, empty staging directory. Extract serving-18091.tar.gz there and verify sha256sum -c B.sha256. Do not mix trees.",
+      "For production keep the original binaries on both ranks and the original Strix4 unit. Use active.profiles as the profile reference (L1 and L2). Existing external weights, adapter files and host prerequisites are required.",
+      "Only for replay: extract experimental-overlay.tar.gz over a separate copy of the serving tree, verify the replacement B.sha256, and build the optional kit-1214/xdna scorer separately. Do not apply to production."
+    ]
+  }
+}

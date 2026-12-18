@@ -1,0 +1,65 @@
+// loom-test score_test.loom --library=score.loom '--device=xdna://0?columns=1'
+pipeline.decl<kernel> @score() run(%storage: buffer)
+
+// Four batches cover fractional rounding, cold bins, saturated bins, perfect
+// confidence and zero confidence (no resurrection farther down a chain).
+func.def @init_score(%trial: index, %storage: buffer) {
+  %origin = index.constant 0 : offset
+  %v = buffer.view %storage[%origin] : buffer -> view<128xi32>
+  %start = index.constant 0 : index
+  %step = index.constant 1 : index
+  %end = index.constant 128 : index
+  %mod = index.constant 11 : index
+  %cases = vector.constanti [16384, 8192, 1024, 0, 269500416, 1064960, 50537519, 67447741, 16859136, 1048576, 16383] : vector<11xi32>
+  scf.for %i = [%start to %end step %step] {
+    %idx = index.add %trial, %i : index
+    %lane = index.rem %idx, %mod : index
+    %word = vector.extract %cases[%lane] : vector<11xi32> -> i32
+    view.store %word, %v[%i] : i32, view<128xi32>
+  }
+  func.return
+}
+
+// Independent fixed-point reference using division, not the AIE shifts.
+func.def @reference(%storage: buffer) {
+  %origin = index.constant 0 : offset
+  %v = buffer.view %storage[%origin] : buffer -> view<16x8xi32>
+  %begin = index.constant 0 : index
+  %step = index.constant 1 : index
+  %end = index.constant 16 : index
+  %depth = index.constant 8 : index
+  %q = scalar.constant 16384 : i32
+  %byte = scalar.constant 256 : i32
+  %word = scalar.constant 65536 : i32
+  %base = scalar.constant 32 : i32
+  scf.for %s = [%begin to %end step %step] {
+    %last = scf.for %j = [%begin to %depth step %step](%prefix = %q : i32) -> (i32) {
+      %x = view.load %v[%s, %j] : view<16x8xi32> -> i32
+      %prob = scalar.remui %x, %word : i32
+      %counts = scalar.divui %x, %word : i32
+      %hits = scalar.divui %counts, %byte : i32
+      %seen = scalar.remui %counts, %byte : i32
+      %remaining = scalar.subi %base, %seen : i32
+      %a = scalar.muli %remaining, %prob : i32
+      %b = scalar.muli %q, %hits : i32
+      %sum = scalar.addi %a, %b : i32
+      %mean = scalar.divui %sum, %base : i32
+      %product = scalar.muli %prefix, %mean : i32
+      %next = scalar.divui %product, %q : i32
+      view.store %next, %v[%s, %j] : i32, view<16x8xi32>
+      scf.yield %next : i32
+    }
+  }
+  func.return
+}
+
+check.scenario @score_chains {
+  check.trial[4](%trial: index, %entropy: check.entropy) {
+    %storage = check.generate.fill value(0) : tensor<128xi32>
+    check.generate<@init_score>(%trial, %storage) : (index, tensor<128xi32>) -> ()
+    check.compare<@score, @reference>(%storage) : (tensor<128xi32>) -> () {
+      check.expect.bitwise actual(%storage) expected(%storage) : tensor<128xi32>
+    }
+  }
+  check.return
+}
