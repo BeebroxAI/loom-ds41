@@ -1,0 +1,26 @@
+[Unit]
+Description=DeepSeek 4.1 Flash 1214 EXL3 Loom comparison TP2 (Strix4:18091 + Strix3)
+StartLimitIntervalSec=15min
+StartLimitBurst=3
+
+[Service]
+Type=exec
+WorkingDirectory=%h/loom/deepseek-v4.1-flash-1214-18091
+# Four active requests share the same 1M-token pool; two 512K allocations fill it.
+Environment=TF_DS_DSPARK=1 TF_DS_INTERACTIVE=1 TF_DS_STREAMS=4
+Environment=TF_DS_ENABLE_TINYERC1=1
+Environment=TF_DS_ENABLE_LOOP_MAX=1
+# The dashboard stages a per-start adapter selection; retain it across automatic retries.
+EnvironmentFile=-%t/%n.profiles
+ExecStopPost=/usr/bin/bash -c 'if [[ "$SERVICE_RESULT" == success ]]; then rm -f -- "%t/%n.profiles"; fi'
+ExecStart=%h/loom/deepseek-v4.1-flash-1214-18091/pair.sh --serve-compact
+TimeoutStartSec=330
+ExecStartPost=/usr/bin/bash -c "until curl -fs --max-time 2 http://192.168.88.240:18091/health | jq -e '.model == \"dsv41-1214-loom-ab\" and .status == \"ok\" and .warming == false' >/dev/null; do sleep 2; done"
+KillMode=mixed
+TimeoutStopSec=55
+MemoryMax=111G
+MemorySwapMax=0
+# Peer timeout or SSH disconnect: allow the worker to return before preflight.
+# Do not retry memory-pressure exits, failed preflights or operator stops.
+RestartForceExitStatus=3 255
+RestartSec=150s

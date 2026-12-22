@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "engine": {
+    "repository": "https://github.com/bertholomus/TensorFold",
+    "base_commit": "3ff3b2ac1d71a789cb930068c46d9abed025eefa",
+    "patched_tree": "1beea23831603b98242311979137e91da4e92f25",
+    "license": "Apache-2.0"
+  },
+  "recipe": {
+    "repository": "https://github.com/tonyd2wild/DeepSeek-V4.1-Flash-vLLM-DGX-Spark",
+    "commit": "9fa230d3eb119f588e690bf9b87ce41ed902db60",
+    "run": "runs/2026-10-18-1017-tensorfold-tp2",
+    "license": "MIT; Copyright (c) 2026 Tech2wild"
+  },
+  "patches": [
+    {"file": "0001-feat-dsv41-each-node-s-weight-file-and-token-map-fro.patch", "sha256": "e51f24bca9b3e164b44cbce54ef22fbd0143af465c3059acba12edb62beadef8"},
+    {"file": "0002-server-opt-in-random-sampling-seed-per-request-and-t.patch", "sha256": "4824db1d9db2d2b7cbd464a1cf42b6475bbb7c75d162136af6b853800fc4aa83"},
+    {"file": "0003-dsv41-tf-dsv41-rank-cache-and-tf-dsv41-check-on-this.patch", "sha256": "0451ff82163d7098a30526a339e158479593cb0e27f4adc4c83b7296b668c762"}
+  ],
+  "donors": {
+    "hip": {"repository": "https://github.com/ashhart/TensorFold", "commit": "d46d17a784758b8a8b66badde1f728f36bdc9541", "license": "Apache-2.0"},
+    "historical_kernels": {"repository": "https://github.com/bertholomus/TensorFold", "commit": "222a9c0b6ecaa9fd3c5dbded65a668524c9510ff", "license": "Apache-2.0; preserve third-party notices"},
+    "transport_reference": {"repository": "https://github.com/kyuz0/ds4", "commit": "f46631e483e19d13f23d3c4bced7ade0d086a3ad", "license": "verify donor LICENSE before copying"}
+  },
+  "checkpoint": {
+    "repository": "Mia-AiLab/DeepSeek-V4.1-Flash-1214-EXL3-v3-2.9bpw",
+    "revision": "8aa45ea4118eefed38765e226634c1ea4e34279a",
+    "license": "MIT",
+    "model_type": "deepseek_v41",
+    "codebook": "mul1",
+    "expected_k2_counts": {"5": 9216, "6": 36864, "8": 1198, "10": 600, "12": 9},
+    "expected_tensors": 192457,
+    "file_manifest": {"path": "assets/checkpoint_files.json", "sha256": "21fd6e79e2ab6134918ed3f75d044de8894db783049f037b3529ad0ea01be9d0"}
+  },
+  "original": {
+    "repository": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+    "revision": "1589ebaad349c28fa53ee02584ff0b48c1728522",
+    "license": "MIT",
+    "engram_shard_numbers": [47, 48],
+    "file_manifest": {"path": "assets/original_files.json", "sha256": "251335a72f5dd04cf69332cb91e494119843227896d9be85f1bd533fd9a54967"}
+  },
+  "chat_template": {
+    "checkpoint_path": "chat_template.jinja",
+    "bundled_path": "assets/chat_template.jinja",
+    "sha256": "fdcec095c496ddd4f7bf5272d906814a2f59c781a9a5075feefa6eae337b9910"
+  },
+  "limits": {"header_bytes": 67108864, "io_chunk_bytes": 4194304},
+  "qualification": {
+    "full_checkpoint_downloaded": false,
+    "full_rank_caches_verified": false,
+    "deepseek_hip_qualified": false
+  }
+}

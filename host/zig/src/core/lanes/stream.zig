@@ -1,0 +1,471 @@
+//! One stream (Python LaneStream) and the round loop's state for it (Python's dicts keyed by stream id).
+const std = @import("std");
+const shape = @import("shape.zig");
+const plan_lanes = @import("plan_lanes.zig");
+const image_key = @import("image_key.zig");
+const Allocator = std.mem.Allocator;
+const Proposer = @import("proposer.zig").Proposer;
+const Sampling = @import("sampling.zig").Sampling;
+const State = @import("depth.zig").State;
+const Structure = @import("grammar/grammar.zig").Structure;
+
+pub const Reason = enum {
+    none,
+    stop,
+    length,
+    @"error",
+    cancelled,
+
+    pub fn name(r: Reason) []const u8 {
+        return if (r == .none) "" else @tagName(r);
+    }
+};
+
+pub const Mode = enum { pipe, drain, verify, exit };
+
+// the longest exact cycle the thinking loop guard looks for
+pub const loop_max_period: usize = 64;
+pub const loop_min_run: usize = 256;
+pub const loop_warm_in: usize = 64;
+
+/// Return the shortest exact cycle at the end of a combined token prefix.
+fn cycleAt(head: []const u32, tail: []const u32, n: usize) ?u32 {
+    if (n < loop_min_run + 1) return null;
+    for (1..loop_max_period + 1) |period| {
+        if (n < loop_min_run + period) break;
+        if (n - loop_min_run - period < loop_warm_in) break;
+        var matches = true;
+        for (1..loop_min_run + 1) |k| {
+            const right = n - k;
+            const left = right - period;
+            const right_token = if (right < head.len) head[right] else tail[right - head.len];
+            const left_token = if (left < head.len) head[left] else tail[left - head.len];
+            if (right_token != left_token) {
+                matches = false;
+                break;
+            }
+        }
+        if (matches) return @intCast(period);
+    }
+    return null;
+}
+
+/// Return the first token index in a candidate batch that would fire the guard.
+pub fn loopCut(s: *const Stream, tokens: []const u32) ?usize {
+    if (!s.loop_guard or !s.think_open or s.think_end < 0 or s.loop_period != null) return null;
+    for (tokens, 0..) |token, i| {
+        if (@as(i64, token) == s.think_end) return null;
+        if (cycleAt(s.emitted(), tokens, s.emitted().len + i + 1) != null) return i;
+    }
+    return null;
+}
+
+/// Return the detected period at the end of committed tokens, or null.
+pub fn detectLoop(emitted: []const u32) ?u32 {
+    return cycleAt(emitted, &.{}, emitted.len);
+}
+
+/// A stop-string check over the emitted tokens (the server's StopPolicy decodes their tail).
+pub const StopCheck = struct {
+    ptr: *anyopaque,
+    check: *const fn (ptr: *anyopaque, emitted: []const u32) bool,
+};
+
+/// The host's answer to whether the stream's request was cancelled, asked between prompt chunks.
+pub const CancelCheck = struct {
+    ptr: *anyopaque,
+    check: *const fn (ptr: *anyopaque) bool,
+};
+
+/// A kept prompt state the backend restores before its prompt pass (core/prompt_cache.zig), and where it keeps new ones.
+pub const Reuse = struct {
+    saved: ?*anyopaque = null, // the backend's copy of the state after `at` prompt tokens (null: start at 0)
+    at: u32 = 0,
+    marks: []const u32 = &.{}, // ascending: the pass cuts a chunk at each and calls `hook` there
+    hook: ?MarkHook = null,
+};
+
+/// Called between prompt chunks, the pass standing at `at` (the GPU done with the chunk that ends there).
+pub const MarkHook = struct {
+    ptr: *anyopaque,
+    at: *const fn (ptr: *anyopaque, s: *Stream, at: u32) void,
+};
+
+/// Drafts the backend holds for the stream's next round; a tree keeps its tokens and parents on the host.
+pub const Held = struct {
+    count: u32,
+    tokens: ?[]u32 = null,
+    parents: ?[]i32 = null,
+};
+
+/// An image in the prompt (a vision family's): the span of `tokens` positions from `at` it fills (each position carries
+/// the image token id), and the payload its family's Vision.prepare made, or with `rows` its span's embedding rows
+/// ready (a gate's input).
+pub const Image = struct {
+    at: u32,
+    tokens: u32,
+    bytes: []const u8,
+    rows: bool = false,
+    digest: ?image_key.Digest = null, // the picture's identity for the prompt caches (null: not taken yet)
+    source: []const u8 = &.{}, // with `bytes` empty: the source the encoder prepares (Vision.source_prepare)
+};
+
+/// A vision family's image input as a server renders it (engine_api.Info.vision): each image part becomes
+/// `placeholder` (one token: `token`) in the template's text, and `prepare` turns the image's bytes into its span's
+/// length and the payload the backend reads (Image.bytes), on the request's thread; on BadImage `problem` says why.
+pub const Vision = struct {
+    ctx: *anyopaque,
+    placeholder: []const u8,
+    token: u32,
+    prepare: *const fn (ctx: *anyopaque, a: Allocator, bytes: []const u8, problem: *[]const u8) PrepareError!Prepared,
+
+    /// A tower that encodes off the engine thread (HIP's); null: the prompt pass runs it.
+    encode: ?Encode = null,
+    /// The most image tokens one request may hold (the engine's reserved rows); 0: no limit.
+    max_tokens: u32 = 0,
+    /// The most decoded pixels one request's images may hold together (Prepared.pixels summed); 0: no limit.
+    max_pixels: u64 = 0,
+    /// The encoder prepares a picture from Image.source (HIP), so the server may send that; false: always the payload.
+    source_prepare: bool = false,
+
+    /// A picture's span length, its payload, and the pixels its decode held (0: not counted).
+    pub const Prepared = struct { tokens: u32, payload: []const u8, pixels: u64 = 0 };
+    pub const PrepareError = error{ BadImage, OutOfMemory };
+};
+
+/// Off-thread encodes: `start` at submit, `ready` before admission (false: it waits), `forget` once the rows are taken.
+pub const Encode = struct {
+    ctx: *anyopaque,
+    // spans that end by `from` (where the prompt cache would resume) are encoded only if the prompt pass asks for them
+    start: *const fn (ctx: *anyopaque, images: []const Image, from: u32, wake: Wake) void,
+    ready: *const fn (ctx: *anyopaque, images: []const Image) bool,
+    forget: *const fn (ctx: *anyopaque, images: []const Image) void,
+    /// Tower pacing (Info.tower_slice_ns; null: free): from now it runs only in `slice`; returns with its stream idle.
+    hold: ?*const fn (ctx: *anyopaque) void = null,
+    /// Runs the held tower one block at least, then until `budget_ns` passed; returns with its stream idle.
+    slice: ?*const fn (ctx: *anyopaque, budget_ns: u64) void = null,
+    /// The tower runs free again. Each of the three returns at once when no picture is being encoded.
+    release: ?*const fn (ctx: *anyopaque) void = null,
+    // Contract: `hold` and `slice` return with the tower idle, also right after an urgent encode handed it back
+};
+
+/// Called on the encoder's thread once a request's rows are ready, with none of its own locks held.
+pub const Wake = struct { ctx: *anyopaque, call: *const fn (ctx: *anyopaque) void };
+
+pub const Spec = struct {
+    id: []const u8,
+    profile: u8 = 0,
+    prompt: []const u32,
+    max_new: u32,
+    eos: []const u32 = &.{},
+    sampling: ?Sampling = null,
+    drafts: bool = true,
+    proposer: ?Proposer = null,
+    stop_check: ?StopCheck = null,
+    cancel_check: ?CancelCheck = null,
+    pause_check: ?CancelCheck = null,
+    think_budget: u32 = 0,
+    think_close: []const u32 = &.{},
+    think_end: i64 = -1,
+    think_open: ?bool = null, // null: open when a budget is set (the server's rule)
+    loop_guard: bool = false,
+    chunks: []const u32 = &.{}, // where prefill chunks start after 0 (Python's PrefillPlan); empty: the backend's step
+    reuse: Reuse = .{},
+    images: []const Image = &.{}, // in prompt order; the caller's until the stream is released
+    cache_key: []const u32 = &.{}, // with images: the ids the prompt caches key it by (empty: none kept or resumed)
+    cache_spans: []const image_key.KeySpan = &.{}, // with images: each picture's span and whole digest
+    structure: ?Structure = null, // the grammar every reply token keeps to (a backend's draws enforce it)
+};
+
+pub const Stream = struct {
+    id: []const u8,
+    /// Immutable for the stream's lifetime, including paused and resumed passes.
+    profile: u8 = 0,
+    prompt_len: usize,
+    max_new: u32,
+    eos: []const u32,
+    sampling: ?Sampling,
+    drafts: bool,
+    proposer: ?Proposer,
+    stop_check: ?StopCheck,
+    cancel_check: ?CancelCheck,
+    pause_check: ?CancelCheck,
+    think_budget: u32,
+    think_close: []const u32,
+    think_end: i64,
+    think_open: bool,
+    loop_guard: bool,
+    loop_period: ?u32 = null,
+    chunks: []const u32,
+    reuse: Reuse = .{},
+    images: []const Image = &.{},
+    cache_key: []const u32 = &.{},
+    cache_spans: []const image_key.KeySpan = &.{},
+    structure: ?Structure = null,
+    cached: u32 = 0, // prompt tokens the backend restored from `reuse` (its prompt pass started there)
+    progress: ?*std.atomic.Value(u64) = null,
+    reuse_failed: bool = false, // the backend's restore of `reuse` failed: it prefilled from 0
+    context: std.ArrayList(u32) = .empty,
+    pending: ?u32 = null,
+    force: std.ArrayList(u32) = .empty,
+    cache_len: u64 = 0,
+    finished: bool = false,
+    reason: Reason = .none,
+    rounds: u64 = 0,
+    drafted: u64 = 0,
+    accepted: u64 = 0,
+    branch_rows: u64 = 0, // suffix-match branch rows verified (lanes/fill.zig)
+    // Eager absorption lets a backend skip a pass without losing history.
+    skip_head: bool = false,
+    replace_on_copy: bool = false,
+    copy_skips: u64 = 0,
+    // the backend's own counters for this request as one JSON object (written at release; the reply's telemetry)
+    telemetry_buf: [3072]u8 = undefined,
+    telemetry_len: usize = 0,
+    branch_accepted: u64 = 0, // of those, rows on the accepted path
+    graft_hit: f64 = 1, // recent share of grafted rows kept; a read of the chain that grafted none counts as a miss
+    odds: ?shape.Odds = null, // how often the target took the head's rank-r lane at each depth (head trees)
+    lanes: ?shape.Shape = null, // the shape of the held tree drafts
+    landed: [shape.max_depth][shape.ranks][2]u32 = @splat(@splat(.{ 0, 0 })), // tree lanes verified and taken
+    picks: [plan_lanes.sizes.len + 1]u32 = @splat(0), // the planner's picks: each tree size, then chain + grafts
+    graft_room: ?u32 = null, // grafted rows the planner left this round's window (null: no planner)
+    held_levels: u32 = 0, // head levels drafted for the held window
+    round_over: ?f64 = null, // the stream's round time beyond its window and head levels (ms, recent): chains
+    tree_over: ?f64 = null, // and trees
+    measured: [plan_lanes.sizes.len + 1]plan_lanes.Measured = @splat(.{}), // each pick's round times past its table price
+    priced: ?struct { choice: usize, ms: f64 } = null, // the pick that shaped the held window, at its table price
+    min_rows: u32 = 0,
+    paused: bool = false,
+    depth: ?State = null,
+    mode: ?Mode = null,
+    next: ?Held = null,
+    inflight: ?u64 = null,
+    served: ?u64 = null,
+    granted: ?u32 = null,
+    copy_width: ?u32 = null,
+
+    pub fn init(gpa: Allocator, spec: Spec) !Stream {
+        var s: Stream = .{
+            .id = spec.id,
+            .profile = spec.profile,
+            .prompt_len = spec.prompt.len,
+            .max_new = spec.max_new,
+            .eos = spec.eos,
+            .sampling = spec.sampling,
+            .drafts = spec.drafts,
+            .proposer = if (spec.drafts) spec.proposer else null,
+            .stop_check = spec.stop_check,
+            .cancel_check = spec.cancel_check,
+            .pause_check = spec.pause_check,
+            .think_budget = spec.think_budget,
+            .think_close = spec.think_close,
+            .think_end = spec.think_end,
+            .think_open = spec.think_open orelse (spec.think_budget > 0 or (spec.loop_guard and spec.think_end >= 0)),
+            .loop_guard = spec.loop_guard,
+            .chunks = spec.chunks,
+            .reuse = spec.reuse,
+            .images = spec.images,
+            .cache_key = spec.cache_key,
+            .cache_spans = spec.cache_spans,
+            .structure = spec.structure,
+        };
+        try s.context.appendSlice(gpa, spec.prompt);
+        return s;
+    }
+
+    pub fn deinit(s: *Stream, gpa: Allocator) void {
+        s.context.deinit(gpa);
+        s.force.deinit(gpa);
+        s.dropRoundState(gpa);
+    }
+
+    /// Forget the round loop's state (Python `_release_stream_state`).
+    pub fn dropRoundState(s: *Stream, gpa: Allocator) void {
+        if (s.depth) |*d| d.deinit(gpa);
+        s.dropHeld(gpa);
+        s.depth = null;
+        s.mode = null;
+        s.inflight = null;
+        s.served = null;
+        s.granted = null;
+        s.copy_width = null;
+    }
+
+    pub fn dropHeld(s: *Stream, gpa: Allocator) void {
+        if (s.next) |h| {
+            if (h.tokens) |t| gpa.free(t);
+            if (h.parents) |p| gpa.free(p);
+        }
+        s.next = null;
+        if (s.lanes) |l| l.deinit(gpa);
+        s.lanes = null;
+    }
+
+    pub fn prompt(s: *const Stream) []const u32 {
+        return s.context.items[0..s.prompt_len];
+    }
+
+    pub fn emitted(s: *const Stream) []const u32 {
+        return s.context.items[s.prompt_len..];
+    }
+
+    pub fn budgetLeft(s: *const Stream) i64 {
+        return @as(i64, s.max_new) - @as(i64, @intCast(s.emitted().len));
+    }
+
+    /// Whether the host wants this stream's whole prompt pass to pause at this chunk's end (false with no hook): a
+    /// pass with no slice time asks after each chunk.
+    pub fn wantsPause(s: *const Stream) bool {
+        const c = s.pause_check orelse return false;
+        return c.check(c.ptr);
+    }
+
+    /// Whether the request was cancelled (false with no hook); a prompt pass asks before each chunk.
+    pub fn isCancelled(s: *const Stream) bool {
+        const c = s.cancel_check orelse return false;
+        return c.check(c.ptr);
+    }
+
+    fn budgetActive(s: *const Stream) bool {
+        return s.think_open and s.think_budget > 0 and s.think_close.len > 0;
+    }
+
+    /// The index the thinking budget replaces with `think_close[0]`, or null if the block closed first.
+    pub fn thinkCut(s: *const Stream, tokens: anytype) ?usize {
+        if (!s.budgetActive()) return null;
+        const done = s.emitted().len;
+        for (tokens, 0..) |t, i| {
+            if (done + i + 1 >= s.think_budget) return i;
+            if (@as(i64, t) == s.think_end) return null;
+        }
+        return null;
+    }
+
+    /// Python `think_cut([-1]) == 0`: the next position is the budget's cut.
+    pub fn cutsNext(s: *const Stream) bool {
+        return s.budgetActive() and s.emitted().len + 1 >= s.think_budget;
+    }
+
+    /// Begin the thinking budget's close: its first token now, the rest forced after it.
+    pub fn startClose(s: *Stream, gpa: Allocator) !u32 {
+        s.think_open = false;
+        s.force.clearRetainingCapacity();
+        try s.force.appendSlice(gpa, s.think_close[1..]);
+        return s.think_close[0];
+    }
+
+    /// Tokens a round may commit before the length limit or the thinking budget's cut.
+    pub fn draftRoom(s: *const Stream) i64 {
+        var room = s.budgetLeft();
+        if (s.budgetActive()) room = @min(room, @as(i64, s.think_budget) - @as(i64, @intCast(s.emitted().len)));
+        return room;
+    }
+
+    pub fn isEos(s: *const Stream, token: u32) bool {
+        return std.mem.indexOfScalar(u32, s.eos, token) != null;
+    }
+
+    /// Append tokens until the stream finishes; how many landed (a prefix of `tokens`).
+    pub fn commit(s: *Stream, gpa: Allocator, tokens: []const u32) !usize {
+        var landed: usize = 0;
+        for (tokens) |t| {
+            if (s.finished) break;
+            try s.context.append(gpa, t);
+            landed += 1;
+            if (@as(i64, t) == s.think_end) s.think_open = false;
+            const fire = if (s.loop_guard and s.think_open and s.think_end >= 0 and s.loop_period == null) detectLoop(s.emitted()) else null;
+            if (s.isEos(t) or s.stopped()) {
+                s.finished = true;
+                s.reason = .stop;
+            } else if (fire) |period| {
+                s.loop_period = period;
+                if (s.emitted().len >= s.max_new) {
+                    s.finished = true;
+                    s.reason = .length;
+                } else if (s.think_close.len == 0) {
+                    s.finished = true;
+                    s.reason = .stop;
+                } else {
+                    s.think_open = false;
+                    s.force.clearRetainingCapacity();
+                    try s.force.appendSlice(gpa, s.think_close);
+                }
+                break;
+            } else if (s.emitted().len >= s.max_new) {
+                s.finished = true;
+                s.reason = .length;
+            }
+        }
+        return landed;
+    }
+
+    fn stopped(s: *const Stream) bool {
+        const c = s.stop_check orelse return false;
+        return c.check(c.ptr, s.emitted());
+    }
+
+    pub fn popForce(s: *Stream) ?u32 {
+        if (s.force.items.len == 0) return null;
+        return s.force.orderedRemove(0);
+    }
+};
+
+test "commit stops at eos and length" {
+    const gpa = std.testing.allocator;
+    var s = try Stream.init(gpa, .{ .id = "a", .prompt = &.{ 1, 2 }, .max_new = 3, .eos = &.{9} });
+    defer s.deinit(gpa);
+    try std.testing.expectEqual(@as(usize, 2), try s.commit(gpa, &.{ 5, 9, 7 }));
+    try std.testing.expectEqualSlices(u32, &.{ 5, 9 }, s.emitted());
+    try std.testing.expect(s.finished and s.reason == .stop);
+}
+
+test "loop guard stops at the cap even when no cycle fires" {
+    const gpa = std.testing.allocator;
+    var tokens: [20]u32 = undefined;
+    for (&tokens, 0..) |*token, i| token.* = @intCast(100 + i);
+    var guarded = try Stream.init(gpa, .{ .id = "guarded", .prompt = &.{1}, .max_new = 10, .think_close = &.{ 90, 91, 92 }, .think_end = 91, .loop_guard = true });
+    defer guarded.deinit(gpa);
+    try std.testing.expectEqual(@as(usize, 10), try guarded.commit(gpa, &tokens));
+    try std.testing.expect(guarded.finished and guarded.reason == .length);
+}
+
+test "loop guard sees a long sentence cycle (29 tokens) and not one past the longest period" {
+    const gpa = std.testing.allocator;
+    const Case = struct { period: usize, fires: bool };
+    for ([_]Case{ .{ .period = 29, .fires = true }, .{ .period = loop_max_period, .fires = true }, .{ .period = loop_max_period + 1, .fires = false } }) |c| {
+        var tokens: std.ArrayList(u32) = .empty;
+        defer tokens.deinit(gpa);
+        for (0..loop_warm_in) |i| try tokens.append(gpa, @intCast(1000 + i)); // the reasoning before the loop
+        const n = loop_warm_in + loop_min_run + c.period + 3 * c.period; // the cycle a few times past the guard's run
+        while (tokens.items.len < n) try tokens.append(gpa, @intCast(2000 + (tokens.items.len - loop_warm_in) % c.period));
+        var s = try Stream.init(gpa, .{ .id = "loop", .prompt = &.{1}, .max_new = 4096, .think_close = &.{ 90, 91, 92 }, .think_end = 91, .loop_guard = true });
+        defer s.deinit(gpa);
+        const landed = try s.commit(gpa, tokens.items);
+        if (c.fires) {
+            // it fires at the first token that completes loop_min_run tokens of the cycle after its first round
+            try std.testing.expectEqual(loop_warm_in + c.period + loop_min_run, landed);
+            try std.testing.expectEqual(@as(u32, @intCast(c.period)), s.loop_period.?);
+            try std.testing.expect(!s.finished and !s.think_open and s.force.items.len == 3);
+        } else {
+            try std.testing.expectEqual(n, landed);
+            try std.testing.expect(s.loop_period == null and s.think_open);
+        }
+    }
+}
+
+test "loop guard fires, closes thinking, and latches once" {
+    const gpa = std.testing.allocator;
+    var tokens: std.ArrayList(u32) = .empty;
+    defer tokens.deinit(gpa);
+    for (0..loop_warm_in) |i| try tokens.append(gpa, @intCast(1000 + i));
+    for (0..257) |_| try tokens.append(gpa, 7);
+    var s = try Stream.init(gpa, .{ .id = "loop", .prompt = &.{1}, .max_new = 400, .think_close = &.{ 90, 91, 92 }, .think_end = 91, .loop_guard = true });
+    defer s.deinit(gpa);
+    try std.testing.expectEqual(@as(usize, 321), try s.commit(gpa, tokens.items));
+    try std.testing.expectEqual(@as(u32, 1), s.loop_period.?);
+    try std.testing.expect(!s.finished and !s.think_open and s.force.items.len == 3);
+    while (s.popForce()) |token| _ = try s.commit(gpa, &.{token});
+    try std.testing.expect(!s.finished and s.force.items.len == 0);
+    _ = try s.commit(gpa, &.{8});
+    try std.testing.expect(!s.finished and s.loop_period.? == 1);
+}
