@@ -10,8 +10,8 @@ import subprocess
 import numpy as np
 
 
-INPUTS = Path.home() / 'models/tf-port/inputs-tp2-c178a012'
-KIT = Path.home() / 'tfp/deploy/0145d7f1e594/native-hip/share/tensorfold/hip/gfx1151/dsv41'
+INPUTS = Path.home() / 'models/tf-port/inputs-tp2-8aa45ea4'
+KIT = Path.home() / 'tfp-1214/deploy/0145d7f1e594/native-hip/share/tensorfold/hip/gfx1151/dsv41'
 
 
 def oracle():
@@ -31,13 +31,13 @@ def cases(rank):
     def shard(width):
         return (rank * width, (rank + 1) * width)
 
-    for layer, bits in [(0, 6), (1, 5)]:
+    for layer, bits in [(0, 5), (1, 5)]:
         yield f'layers.{layer}.attn.wq_a|None|None', 5120, bits, 1280, 2 + rank, 3, 8, 4
         yield f'layers.{layer}.attn.wkv|None|None', 5120, bits, 512, rank * 2, 2, 8, 4
     yield f'layers.0.attn.wo_b|None|{shard(4096)}', 4096, 5, 5120, 38, 2, 8, 4
-    yield 'layers.2.attn.indexer.wq_b|None|None', 1280, 5, 4096, 7 + rank, 3, 2, 4
-    for layer, bits in [(1, 5), (14, 4)]:
-        yield f'layers.{layer}.engram.wkv|None|{shard(3072)}', 3072, bits, 25600, 99, 2, 1, 8
+    yield 'layers.2.attn.indexer.wq_b|None|None', 1280, 6, 4096, 7 + rank, 3, 2, 4
+    for layer in (1, 14):
+        yield f'layers.{layer}.attn.wo_b|None|{shard(4096)}', 4096, 5, 5120, 10 + rank, 2, 8, 4
     yield f'head|{shard(64640)}|None', 5120, 6, 64640, 252, 1, 1, 8
 
 
@@ -106,8 +106,8 @@ def main():
     manifest = json.loads((INPUTS / 'inputs_manifest.json').read_bytes())
     checkpoint = manifest['declared_checkpoint']
     if (manifest['synthetic_fixture'] or manifest['status'] != 'pass' or checkpoint['codebook'] != 'mul1'
-            or checkpoint['revision'] != 'c178a01284fc5c0e859d8668cffaac81ca8f4042'):
-        raise ValueError('expected the prepared c178a012 mul1 checkpoint')
+            or checkpoint['revision'] != '8aa45ea4118eefed38765e226634c1ea4e34279a'):
+        raise ValueError('expected the prepared 1214 mul1 checkpoint')
     args = ['build/compare', oracle()]
     commands, expected = [], []
     for rank in (0, 1):

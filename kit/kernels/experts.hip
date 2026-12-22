@@ -22,9 +22,18 @@ __device__ __forceinline__ void expert_dot(const _Float16* x, const uint32_t* t,
     else strip_tiles_1row<B>(tiles, step, start, per, x, stage, lane, acc); \
     break; \
 }
-    switch (k2) {
-        STRIP(LO); STRIP(LO+1); STRIP(LO+2); STRIP(LO+3); STRIP(LO+4);
-        default: __builtin_trap();
+    if constexpr (LO == 5) {
+        // 1214 alternates 2.5-bit routed and 5-bit shared weights in one
+        // launch. The host checks both masks, not just their extrema.
+        switch (k2) {
+            STRIP(5); STRIP(10);
+            default: __builtin_trap();
+        }
+    } else {
+        switch (k2) {
+            STRIP(LO); STRIP(LO+1); STRIP(LO+2); STRIP(LO+3); STRIP(LO+4);
+            default: __builtin_trap();
+        }
     }
 #undef STRIP
     const int h = lane / 16;
@@ -158,14 +167,20 @@ extern "C" __global__ __attribute__((amdgpu_waves_per_eu(1, 5))) void __launch_b
 }
 EXPERT(native_gate4, true, 4, 1)
 EXPERT(native_down4, false, 4, 1)
+EXPERT(native_gate5, true, 5, 1)
+EXPERT(native_down5, false, 5, 1)
 EXPERT(native_gate6, true, 6, 1)
 EXPERT(native_down6, false, 6, 1)
 EXPERT(batch_gate4, true, 4, 4)
 EXPERT(batch_down4, false, 4, 4)
+EXPERT(batch_gate5, true, 5, 4)
+EXPERT(batch_down5, false, 5, 4)
 EXPERT(batch_gate6, true, 6, 4)
 EXPERT(batch_down6, false, 6, 4)
 EXPERT(wide_gate4, true, 4, 12)
 EXPERT(wide_down4, false, 4, 12)
+EXPERT(wide_gate5, true, 5, 12)
+EXPERT(wide_down5, false, 5, 12)
 EXPERT(wide_gate6, true, 6, 12)
 EXPERT(wide_down6, false, 6, 12)
 // DSpark: three routed experts and one shared, five rows per stream.

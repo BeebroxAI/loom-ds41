@@ -172,3 +172,7 @@ extern "C" __global__ void __launch_bounds__(256)
 wide_k10_w8_s1(tf_ds_exl3_gargs args) { project_wide<10, 8, 1, 4>(args); }
 extern "C" __global__ void __launch_bounds__(128)
 wide_k10_w4_s8(tf_ds_exl3_gargs args) { project_wide<10, 4, 8, 4>(args); }
+
+#include "dense_f16.hip"
+#include "lora.hip"
+#include "workspace.hip"

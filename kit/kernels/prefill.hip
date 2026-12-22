@@ -50,14 +50,27 @@ void native_pf_place(tf_ds_exl3_pf_args x) {
 }
 
 // Single-buffer activation staging lets one launch cover all 1..64-row jobs.
-#define PF_GATE(NAME, K) \
+#define PF_GATE(NAME, K2) \
 extern "C" __global__ __launch_bounds__(256) void NAME(tf_ds_exl3_pf_args x) { \
     auto a = view_of(x); \
     a.H = a.xld = 5120; \
     a.I = 1152; \
-    pfmoe::gu_body<K, 64>(a); \
+    pfmoe::gu_body<K2, 64>(a); \
 }
-PF_GATE(native_pf_gate4, 2)
-PF_GATE(native_pf_gate6, 3)
+PF_GATE(native_pf_gate4, 4)
+PF_GATE(native_pf_gate6, 6)
 #undef PF_GATE
+
+// Supply the missing K2=5 entries via the companion. Use the same job
+// layout for regular, split and joint prefill; shared K2=10 stays in the kit.
+#define PF_HALF(NM) \
+extern "C" __global__ __launch_bounds__(256) void native_pf_gate5_##NM(tf_ds_exl3_pf_args x) { \
+    pfmoe::gu_body<5, NM>(view_of(x)); \
+} \
+extern "C" __global__ __launch_bounds__(256) void native_pf_down5_##NM(tf_ds_exl3_pf_args x) { \
+    pfmoe::down_body<5, NM>(view_of(x)); \
+}
+PF_HALF(64)
+PF_HALF(128)
+#undef PF_HALF
 #undef AS1
