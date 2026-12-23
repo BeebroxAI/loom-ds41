@@ -11,7 +11,7 @@ Companion documents: `DS41-Engine-Band-Map-and-Improvements-2026-12-23.md` (arch
 | Production default model | Still `L1` (`dsv41-1214-loom-ab`); `-efficient` (L2 TinyERC3), `-wide-t1` (L3), `-max` (L4) remain request-addressable profiles |
 | M2 candidate binaries | Staged on **both** nodes at `~/loom/sched-20261220/bin-m2/` via atomic rename: `tensorfold-native` `8449496b2db96f07ff680a882e69665b37f7410021e5ca0ea3fb6a28301b5078`, `tf-dsv41-lanes` `e9c53358980738092dd212fad89ed3be06230df29e92a38810c4389dd68d8545` |
 | M2 candidate git / remotes | Kit commit `f151de1c86afaaefa4fc846ea8dec7cb6ecdae6a`; branch `agent/ds41-18091-m2-wmma-prefill` pushed to GitLab (`gitlab.beebrox.com/beebrox_ai/loom-ds41`) and GitHub (`BeebroxAI/loom-ds41`) |
-| M2 promotion to production | **Not promoted** — awaiting approval. Can be applied in a single restart (optionally combined with `TF_DS_ENABLE_LOOP_MAX=0`, see §3.5). Rollback = restore the two M1 binaries in `$ROOT` (never overwritten during M2 verification) |
+| M2 promotion to production | **PROMOTED 2026-12-23 03:15 CET** (see §6) after recovering strix4 from an SMU GPU wedge. Running `/proc/PID/exe` hashes on both ranks verified equal to M2 (`8449496b…` / `e9c53358…`); `TF_DS_ENABLE_LOOP_MAX` left unchanged (`-max` still available) |
 
 ## 1. What M2 changed (scope and boundaries)
 
@@ -236,3 +236,41 @@ flowchart LR
   - `agent/ds41-18091-m1-tinyerc3-wide-t1` (promoted M1, recorded earlier on GitLab + GitHub)
   - `agent/ds41-18091-m2-wmma-prefill` (this M2 kernel + eval harness + results docs, pushed to GitLab + GitHub)
 - Pair paths: M2 binaries staged in `~/loom/sched-20261220/bin-m2/` on strix4 & strix3; raw M2 window dir on strix4 `~/loom/sched-20261220/m1/m2win-20261223T012519Z/`; Stage A outputs on strix4 `~/loom/sched-20261220/stageA/`.
+
+## 6. Production promotion record — 2026-12-23 03:15 CET
+
+### 6.1 The ds41-loom error that occurred first (03:00:09 CET) — what happened and why
+
+- **Unit that crashed:** production `dsv41-1214-loom-ab.service` running the **promoted M1 binaries** (`tensorfold-native` `2302399f…`, `tf-dsv41-lanes` `6effc76a…`), **not M2**. The M2 loopback test had finished ~25 min earlier and `$ROOT` binaries were verified M1 right before the crash window.
+- **Trigger workload:** external LAN agent client **`192.168.88.247`** sending heavy concurrent long-context requests (`thinking=True`, `effort=low`, prompt sizes **~84K–112K tokens** each). Engine logs show multiple overlapping prefill cut-ins across all 4 slots (`prompt of 105,793 tokens cuts in; the pass in slot 2 waits`, `3 other stream(s) live`, `extent at 522,240` — near the 524,270 context limit, `restores state ...` evictions, RDMA collectives busy). GPU temps on both nodes were ~80 °C (`strix3` amdgpu 80 °C at 02:59:35).
+- **Failure chain on strix4 (`amdgpu 0000:be:00.0`):**
+  1. `03:00:09` `HW Exception by GPU node-1 ... reason :GPU Hang`; tensorfold server aborted (core dumped 03:00:28).
+  2. `03:00:10` `SMU: No response msg_reg: f resp_reg: 0` and `Failed to export SMU metrics table!` — SMU power firmware stopped answering (previously only observed on strix3; **this is the first documented strix4 SMU wedge**).
+  3. Rank 0 exit caused rank 1 on strix3 to time out cleanly (`prompt_engram layer 1` progress-deadline timeout after 30 s, `PeerLost` / `follow: Timeout`) and exit by 03:00:35 (strix3 stayed healthy, 0 SMU faults).
+  4. Kernel attempted recovery: VPE queue reset failed, MES `REMOVE_QUEUE` failures every ~4–5 s, `Mode2 reset failed!` / `ASIC reset failed with error -62` at 03:01:40. Per `DS41-1214-Stall-Root-Causes-2026-12-20.md`, once Mode2 reset fails on an SMU wedge **only a host reset recovers**; driver reload does not clear wedged PMFW, and `pair.sh` preflight rightly refuses to load 105 GiB onto an SMU-faulted GPU.
+
+### 6.2 Recovery and M2 promotion (user approved `reboot_now`, M2-only)
+
+1. Staged `install_m2_files.sh` and `promote_m2_body.sh` on strix4 before reboot (staged `bin-m2` binaries were already verified on both nodes).
+2. Clean root `systemctl reboot` of strix4 (`03:09`); user unlocked LUKS at console; strix4 returned on new `boot_id` `d2a5ab08-0703-4d1b-a5d1-7e46cb58007e` at `03:14:15` (~4.5 min total incl. reboot + LUKS unlock). Strix3 was **not** rebooted.
+3. Pre-install health verified on new boot: `SMU: No response` count **0** on both strix4 and strix3, strix4 `amdgpu` `temp1_input` readable again at `33.0 °C`.
+4. Installed **only** the two M2 binaries atomically into `$ROOT/host/zig-out/native-hip/bin/` on both nodes (`pair.sh`, `adapters.sh`, `serve-1214.conf` and Zig sources untouched — M2 vs M1 has **zero** Zig source diff, only embedded WMMA `decode.hsaco`). Updated the two binary lines in `B.sha256` and ran `sha256sum -c B.sha256` on both nodes. `TF_DS_ENABLE_LOOP_MAX` was **left unchanged** (still `1`).
+5. Pre-M2 (M1) rollback copies saved before overwrite on both nodes in `~/loom/rollback-pre-m2-20261223/` (`tensorfold-native` `2302399f…`, `tf-dsv41-lanes` `6effc76a…`, plus `B.sha256`).
+
+### 6.3 Post-promotion verification (all PASS, verified live at 03:16+ CET)
+
+- `dsv41-1214-loom-ab.service`: **`active`**, `/health` `{"status":"ok","warming":false}`, all 4 model IDs (`live` connections 0 at check).
+- Production binary files on strix4 **and** strix3: `tensorfold-native` `8449496b2db96f07ff680a882e69665b37f7410021e5ca0ea3fb6a28301b5078`, `tf-dsv41-lanes` `e9c53358980738092dd212fad89ed3be06230df29e92a38810c4389dd68d8545`.
+- **Running process images** (`/proc/<pid>/exe` sha256sum) on **both nodes**: all running `tensorfold-nati`/`tf-dsv41-lanes` processes are the M2 binaries (rank 1 `/proc/37164/exe` = `e9c53358…`; rank 0 = `8449496b…`).
+- Model profiles & LoRA schedule assertions all pass (`L1/none/40`, `L2/tiny-erc3/40`, `L3/...wide-t1/40`, `L4/...t2/52`; all four answered `'96'` to `12*8`).
+- **L1 greedy token-hash parity on production `:18091`: 33/33 PASS on first attempt** (`verdict: PASS`).
+- `SMU: No response` since start on both ranks: **0**.
+- Promotion logs on strix4: `~/loom/sched-20261220/m1/m2-promote-20261223T021423Z/` (`PROMOTED_M2_OK` present). Scripts also in `tools-m1/install_m2_files.sh` and `tools-m1/promote_m2_body.sh` on the repo branch.
+
+### 6.4 Rollback to M1 (if ever needed)
+
+Pre-M2 M1 binaries and original `B.sha256` are on each node at `~/loom/rollback-pre-m2-20261223/`. Rollback is: stop `dsv41-1214-loom-ab.service` on strix4, wait both nodes' engine PIDs exit, `cp`+`mv` the two backup binaries atomically over `$ROOT/host/zig-out/native-hip/bin/` on both nodes (plus restore `B.sha256`), and start `dsv41-1214-loom-ab.service`. Automatic rollback in `promote_m2_body.sh` implements this exact sequence and was armed throughout promotion.
+
+### 6.5 Operational note on the strix4 SMU wedge
+
+This was the first SMU wedge logged on strix4 (prior root-cause study had 7 wedges all on strix3 and explicitly noted strix4 had none). Both boxes run the same PMFW 100.9.0 (`MS-S1 MAX` BIOS), and `stall-fix.sh` fabric-clock floor was documented there as a partial non-reboot mitigation that is **not persistent across reboots** (strix4 just rebooted, so no clock floor is active). If SMU wedges recur under external long-context multi-prefill cut-in load on either node, consider re-testing the fabric-clock hold / BIOS PMFW mitigation or capping concurrent external prefill cut-ins — not applied here since only M2 promotion was requested.
