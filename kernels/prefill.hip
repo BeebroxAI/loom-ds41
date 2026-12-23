@@ -4,7 +4,8 @@
 
 // One block per expert. The eight waves scan consecutive ranges of the
 // original picks, then concatenate their ballot results in wave order.
-// Host dispatch limits the input to 16384 picks (64 ballots per wave).
+// Host dispatch limits the input to 32768 picks (128 ballots per wave in two 64-bit masks). Verified bit-exact
+// against kit place on random routing at r = 100, 2048, 3000 and 4096 (microbench /tmp/p6p5/test_npw).
 extern "C" __global__ __launch_bounds__(256)
 void native_pf_place(tf_ds_exl3_pf_args x) {
     const int lane = threadIdx.x & 31, wave = threadIdx.x >> 5, e = blockIdx.x;
@@ -15,20 +16,29 @@ void native_pf_place(tf_ds_exl3_pf_args x) {
     const auto ids = gp<const int>(x.ids);
     auto order = gp<int>(x.order);
     __shared__ int totals[8];
-    // One bit per lane-local pick avoids a spilling array of wave ballots.
-    uint64_t hits = 0;
-    for (int j = 0; j < groups; ++j) {
-        const int p = (wave * groups + j) * 32 + lane;
-        if (p < limit && ids[p] == e) hits |= uint64_t(1) << j;
+    // Two scalar 64-bit masks cover up to 128 groups without stack arrays; both hold zero for unused groups.
+    uint64_t hits0 = 0, hits1 = 0;
+    for (int j = 0; j < 64; ++j) {
+        if (j < groups) {
+            const int p = (wave * groups + j) * 32 + lane;
+            if (p < limit && ids[p] == e) hits0 |= uint64_t(1) << j;
+        }
+        if (j + 64 < groups) {
+            const int jj = j + 64;
+            const int p = (wave * groups + jj) * 32 + lane;
+            if (p < limit && ids[p] == e) hits1 |= uint64_t(1) << j;
+        }
     }
-    int count = __popcll(hits);
+    int count = __popcll(hits0) + __popcll(hits1);
     for (int d = 16; d; d >>= 1) count += __shfl_xor(count, d);
     if (!lane) totals[wave] = count;
     __syncthreads();
     int pos = start;
     for (int i = 0; i < wave; ++i) pos += totals[i];
+#pragma unroll 1
     for (int j = 0; j < groups; ++j) {
-        const bool hit = (hits >> j) & 1;
+        const uint64_t h = j < 64 ? hits0 : hits1;
+        const bool hit = (h >> (j & 63)) & 1;
         const unsigned mask = __ballot(hit);
         if (hit)
             order[pos + __popc(mask & ((1u << lane) - 1))] = (wave * groups + j) * 32 + lane;

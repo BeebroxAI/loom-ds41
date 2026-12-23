@@ -238,7 +238,7 @@ pub fn pfPlan(ex: weights.Experts, sc: Scratch, x: u64, x_stride: usize, pick: u
     const e: usize = ex.count;
     const slots = sc.slots;
     const p = r * slots;
-    const nm: usize = if (p >= 48 * e) 128 else 64; // 128 rows a job when the experts average 48 rows or more
+    const nm: usize = 64; // P6 candidate: pin 64-row jobs so joint 4,096-row prefill keeps SharedJobs overlap and native gates
     const maxjobs = p / nm + e;
     var plan: PfPlan = .{
         .args = .{
@@ -277,7 +277,7 @@ pub fn promptProducts(pf: *const Pf, s: gpu.Stream, plan: *const PfPlan) !void {
     for (plan.k2_gu[0..plan.n_gu]) |k2| _ = pf.gu[plan.nm][k2] orelse return error.MissingKernel;
     for (plan.k2_d[0..plan.n_d]) |k2| _ = pf.down[plan.nm][k2] orelse return error.MissingKernel;
     try pfLaunch(pf.count, s, plan.grids[0], 1024, plan.args);
-    const native = if (plan.nm == 0 and d == 5120 and i == 1152 and plan.args.r * plan.args.slots <= 16384) pf.native else null;
+    const native = if (plan.nm == 0 and d == 5120 and i == 1152 and plan.args.r * plan.args.slots <= 32768) pf.native else null;
     if (native) |k| {
         try pfLaunch(k.place, s, plan.args.e, 256, plan.args);
     } else {
@@ -747,8 +747,10 @@ test "a TP2 DeepSeek-V4.1 rank's prompt experts on the AMD kit" {
     try std.testing.expectEqual([4]usize{ 1, 49, 14336, 8192 }, plan.grids);
     try std.testing.expectEqual(@as(u64, 11), plan.args.gate_k2);
     try std.testing.expectEqual(@as(u32, 1), plan.args.x_fmt);
-    // 4,096 rows: 28,672 picks, 74 a expert: 128-row jobs
-    try std.testing.expectEqual(@as(usize, 1), pfPlan(ex, sc, 0x100, 5120, 0x200, 0x300, 0x400, 4096, 10).?.nm);
+    // 4,096 rows: 28,672 picks at pinned 64-row jobs (maxjobs 448 + 385)
+    const p4 = pfPlan(ex, sc, 0x100, 5120, 0x200, 0x300, 0x400, 4096, 10).?;
+    try std.testing.expectEqual(@as(usize, 0), p4.nm);
+    try std.testing.expectEqual(@as(u32, 448 + 385), p4.args.maxjobs);
     // scratch: jobs hold maxjobs at 64-row jobs, meta 2 x 1,025 counters, z every slot's row
     const sz = Scratch.sizes(2048, 7, 5120, 1152, 385);
     try std.testing.expect(sz[12] >= 12 * plan.args.maxjobs and sz[13] == 8 * 1025 and sz[11] == 4 * 14336);
@@ -759,9 +761,9 @@ test "a TP2 DeepSeek-V4.1 rank's prompt experts on the AMD kit" {
     ex.k2_d = .{ 5, 10 };
     ex.k2_masks = .{ 1 << 5 | 1 << 10, 1 << 5 | 1 << 10 };
     try std.testing.expectEqual(@as(?usize, 1), mainRange(ex));
-    for ([_]usize{ 2048, 4096 }, 0..) |rows, nm| {
+    for ([_]usize{ 2048, 4096 }) |rows| {
         const mixed = pfPlan(ex, sc, 0x100, 5120, 0x200, 0x300, 0x400, rows, 10).?;
-        try std.testing.expectEqual(nm, mixed.nm);
+        try std.testing.expectEqual(@as(usize, 0), mixed.nm);
         try std.testing.expectEqualSlices(u32, &.{ 5, 10 }, mixed.k2_gu[0..mixed.n_gu]);
         try std.testing.expectEqualSlices(u32, &.{ 5, 10 }, mixed.k2_d[0..mixed.n_d]);
     }

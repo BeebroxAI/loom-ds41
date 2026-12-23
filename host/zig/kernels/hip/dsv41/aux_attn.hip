@@ -149,10 +149,11 @@ extern "C" __global__ __launch_bounds__(256) __attribute__((amdgpu_waves_per_eu(
 void tf_ds_aux_sparse_attn_h32_d512(tf_ds_aux_attn_args a) {
     // the chunk's keys by key (S's B operand): rows padded by 16 bytes so the 16 lanes reading 16 rows at one column
     // hit different LDS banks
-    __shared__ __attribute__((aligned(32))) __bf16 kc[CH][HD + 8];
-    // the same keys by dimension (PV's B operand) and the chunk's p (PV's A operand): rows of 32 bytes whose two
-    // 16-byte halves swap places when bit 2 of the row is set (swz16), so 8 lanes reading 8 rows hit different banks
-    __shared__ __attribute__((aligned(32))) __bf16 kt[HD][CH];
+    union KStore {
+        __bf16 kc[CH][HD + 8];
+        __bf16 kt[HD][CH];
+    };
+    __shared__ __attribute__((aligned(32))) KStore ks;
     __shared__ __attribute__((aligned(32))) __bf16 pc[H][CH];
     __shared__ __attribute__((aligned(16))) float sp[4][2][16][16]; // S partials: dims quarter x head tile x head x key
     __shared__ float m_s[H], l_s[H], al_s[H];
@@ -258,7 +259,7 @@ void tf_ds_aux_sparse_attn_h32_d512(tf_ds_aux_attn_args a) {
             for (int k = 0; k < 16; ++k) wd[k] = cur.w[k];
         }
         if ((tid & 15) == 0) kval[i & 1][sn] = cur.kind >= 0;
-        tf_u32x4* dst = reinterpret_cast<tf_u32x4*>(&kc[sn][0]);
+        tf_u32x4* dst = reinterpret_cast<tf_u32x4*>(&ks.kc[sn][0]);
 #pragma unroll
         for (int u = 0; u < 4; ++u) dst[sj + 16 * u] = tf_u32x4{wd[4 * u], wd[4 * u + 1], wd[4 * u + 2], wd[4 * u + 3]};
     };
@@ -274,33 +275,38 @@ void tf_ds_aux_sparse_attn_h32_d512(tf_ds_aux_attn_args a) {
 
     // Three barriers a chunk: (S, transpose) | (softmax, stage the next chunk: kc is free once read) | PV
     for (int c = split, it = 0; c < nchunks; c += splits, ++it) {
-        // 1. S partials: wave w: heads 16 s_mt, dims 128 s_kq (two independent WMMA chains: even and odd k-steps);
-        // and the keys transposed into kt (thread t: dims t and t + 256, 16 keys each: column reads, two row stores)
-        {
+        // 1a. Read kc into registers (transpose source colr + WMMA S partials) and write sp partials before touching
+        // the union storage. sp and the summation order are identical to stock.
+        uint32_t colr[2][8];
 #pragma unroll
-            for (int half = 0; half < 2; ++half) {
-                const int d = tid + half * 256;
-                uint32_t col[8];
+        for (int half = 0; half < 2; ++half) {
+            const int d = tid + half * 256;
 #pragma unroll
-                for (int k = 0; k < 8; ++k) {
-                    __bf16 two[2] = {kc[2 * k][d], kc[2 * k + 1][d]};
-                    __builtin_memcpy(&col[k], two, 4);
-                }
-                tf_u32x4* kr = reinterpret_cast<tf_u32x4*>(&kt[d][0]);
-                const int sw = (d >> 2) & 1;
-                kr[sw] = tf_u32x4{col[0], col[1], col[2], col[3]};
-                kr[sw ^ 1] = tf_u32x4{col[4], col[5], col[6], col[7]};
+            for (int k = 0; k < 8; ++k) {
+                __bf16 two[2] = {ks.kc[2 * k][d], ks.kc[2 * k + 1][d]};
+                __builtin_memcpy(&colr[half][k], two, 4);
             }
+        }
+        {
             tf_f32x8 s0 = {0, 0, 0, 0, 0, 0, 0, 0}, s1 = s0;
 #pragma unroll
-            for (int ks = 0; ks < 8; ks += 2) {
-                s0 = wmma(qf[ks], frag_row(&kc[l16][s_kq * 128 + ks * 16]), s0);
-                s1 = wmma(qf[ks + 1], frag_row(&kc[l16][s_kq * 128 + ks * 16 + 16]), s1);
+            for (int ks_i = 0; ks_i < 8; ks_i += 2) {
+                s0 = wmma(qf[ks_i], frag_row(&ks.kc[l16][s_kq * 128 + ks_i * 16]), s0);
+                s1 = wmma(qf[ks_i + 1], frag_row(&ks.kc[l16][s_kq * 128 + ks_i * 16 + 16]), s1);
             }
 #pragma unroll
             for (int i = 0; i < 8; ++i) sp[s_kq][s_mt][2 * i + hi][l16] = s0[i] + s1[i];
         }
         lds_sync();
+        // 1b. Store kt into the union storage now that every wave has finished reading kc.
+#pragma unroll
+        for (int half = 0; half < 2; ++half) {
+            const int d = tid + half * 256;
+            tf_u32x4* kr = reinterpret_cast<tf_u32x4*>(&ks.kt[d][0]);
+            const int sw = (d >> 2) & 1;
+            kr[sw] = tf_u32x4{colr[half][0], colr[half][1], colr[half][2], colr[half][3]};
+            kr[sw ^ 1] = tf_u32x4{colr[half][4], colr[half][5], colr[half][6], colr[half][7]};
+        }
         // 2. the softmax step: 8 threads a head, 2 keys a thread; max and sum over the 8 by DPP xor shuffles; then
         // the next chunk's keys staged into kc and the one after it loaded
         {
@@ -335,11 +341,6 @@ void tf_ds_aux_sparse_attn_h32_d512(tf_ds_aux_attn_args a) {
                 al_s[h] = alpha;
             }
         }
-        if (c + splits < nchunks) {
-            stage(it + 1);
-            if (c + 2 * splits < nchunks) load(c + 2 * splits, nxt);
-            pk = idx_of(c + 3 * splits);
-        }
         lds_sync();
         // 3. acc = acc * alpha + P K: wave w: heads 16 pv_mt, dim tiles pv_n0 .. + 8
         {
@@ -351,8 +352,15 @@ void tf_ds_aux_sparse_attn_h32_d512(tf_ds_aux_attn_args a) {
             for (int j = 0; j < 8; ++j) {
 #pragma unroll
                 for (int i = 0; i < 8; ++i) acc[j][i] *= al[i];
-                acc[j] = wmma(fa, frag_swz(&kt[(pv_n0 + j) * 16 + l16][0], (l16 >> 2) & 1), acc[j]);
+                acc[j] = wmma(fa, frag_swz(&ks.kt[(pv_n0 + j) * 16 + l16][0], (l16 >> 2) & 1), acc[j]);
             }
+        }
+        lds_sync();
+        // 4. kc storage (union with kt) is now free: stage next chunk's keys and prefetch the following chunk
+        if (c + splits < nchunks) {
+            stage(it + 1);
+            if (c + 2 * splits < nchunks) load(c + 2 * splits, nxt);
+            pk = idx_of(c + 3 * splits);
         }
         lds_sync();
     }
