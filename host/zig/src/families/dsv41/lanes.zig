@@ -1487,16 +1487,21 @@ pub const Lanes = struct {
 
         var group: [max_streams]be.Window = undefined;
         var results: [max_streams]be.Verified = undefined;
+        var indices: [max_streams]usize = undefined;
         for (windows) |w| _ = try of(ptr).m.adapterFor(w.stream.profile);
-        for ([_]u8{ 0, 1, 3 }) |profile| {
+        for ([_]u8{ 0, 1, 2, 3 }) |profile| {
             var n: usize = 0;
-            for (windows, out) |w, dst| {
+            for (windows, out, 0..) |w, dst, oi| {
                 if (w.stream.profile != profile) continue;
                 group[n] = w;
                 results[n] = dst;
+                indices[n] = oi;
                 n += 1;
             }
-            if (n != 0) try verify(ptr, group[0..n], results[0..n]);
+            if (n != 0) {
+                try verify(ptr, group[0..n], results[0..n]);
+                for (0..n) |j| out[indices[j]] = results[j];
+            }
         }
     }
 

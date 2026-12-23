@@ -210,20 +210,31 @@ def main():
         [l3_model, MODELS['L1'][0], l3_model, MODELS['L2'][0]],
     ]
     mixed_ok = True
-    for mix in mixes:
-        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
-            futs = [ex.submit(chat, args.url, mm, f'Concurrent check on {i}: describe the color blue briefly.', 48, True, False, None, 300)
-                    for i, mm in enumerate(mix)]
-            for f in futs:
-                rr = f.result()
-                if rr['status'] != 200:
-                    mixed_ok = False
-    b3 = chat(args.url, l3_model, probe_p, max_tokens=64, draft=True, thinking=False)
+    crash_detail = None
+    try:
+        for mi, mix in enumerate(mixes):
+            with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
+                futs = [ex.submit(chat, args.url, mm, f'Concurrent check on {i}: describe the color blue briefly.', 48, True, False, None, 300)
+                        for i, mm in enumerate(mix)]
+                for f in futs:
+                    rr = f.result()
+                    if rr['status'] != 200:
+                        mixed_ok = False
+                        crash_detail = f'mix {mi} non-200 {rr["status"]}'
+            hs, hb = http_json(args.url, '/health')
+            if hs != 200:
+                mixed_ok = False
+                crash_detail = f'mix {mi} health {hs}'
+                break
+    except Exception as exc:
+        mixed_ok = False
+        crash_detail = repr(exc)
+    b3 = chat(args.url, l3_model, probe_p, max_tokens=64, draft=True, thinking=False) if mixed_ok else {'token_sha256': 'DEAD'}
     l3_solo_after = b3['token_sha256']
     g5_iso = (l3_solo_before == l3_solo_after and b1['token_sha256'] == l3_solo_before and mixed_ok)
     g5_ok = g5_ok and g5_iso
     g5_details.append(dict(l3_solo_before=l3_solo_before, l3_solo_after=l3_solo_after,
-                           concurrent_requests_ok=mixed_ok, ok=g5_iso))
+                           concurrent_requests_ok=mixed_ok, crash_detail=crash_detail, ok=g5_iso))
     record('5_graph_capture_and_L3_isolation', g5_ok, g5_details)
 
     report['verdict'] = 'PASS' if ok_all else 'FAIL'

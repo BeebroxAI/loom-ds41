@@ -325,6 +325,7 @@ def run_stream(url, model, task, opts):
     token_sha = hashlib.sha256(json.dumps(ids).encode()).hexdigest() if isinstance(ids, list) else None
     proposer = (spec.get('proposer') if isinstance(spec, dict) else None)
     return dict(
+        model=model,
         task_id=task['id'],
         wall_s=round(end_t - start_t, 4),
         ttft_ms=round(ttft_ms, 2) if ttft_ms is not None else None,
