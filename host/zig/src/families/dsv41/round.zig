@@ -1355,7 +1355,7 @@ fn engramLand(e: *const Engine, rd: *Round, eh: *prompt.EngramHost, ah: *const A
                 _ = std.os.linux.syscall3(.readahead, @intCast(tbl.fd_s), offset, tbl.row_s);
             }
         }
-        try eh.pool.gather(tbl, ids, eh.w[f0 * tbl.row_w ..][0 .. m * tbl.row_w], eh.s[f0 * tbl.row_s ..][0 .. m * tbl.row_s]);
+        try (eh.dpool orelse eh.pool).gather(tbl, ids, eh.w[f0 * tbl.row_w ..][0 .. m * tbl.row_w], eh.s[f0 * tbl.row_s ..][0 .. m * tbl.row_s]);
     }
     const t2 = stamp(eh);
     const w0 = f0 * tbl.row_w;

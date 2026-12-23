@@ -1501,6 +1501,7 @@ pub const EngramHost = struct {
     hasher: engram.Hasher,
     tables: *const engram_io.Tables,
     pool: *engram_io.Pool,
+    dpool: ?*engram_io.Pool = null, // optional dedicated decode Engram pool (TF_DS_ENGRAM_DECODE_POOL=1)
     lo: usize,
     hi: usize,
     hashes: []i64, // [cap][layers][cols]

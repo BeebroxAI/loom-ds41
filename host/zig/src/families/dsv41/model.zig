@@ -258,6 +258,7 @@ pub const Model = struct {
     dr: ?draft.Drafter = null,
     tables: ?engram_io.Tables = null,
     epool: ?*engram_io.Pool = null,
+    edpool: ?*engram_io.Pool = null,
     aio: ?*engram_aio.Aio = null,
     paio: ?*engram_aio.Aio = null, // the prompt chunks' Engram reads, on a ring of their own
     eh: ?prompt.EngramHost = null,
@@ -363,6 +364,7 @@ pub const Model = struct {
         m.dr = null;
         m.tables = null;
         m.epool = null;
+        m.edpool = null;
         m.aio = null;
         m.paio = null;
         m.eh = null;
@@ -707,6 +709,12 @@ pub const Model = struct {
             const extra: usize = if (gpu.backend == .hip and !o.engram_aio) 63 else 0;
             m.epool = try engram_io.Pool.initWithPromptWorkers(gpa, io, 64, extra);
             m.eh = try prompt.EngramHost.init(a, c, engram.Hasher.init(c.*, map, mult), &m.tables.?, m.epool.?, sp.rank, sp.world, chunk_rows);
+            if (std.c.getenv("TF_DS_ENGRAM_DECODE_POOL")) |v| {
+                if (std.mem.eql(u8, std.mem.span(v), "1")) {
+                    m.edpool = try engram_io.Pool.init(gpa, io, 8);
+                    m.eh.?.dpool = m.edpool;
+                }
+            }
             if (@import("builtin").os.tag == .linux and gpu.backend == .hip and !o.engram_aio) {
                 if (std.c.getenv("TF_DS_SCALE_WARM")) |v| {
                     if (std.mem.eql(u8, std.mem.span(v), "1")) {
@@ -818,6 +826,7 @@ pub const Model = struct {
         m.rd.dropPrefetch();
         if (m.aio) |x| x.deinit();
         if (m.paio) |x| x.deinit();
+        if (m.edpool) |p| p.deinit(m.gpa);
         if (m.epool) |p| p.deinit(m.gpa);
         if (m.tables) |*t| t.close();
         if (gpu.features.world4 and gpu.features.verbs_rdma) if (m.rdma_rings) |*r| r.close(m.gpa);
