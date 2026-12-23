@@ -78,4 +78,5 @@ test {
     _ = @import("encoder.zig");
     _ = @import("picture.zig");
     _ = @import("pil.zig");
+    _ = @import("nonl1_qw.zig");
 }

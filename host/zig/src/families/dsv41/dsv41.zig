@@ -32,6 +32,7 @@ pub const tri_aux = @import("tri_aux.zig");
 pub const tri_markov = @import("tri_markov.zig");
 pub const tri_hc = @import("tri_hc.zig");
 pub const exl3_prefill = @import("exl3_prefill.zig");
+pub const nonl1_qw = @import("nonl1_qw.zig");
 pub const ops = @import("ops.zig");
 pub const exl3_experts = @import("exl3_experts.zig");
 pub const exl3_experts_rec = @import("exl3_experts_rec.zig");
@@ -90,6 +91,7 @@ test {
     refAll(tri_markov);
     refAll(tri_hc);
     refAll(exl3_prefill);
+    refAll(nonl1_qw);
     refAll(ops);
     refAll(exl3_experts);
     refAll(exl3_experts_rec);

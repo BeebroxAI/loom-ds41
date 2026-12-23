@@ -18,6 +18,7 @@ const engram = @import("engram.zig");
 const engram_io = @import("engram_io.zig");
 const engram_aio = @import("engram_aio.zig");
 const exl3_prefill = @import("exl3_prefill.zig");
+const nonl1_qw = @import("nonl1_qw.zig");
 const exl3_linear = @import("exl3_linear.zig");
 const dense = @import("dense.zig");
 const edit_mod = @import("edit.zig");
@@ -219,6 +220,7 @@ pub const Model = struct {
     ring: ?*prompt.Ring = null,
     set: gpu.aot.Set,
     pf: exl3_prefill.Kernels,
+    nonl1_qw: ?*nonl1_qw.Table = null,
     lg: exl3_linear.Kernels,
     exk: exl3_experts.Kernels,
     ops: ops_mod.Ops,
@@ -761,6 +763,10 @@ pub const Model = struct {
                 }
             }
         }
+        if (gpu.backend == .hip and nonl1_qw.Table.enabledFromEnv()) {
+            m.nonl1_qw = try nonl1_qw.Table.build(gpa, io, d, m.stream, &m.pf, &m.w, m.ch.cap);
+            m.eng.nonl1_qw = m.nonl1_qw;
+        }
         return m;
     }
 
@@ -826,6 +832,12 @@ pub const Model = struct {
         }
         m.rd.dropSide(&m.eng);
         m.rd.dropPrefetch();
+        if (m.nonl1_qw) |t| {
+            m.eng.nonl1_qw = null;
+            t.deinit();
+            m.gpa.destroy(t);
+            m.nonl1_qw = null;
+        }
         if (m.aio) |x| x.deinit();
         if (m.paio) |x| x.deinit();
         if (m.epool) |p| p.deinit(m.gpa);
@@ -1199,6 +1211,7 @@ pub const Model = struct {
     fn bindLora(m: *Model, profile: u8) !void {
         m.eng.lora = try m.adapterFor(profile);
         m.eng.lora_schedule = (profile == 3);
+        m.eng.nonl1_qw_active = (profile != 0);
     }
 
     fn unbindLora(m: *Model) void {

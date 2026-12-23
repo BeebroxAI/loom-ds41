@@ -20,6 +20,7 @@ const tri_norm = @import("tri_norm.zig");
 const tri_attn = @import("tri_attn.zig");
 const tri_markov = @import("tri_markov.zig");
 const exl3_prefill = @import("exl3_prefill.zig");
+const nonl1_qw = @import("nonl1_qw.zig");
 const exl3_experts = @import("exl3_experts.zig");
 const exl3_experts2d = @import("exl3_experts2d.zig");
 const ops = @import("ops.zig");
@@ -142,6 +143,8 @@ pub const Engine = struct {
     dk: ?*const dense.Kernels = null, // dense.hip's GEMV and swiglu (weights with a dense projection need them)
     lora: ?*const @import("lora.zig").Adapter = null,
     lora_schedule: bool = false, // true = repeat core L24-35 twice (L4); false = single pass (L3). LoRA math uses adapter.recurrent().
+    nonl1_qw: ?*nonl1_qw.Table = null, // W8A16 folded-weight prompt tables (TF_DS_NONL1_QW=1); null when off
+    nonl1_qw_active: bool = false, // set by bindLora: true only on profile != 0 (non-L1 profiles)
     loop_rings: []const u64 = &.{}, // second-pass window rings, indexed by physical layer
     // engramHalves' rows exchange (engramPeerLoad), by Engram layer: the peer rank's projection of this rank's column
     // half (colHalf's EXL3 strips and scales or FP16 rows); null: the fp32 projections exchange
@@ -938,7 +941,12 @@ fn mmRows(e: *const Engine, ch: *const Chunk, m: usize, l: weights.Linear, x: u6
         .fp32 => .f32,
     };
     if (l.dense_f16 != 0) return dense.projectF16(e.lin, e.s, l, x, ldx, out, os, m, dt);
-    if (m > 128) return exl3_prefill.matmul(e.pf, e.t, ch.ws, l, x, .bf16, ldx, out, out_type, os, m);
+    if (m > 128) {
+        if (e.nonl1_qw_active) if (e.nonl1_qw) |qt| {
+            if (try qt.matmul(e.pf, e.t.stream, ch.ws, l, x, ldx, out, out_type, os, m)) return;
+        };
+        return exl3_prefill.matmul(e.pf, e.t, ch.ws, l, x, .bf16, ldx, out, out_type, os, m);
+    }
     try grouped(e, ch, m, &.{l}, &.{x}, &.{ldx}, &.{out}, &.{os}, &.{dt});
 }
 
