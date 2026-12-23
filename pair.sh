@@ -32,7 +32,9 @@ prepare() {
     local smu
     smu=$(journalctl -k -b -q --no-pager -o cat -n 1 -g 'SMU: No response|SMU is (initialized|resumed) successfully' 2>/dev/null) || :
     [[ $smu != *'No response'* ]] || die "$host: GPU power firmware (SMU) stopped answering this boot; reboot before loading"
-    BIN=$root/host/zig-out/native-hip/bin
+    local bdir=${bin_dir-}
+    if [[ -n $bdir && $bdir != /* ]]; then bdir="$HOME/$bdir"; fi
+    BIN=${bdir:-$root/host/zig-out/native-hip/bin}
     CONTEXT=8192 STREAMS=$streams PARALLEL=$streams
     DRAFTS=$dspark
     # Overlap immutable weight reads with the previous layer's gathers.
@@ -42,7 +44,7 @@ prepare() {
     # with collapse/RMSNorm. Both ranks must advertise the same plan.
     HC_INLINE=$inline_hc
     if [[ $interactive == 0 ]]; then
-        SERVE_HOST=127.0.0.1 SERVE_PORT=18143 MAX_TOKENS=256 TOP_K_MAX=0
+        SERVE_HOST=127.0.0.1 SERVE_PORT=18143 MAX_TOKENS="$max_tokens_cap" TOP_K_MAX=0
     fi
     if [[ $long == 1 ]]; then
         CONTEXT=524288
@@ -61,7 +63,12 @@ prepare() {
     serve_env
     SERVE_ENV+=(ROCM_PATH="$rocm" LD_LIBRARY_PATH="$rocm/lib:$rocm/lib/llvm/lib")
     if [[ $tinyerc1 == 1 ]]; then
-        SERVE_ENV+=(TF_DS_TINYERC1="$root/adapters/tiny-erc1")
+        local ld=${l2_dir-}
+        if [[ -n $ld && $ld != /* ]]; then ld="$HOME/$ld"; fi
+        SERVE_ENV+=(TF_DS_TINYERC1="${ld:-$root/adapters/tiny-erc3}")
+    fi
+    if [[ -n $tinyerc_pin ]]; then
+        SERVE_ENV+=(TF_DS_TINYERC_PIN="$tinyerc_pin")
     fi
     if [[ $loop_max == 1 ]]; then
         SERVE_ENV+=(TF_DS_LOOP_MAX="$root/adapters/loop-1214")
@@ -162,7 +169,7 @@ pair() {
     local ssh=(ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=10 -o ServerAliveInterval=10 -o ServerAliveCountMax=3 strix3)
     local clean='env -i HOME="$HOME" USER="$USER" PATH=/usr/local/bin:/usr/bin:/bin bash -seuo pipefail'
     local code status=0
-    code=$(declare -f prepare run_rank rank1; declare -p fill_share fill_cut_in inline_hc stable_gtt scale_warm prompt_reads prompt_qd engram_trace slice_rows dspark policy interactive long streams index_topk sparse_index tinyerc1 loop_max)
+    code=$(declare -f prepare run_rank rank1; declare -p fill_share fill_cut_in inline_hc stable_gtt scale_warm prompt_reads prompt_qd engram_trace slice_rows dspark policy interactive long streams index_topk sparse_index tinyerc1 loop_max l2_dir tinyerc_pin bin_dir max_tokens_cap)
     if [[ $1 == --dry-run ]]; then
         "${ssh[@]}" "$clean" <<<"$code"$'\nprepare 1 check' || status=1
         bash -seuo pipefail <<<"$code"$'\nprepare 0 check' || status=1
@@ -188,6 +195,12 @@ fi
 [[ $(hostname -s) == strix4 ]] || { echo 'Run pair.sh on strix4' >&2; exit 1; }
 dspark=${TF_DS_DSPARK-1}
 tinyerc1=${TF_DS_ENABLE_TINYERC1-0}
+l2_dir=${TF_DS_L2_DIR-}
+tinyerc_pin=${TF_DS_TINYERC_PIN-}
+bin_dir=${TF_DS_BIN_DIR-}
+max_tokens_cap=${TF_DS_MAX_TOKENS_CAP-8192}
+[[ $max_tokens_cap =~ ^[0-9]+$ && $max_tokens_cap -ge 1 ]] || { echo 'TF_DS_MAX_TOKENS_CAP must be a positive integer' >&2; exit 2; }
+[[ -z $tinyerc_pin || $tinyerc_pin =~ ^[0-9a-f]{64}$ ]] || { echo 'TF_DS_TINYERC_PIN must be 64 lowercase hex' >&2; exit 2; }
 [[ $tinyerc1 == 0 || $tinyerc1 == 1 ]] || { echo 'TF_DS_ENABLE_TINYERC1 must be 0 or 1' >&2; exit 2; }
 loop_max=${TF_DS_ENABLE_LOOP_MAX-0}
 [[ $loop_max == 0 || $loop_max == 1 ]] || { echo 'TF_DS_ENABLE_LOOP_MAX must be 0 or 1' >&2; exit 2; }
@@ -263,4 +276,4 @@ fi
 local_scope=("${scope[@]}")
 if [[ $interactive == 1 && -n ${INVOCATION_ID:-} ]]; then local_scope=(); fi
 exec "${local_scope[@]}" env -i HOME="$HOME" USER="$USER" PATH=/usr/local/bin:/usr/bin:/bin \
-    bash -euo pipefail -c "$(declare -f prepare run_rank rank1 pair; declare -p fill_share fill_cut_in scope inline_hc stable_gtt scale_warm prompt_reads prompt_qd engram_trace slice_rows dspark policy interactive long streams index_topk sparse_index tinyerc1 loop_max); pair $mode" pair.sh
+    bash -euo pipefail -c "$(declare -f prepare run_rank rank1 pair; declare -p fill_share fill_cut_in scope inline_hc stable_gtt scale_warm prompt_reads prompt_qd engram_trace slice_rows dspark policy interactive long streams index_topk sparse_index tinyerc1 loop_max l2_dir tinyerc_pin bin_dir max_tokens_cap); pair $mode" pair.sh

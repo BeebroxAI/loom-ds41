@@ -555,7 +555,11 @@ const Lane = struct {
 };
 
 const Policy = enum {
-    off, trace, calibrate, suffix, auto,
+    off,
+    trace,
+    calibrate,
+    suffix,
+    auto,
 
     fn calibrated(policy: Policy) bool {
         return policy == .auto or policy == .calibrate;
@@ -721,8 +725,9 @@ const Telemetry = struct {
         const layout = @import("depth.zig");
         const adapter: []const u8 = switch (t.profile) {
             0 => "none",
-            1 => "tiny-erc1",
-            3 => "mixture88-1214-step128",
+            1 => "tiny-erc3",
+            2 => "mixture88-1214-step128-wide-t1",
+            3 => "mixture88-1214-step128-t2",
             else => unreachable,
         };
         try w.print(", \"adapter\": \"{s}\", \"target_layers_per_round\": {d}", .{ adapter, try layout.stop(0, 40, t.profile == 3) });
@@ -1166,8 +1171,7 @@ pub const Lanes = struct {
             const detail: []const u8 = (if (kept) |sn| (if (moved)
                 std.fmt.bufPrint(&rb, ", {d} rows; resumes state {d} at {d}, moved from {d}; {d} other stream(s) live", .{ size, sn.id, sn.at, sn.base, nt })
             else
-                std.fmt.bufPrint(&rb, ", {d} rows; resumes state {d} at {d} in place; {d} other stream(s) live", .{ size, sn.id, sn.at, nt }))
-            else if (disk_k > 0)
+                std.fmt.bufPrint(&rb, ", {d} rows; resumes state {d} at {d} in place; {d} other stream(s) live", .{ size, sn.id, sn.at, nt })) else if (disk_k > 0)
                 std.fmt.bufPrint(&rb, ", {d} rows; resumes disk state at {d}; {d} other stream(s) live", .{ size, disk_k * model.chunk_rows, nt })
             else
                 std.fmt.bufPrint(&rb, ", {d} rows; from 0: {s}; {d} other stream(s) live", .{ size, why, nt })) catch "";
@@ -2052,11 +2056,11 @@ pub const Lanes = struct {
         var rb: [16]u8 = undefined;
         const got = try self.peer.?.recv(&rb);
         if (got.len != 1 or got[0] > 2) return error.BadFrame;
-        const theirs: pd.Load = @enumFromInt(got[0]);
+        const theirs: pd.Load = @fromBackingInt(@intCast(got[0]));
         const out = pd.Outcome.of(mine, theirs);
         if (try self.begin(.disk_outcome)) {
             try self.wire.key(self.gpa, key);
-            try self.wire.int(self.gpa, u8, @intFromEnum(out));
+            try self.wire.int(self.gpa, u8, @backingInt(out));
             try self.flush();
         }
         d.finish(key, out);
@@ -2155,7 +2159,7 @@ const ChunkFrame = struct {
 
 fn readProfile(r: *Reader) !u8 {
     const profile = try r.int(u8);
-    if (profile != 0 and profile != 1 and profile != 3) return error.BadFrame;
+    if (profile > 3) return error.BadFrame;
     return profile;
 }
 
@@ -2859,14 +2863,14 @@ fn followHeld(gpa: std.mem.Allocator, m: *Model, held: *Held(gpu.DeviceBuffer, d
                 const st: pd.Load = if (held.disk) |d| d.load(s, base, key, k, &bytes) else .bad;
                 if (held.disk) |d| d.line("event=load result={s} tokens={d} bytes={d} ms={d} key={s}", .{ @tagName(st), k * model.chunk_rows, bytes, (m.now() - t0) / std.time.ns_per_ms, &pd.short(key) });
                 try held.healthy(m);
-                try peer.send(&.{@intFromEnum(st)}); // rank 0 waits for it, whatever happened here
+                try peer.send(&.{@backingInt(st)}); // rank 0 waits for it, whatever happened here
             },
             .disk_outcome => {
                 const key = try r.key();
                 const v = try r.int(u8);
                 try r.end();
                 if (v > 2) return error.BadFrame;
-                if (held.disk) |d| d.finish(key, @enumFromInt(v));
+                if (held.disk) |d| d.finish(key, @fromBackingInt(@intCast(v)));
             },
             .fill_pause => {
                 try r.end();
@@ -3479,6 +3483,7 @@ fn passModel(m: *Model, cfg: anytype, w: anytype, rings: []u64, ring_view: []u64
     m.ch.spans = &.{};
     m.ch.img_rows = 0;
     m.coll.timer = null; // (prefillSlice reads TF_DS_COLL_TIME's timer)
+    m.zt = null; // (Model allocated undefined in fixture; zipReport must not read an unmade zip clock)
 }
 
 /// Whether the model stands on `slot` and the extent at `base`, its fill ids `ids`, no read-ahead planned.
@@ -3519,7 +3524,7 @@ const Rank1 = struct {
     fn take(f: *Rank1) !Kind {
         const gpa = std.testing.allocator;
         var r: Reader = .{ .b = try f.peer.recvSpin(f.buf, 0) };
-        const kind: Kind = @enumFromInt(try r.int(u8));
+        const kind: Kind = @fromBackingInt(@intCast(try r.int(u8)));
         try std.testing.expectEqual(f.step, try r.int(u64));
         f.step += 1;
         const was_aside = f.passes.aside;
@@ -4059,9 +4064,12 @@ test "a chunk's frame carries rank 0's read-ahead plan to rank 1" {
     var rb: Reader = .{ .b = &bad };
     try std.testing.expectError(error.BadFrame, ChunkFrame.read(&rb));
     bad[20] = 0;
-    bad[21] = 2;
+    bad[21] = 4;
     rb.at = 0;
     try std.testing.expectError(error.BadFrame, ChunkFrame.read(&rb));
+    bad[21] = 2;
+    rb.at = 0;
+    try std.testing.expectEqual(2, (try ChunkFrame.read(&rb)).profile);
     bad[21] = 3;
     rb.at = 0;
     try std.testing.expectEqual(3, (try ChunkFrame.read(&rb)).profile);
@@ -4141,11 +4149,19 @@ test "a request's telemetry: accepted prefixes, first rejections, full acceptanc
     const adapted = try std.json.parseFromSlice(std.json.Value, std.testing.allocator, buf[0..t.write(null, &buf)], .{});
     defer adapted.deinit();
     try std.testing.expectEqualStrings("L2", adapted.value.object.get("profile").?.string);
+    try std.testing.expectEqualStrings("tiny-erc3", adapted.value.object.get("adapter").?.string);
     try std.testing.expectEqual(40, adapted.value.object.get("target_layers_per_round").?.integer);
+    t.profile = 2;
+    const wide_t1 = try std.json.parseFromSlice(std.json.Value, std.testing.allocator, buf[0..t.write(null, &buf)], .{});
+    defer wide_t1.deinit();
+    try std.testing.expectEqualStrings("L3", wide_t1.value.object.get("profile").?.string);
+    try std.testing.expectEqualStrings("mixture88-1214-step128-wide-t1", wide_t1.value.object.get("adapter").?.string);
+    try std.testing.expectEqual(40, wide_t1.value.object.get("target_layers_per_round").?.integer);
     t.profile = 3;
     const recurrent = try std.json.parseFromSlice(std.json.Value, std.testing.allocator, buf[0..t.write(null, &buf)], .{});
     defer recurrent.deinit();
     try std.testing.expectEqualStrings("L4", recurrent.value.object.get("profile").?.string);
+    try std.testing.expectEqualStrings("mixture88-1214-step128-t2", recurrent.value.object.get("adapter").?.string);
     try std.testing.expectEqual(52, recurrent.value.object.get("target_layers_per_round").?.integer);
     // a buffer too small for the object: nothing, rather than a cut JSON
     var small: [16]u8 = undefined;

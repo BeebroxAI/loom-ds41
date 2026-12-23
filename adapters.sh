@@ -38,6 +38,14 @@ provision tiny-erc1 https://huggingface.co/JordiHugging/spark-ds41f-loop-adapter
 ccd472455087aa3c313cfb7d4707685aaafb6e796757752c1acc1ad741c1334d  coda/adapter_config.json
 97c720c1b36d1c4ef7e836fb8f8590b184651290ec8980ab6ace5db3c2e9d898  coda/adapter.safetensors
 SHA
+provision tiny-erc3 https://huggingface.co/JordiHugging/DeepSeek-V4.1-Flash-1214-TinyERC3/resolve/43acfdccb245164c7ec072eb13be9502a997c3e8/checkpoints/tiny-erc3-goldilocks-dpo/mlx_1pass <<'SHA'
+1fcc6b480a922debad9ef978449daa6934f5213c04ed54e3a5644505e8044673  loop.json
+9edb64751dcc1e3568ae7c800837268b9b325d2b920d1c36ea91b683b1fe98f5  entry.safetensors
+5a7678f3391451905001b5e150edff06581490872d6a7faf686a6ce5038b172e  core/adapter_config.json
+70f6077687dd560f716f36b13fe325eea3930309ca86d1ac3f6019bf385a7300  core/adapter.safetensors
+70e579b5454ebed9c6011a64c24ed507d9e9f48631eafe73105315f5d8ec9dd5  coda/adapter_config.json
+7d73dcb01bac66591d335515583ba0bd57d514b3dca6db45888307027dea4efe  coda/adapter.safetensors
+SHA
 provision loop-1214 https://huggingface.co/mixture88/DeepSeek-V4.1-Flash-1214-Loop/resolve/5e234edc344766c26495f7d7dce4173c83219d79 <<'SHA'
 f7ff424da6069037e3fc8e03f5dd7e62bdff62354fd87cfd13b639bee64fa05a  loop.json
 7f9c92d1bfb6e670954fdfe664c3041dd8fed10f23dcad5ab86d4402df0ae826  entry.safetensors

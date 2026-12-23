@@ -8,8 +8,11 @@ const Workspace = @import("workspace.zig").Workspace;
 // The SHA-256 of the entire loop.json pins control, round=trainer, scale=2,
 // the layer sets, targets and all three tensor digests. Never substitute the
 // training checkpoint's source.loop_sha256 or the auxiliary adapter configs.
-// JordiHugging/spark-ds41f-loop-adapter, checkpoints/tiny-erc1 at 84e121c178a6e9f4eb021f259cec765e4ee3d0ac.
+// Legacy TinyERC1 pilot loop.json (JordiHugging/spark-ds41f-loop-adapter at 84e121c178a6e9f4eb021f259cec765e4ee3d0ac).
+// Kept as the Tier-1 rollback pin via TF_DS_TINYERC_PIN.
 pub const digest: []const u8 = "44c8253a6fef681b72994b029c0102c208524dc47ef2c04b71f7020b85ce8e47";
+// Default L2 loop.json: TinyERC3 mlx_1pass at 43acfdccb245164c7ec072eb13be9502a997c3e8.
+pub const tiny3_digest: []const u8 = "1fcc6b480a922debad9ef978449daa6934f5213c04ed54e3a5644505e8044673";
 // mixture88/DeepSeek-V4.1-Flash-1214-Loop at 5e234edc344766c26495f7d7dce4173c83219d79.
 pub const max_digest: []const u8 = "f7ff424da6069037e3fc8e03f5dd7e62bdff62354fd87cfd13b639bee64fa05a";
 const coda = 36;
@@ -88,8 +91,24 @@ const Profile = struct {
         return count;
     }
 };
-const tiny: Profile = .{ .sha = digest, .first = 30, .r = 32, .targets = &.{ .wq_a, .wkv, .wq_b, .wo_b, .shexp_w2 } };
+const tiny: Profile = .{ .sha = tiny3_digest, .first = 30, .r = 32, .targets = &.{ .wq_a, .wkv, .wq_b, .wo_b, .shexp_w2 } };
 const wide: Profile = .{ .sha = max_digest, .first = 24, .r = 16, .targets = std.enums.values(Target) };
+
+pub fn parsePin(raw: []const u8) ?[]const u8 {
+    if (raw.len != 64) return null;
+    for (raw) |ch| switch (ch) {
+        '0'...'9', 'a'...'f' => {},
+        else => return null,
+    };
+    return raw;
+}
+
+fn l2PinFromEnv() ![]const u8 {
+    if (std.c.getenv("TF_DS_TINYERC_PIN")) |raw| {
+        return parsePin(std.mem.span(raw)) orelse error.BadAdapterPin;
+    }
+    return tiny3_digest;
+}
 
 fn verify(bytes: []const u8, expected: []const u8) !void {
     var hash: [32]u8 = undefined;
@@ -160,6 +179,7 @@ pub const Adapter = struct {
     weights: [end - wide.first][wide.targets.len]Pair = @splat(@splat(.{})),
     workspace: ?Workspace = null,
     profile: *const Profile,
+    pin: [64]u8,
     mid: u64,
     storage: gpu.DeviceBuffer,
     max_rows: usize,
@@ -167,29 +187,33 @@ pub const Adapter = struct {
     up: gpu.Function,
 
     pub fn init(gpa: std.mem.Allocator, io: std.Io, d: *const gpu.Driver, kit: *const gpu.Kit, rank: usize, dir: []const u8, max_rows: usize) !Adapter {
-        return initProfile(&tiny, gpa, io, d, kit, rank, dir, max_rows);
+        return initProfile(&tiny, gpa, io, d, kit, rank, dir, max_rows, try l2PinFromEnv());
     }
 
     pub fn initMax(gpa: std.mem.Allocator, io: std.Io, d: *const gpu.Driver, kit: *const gpu.Kit, rank: usize, dir: []const u8, max_rows: usize) !Adapter {
-        return initProfile(&wide, gpa, io, d, kit, rank, dir, max_rows);
+        return initProfile(&wide, gpa, io, d, kit, rank, dir, max_rows, max_digest);
     }
 
-    fn initProfile(comptime p: *const Profile, gpa: std.mem.Allocator, io: std.Io, d: *const gpu.Driver, kit: *const gpu.Kit, rank: usize, dir: []const u8, max_rows: usize) !Adapter {
+    fn initProfile(comptime p: *const Profile, gpa: std.mem.Allocator, io: std.Io, d: *const gpu.Driver, kit: *const gpu.Kit, rank: usize, dir: []const u8, max_rows: usize, pin: []const u8) !Adapter {
         const groups = if (p == &wide) Target.wo_a.spec().localGroups() else 1;
         if (rank >= 2 or max_rows == 0 or max_rows > std.math.maxInt(u32) / groups) return error.BadAdapterGeometry;
+        if (pin.len != 64) return error.BadAdapterPin;
         var arena = std.heap.ArenaAllocator.init(gpa);
         defer arena.deinit();
         const a = arena.allocator();
-        const json = try checked(a, io, dir, "loop.json", p.sha, 4096);
+        const json = try checked(a, io, dir, "loop.json", pin, 4096);
         const m = try std.json.parseFromSliceLeaky(Manifest, a, json, .{ .ignore_unknown_fields = true });
         if (p == &tiny) try checkEntry(gpa, io, dir, m.entry_sha256);
         const down = try kit.function("loom.lora_down", &.{});
         const up = try kit.function("loom.lora_up", &.{});
         const weight_bytes = comptime p.weightBytes();
         const storage = try gpu.DeviceBuffer.alloc(d, weight_bytes + max_rows * groups * p.r * @sizeOf(f32));
+        var pin_arr: [64]u8 = undefined;
+        @memcpy(&pin_arr, pin[0..64]);
         var self: Adapter = .{
             .storage = storage,
             .profile = p,
+            .pin = pin_arr,
             .mid = storage.ptr + weight_bytes,
             .max_rows = max_rows,
             .down = down,
@@ -219,7 +243,7 @@ pub const Adapter = struct {
             // All group A transposes followed by all B matrices. This gives
             // wo_a one launch pair per layer, without gathering activations.
             const b_offset = offset.* + a_bytes * s.localGroups();
-            self.weights[li - wide.first][@intFromEnum(t)] = .{
+            self.weights[li - wide.first][@backingInt(t)] = .{
                 .at = self.storage.ptr + offset.*,
                 .b = self.storage.ptr + b_offset,
             };
@@ -281,7 +305,7 @@ pub const Adapter = struct {
 
     fn project(self: *const Adapter, stream: gpu.Stream, li: usize, target: Target, x: u64, base: u64, y: u64, rows: usize) !void {
         if (!self.has(li) or rows == 0 or rows > self.max_rows) return error.BadAdapterGeometry;
-        const pair = self.weights[li - wide.first][@intFromEnum(target)];
+        const pair = self.weights[li - wide.first][@backingInt(target)];
         if (pair.at == 0) return error.BadAdapterGeometry;
         const s = target.spec();
         const r = self.profile.r;
@@ -354,4 +378,13 @@ test "LoRA refuses altered bytes, wrong tensor type, transposed matrix and incom
     try std.testing.expectError(error.BadAdapterTensor, f.matrix("a", 2, 1));
     try std.testing.expectError(error.BadAdapterTensor, f.matrix("b", 2, 1));
     try std.testing.expectError(error.BadAdapterTensor, Tensors.parse(a, &bytes, 4));
+}
+
+test "L2 pin parser accepts 64 lowercase hex and rejects uppercase, short or non-hex pins" {
+    try std.testing.expectEqualStrings(tiny3_digest, parsePin(tiny3_digest).?);
+    try std.testing.expectEqualStrings(digest, parsePin(digest).?);
+    try std.testing.expect(parsePin("A" ++ tiny3_digest[1..]) == null);
+    try std.testing.expect(parsePin("gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg") == null);
+    try std.testing.expect(parsePin(tiny3_digest[0..63]) == null);
+    try std.testing.expect(std.mem.eql(u8, tiny.sha, tiny3_digest));
 }

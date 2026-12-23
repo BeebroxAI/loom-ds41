@@ -245,7 +245,7 @@ test "a reply labels a greedy request greedy and a sampled one exact" {
 
 test "comparison profile selects the submitted engine request and the JSON and SSE model IDs" {
     const names = try profiles.ids(std.testing.allocator, profiles.stock, &.{}, "/adapter", "/loop");
-    inline for (.{ profiles.efficient, profiles.max }, .{ 1, 3 }) |id, profile| {
+    inline for (.{ profiles.efficient, profiles.wide_t1, profiles.max }, .{ 1, 2, 3 }) |id, profile| {
         const chat = try sendModels(.chat, "{\"model\":\"" ++ id ++ "\",\"messages\":[{\"role\":\"user\",\"content\":\"x\"}],\"max_tokens\":2,\"stream\":true,\"stream_options\":{\"include_usage\":true}}", .{ .expected_model = id }, names);
         try std.testing.expect(chat.opened and chat.events >= 3 and !chat.mismatch);
         try std.testing.expectEqual(@as(?u8, profile), chat.submitted);
@@ -253,9 +253,11 @@ test "comparison profile selects the submitted engine request and the JSON and S
         try std.testing.expect(text.status == 200 and !text.mismatch);
         try std.testing.expectEqual(@as(?u8, profile), text.submitted);
     }
-    const default = try sendModels(.completions, "{\"prompt\":\"x\",\"max_tokens\":2,\"profile\":3}", .{ .expected_model = profiles.stock }, names);
-    try std.testing.expect(default.status == 200 and !default.mismatch);
-    try std.testing.expectEqual(@as(?u8, 0), default.submitted);
+    for ([_][]const u8{ "{\"prompt\":\"x\",\"max_tokens\":2,\"profile\":3}", "{\"prompt\":\"x\",\"max_tokens\":2,\"profile\":2}" }) |spoof| {
+        const default = try sendModels(.completions, spoof, .{ .expected_model = profiles.stock }, names);
+        try std.testing.expect(default.status == 200 and !default.mismatch);
+        try std.testing.expectEqual(@as(?u8, 0), default.submitted);
+    }
     const other = try sendTo(.completions, "{\"model\":\"bogus\",\"prompt\":\"x\",\"max_tokens\":2}", .{ .expected_model = "test-model" });
     try std.testing.expect(other.status == 200 and !other.mismatch);
     try std.testing.expectEqual(@as(?u8, 0), other.submitted);
@@ -264,10 +266,10 @@ test "comparison profile selects the submitted engine request and the JSON and S
 test "comparison engine refuses unknown or unavailable models before SSE and submission" {
     const options = [_]?[]const u8{ null, "/adapter" };
     for (options) |adapter| for (options) |loop_max| {
-        const names = try profiles.ids(std.testing.allocator, profiles.stock, &.{ profiles.efficient, profiles.max }, adapter, loop_max);
-        for ([_][]const u8{ "bogus", profiles.stock ++ "-deep", profiles.max, "", profiles.efficient }) |id| {
+        const names = try profiles.ids(std.testing.allocator, profiles.stock, &.{ profiles.efficient, profiles.wide_t1, profiles.max }, adapter, loop_max);
+        for ([_][]const u8{ "bogus", profiles.stock ++ "-deep", profiles.max, "", profiles.efficient, profiles.wide_t1 }) |id| {
             if (adapter != null and std.mem.eql(u8, id, profiles.efficient)) continue;
-            if (loop_max != null and std.mem.eql(u8, id, profiles.max)) continue;
+            if (loop_max != null and (std.mem.eql(u8, id, profiles.max) or std.mem.eql(u8, id, profiles.wide_t1))) continue;
             const body = try std.fmt.allocPrint(std.testing.allocator, "{{\"model\":\"{s}\",\"input\":\"x\",\"stream\":true,\"max_output_tokens\":2}}", .{id});
             defer std.testing.allocator.free(body);
             const seen = try sendModels(.responses, body, .{}, names);

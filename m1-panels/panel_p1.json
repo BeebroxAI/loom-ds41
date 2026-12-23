@@ -1,0 +1,371 @@
+[
+  {
+    "id": "m01",
+    "kind": "math",
+    "prompt": "Compute 348 * 27 + 15. Put the final number on the last line.",
+    "expected": 9411
+  },
+  {
+    "id": "m02",
+    "kind": "math",
+    "prompt": "A rectangle has length 17.5 cm and width 8 cm. What is its perimeter in cm? Put the final number on the last line.",
+    "expected": 51
+  },
+  {
+    "id": "m03",
+    "kind": "math",
+    "prompt": "What is 25% of 640 plus 18% of 250? Put the final number on the last line.",
+    "expected": 205
+  },
+  {
+    "id": "m04",
+    "kind": "math",
+    "prompt": "Solve for x: 7x - 13 = 92. Put the value of x on the last line.",
+    "expected": 15
+  },
+  {
+    "id": "m05",
+    "kind": "math",
+    "prompt": "How many integers between 1 and 200 inclusive are divisible by 3 or 7 but not both?",
+    "expected": 76
+  },
+  {
+    "id": "m06",
+    "kind": "math",
+    "prompt": "Compute the sum of the first 35 positive odd integers. Put the final number on the last line.",
+    "expected": 1225
+  },
+  {
+    "id": "m07",
+    "kind": "math",
+    "prompt": "A shirt originally costs $85 and is discounted by 20%, then taxed at 8% of the discounted price. What is the final price in dollars? Give exact cents. Put the final number on the last line.",
+    "expected": 73.44
+  },
+  {
+    "id": "m08",
+    "kind": "math",
+    "prompt": "What is the greatest common divisor of 1512 and 1890? Put the final number on the last line.",
+    "expected": 378
+  },
+  {
+    "id": "m09",
+    "kind": "math",
+    "prompt": "A bag has 5 red balls and 7 blue balls. Two are drawn without replacement. What is the probability both are blue? Express as a fraction p/q. Put the answer on the last line.",
+    "expected": "7/22"
+  },
+  {
+    "id": "m10",
+    "kind": "math",
+    "prompt": "Compute log base 2 of 8192 plus log base 3 of 729. Put the final number on the last line.",
+    "expected": 19
+  },
+  {
+    "id": "m11",
+    "kind": "math",
+    "prompt": "A sequence starts a1 = 3 and satisfies a_n = 2*a_(n-1) + 1. Find a_8. Put the final number on the last line.",
+    "expected": 511
+  },
+  {
+    "id": "m12",
+    "kind": "math",
+    "prompt": "How many distinct permutations of the letters in the word BANANA exist? Put the final number on the last line.",
+    "expected": 60
+  },
+  {
+    "id": "m13",
+    "kind": "math",
+    "prompt": "In a right triangle with legs 33 and 56, find the length of the hypotenuse. Put the final number on the last line.",
+    "expected": 65
+  },
+  {
+    "id": "m14",
+    "kind": "math",
+    "prompt": "Evaluate the sum from k=1 to 20 of k^2. Put the final number on the last line.",
+    "expected": 2870
+  },
+  {
+    "id": "m15",
+    "kind": "math",
+    "prompt": "Three people working at equal constant rates can paint a fence in 8 hours. How many hours will it take 5 equally fast people to paint an identical fence? Put the exact number on the last line.",
+    "expected": 4.8
+  },
+  {
+    "id": "m16",
+    "kind": "math",
+    "prompt": "Find the remainder when 7^100 is divided by 13. Put the final number on the last line.",
+    "expected": 9
+  },
+  {
+    "id": "p01",
+    "kind": "python",
+    "prompt": "Implement `def is_balanced(s: str) -> bool` returning True iff parentheses, square brackets and curly braces in s are properly nested and matched. Ignore all other characters.\nReturn the complete Python code (a fenced code block is fine), no explanation needed.",
+    "tests": "assert is_balanced(\"\")\nassert is_balanced(\"({[]})\")\nassert not is_balanced(\"([)]\")\nassert is_balanced(\"a{b[c]d}e\")\nassert not is_balanced(\"(((\")\n"
+  },
+  {
+    "id": "p02",
+    "kind": "python",
+    "prompt": "Implement `def compress_rle(s: str) -> str` that compresses consecutive runs of identical characters into char+count, e.g. \"aaabbc\" -> \"a3b2c1\". Always include the integer count.\nReturn the complete Python code (a fenced code block is fine), no explanation needed.",
+    "tests": "assert compress_rle(\"\") == \"\"\nassert compress_rle(\"aaabbc\") == \"a3b2c1\"\nassert compress_rle(\"abcd\") == \"a1b1c1d1\"\nassert compress_rle(\"zzzzz\") == \"z5\"\n"
+  },
+  {
+    "id": "p03",
+    "kind": "python",
+    "prompt": "Implement `def merge_intervals(intervals)` taking a list of `[start, end]` lists (end >= start) and returning merged overlapping or touching intervals sorted by start (touching intervals like [1,3] and [3,5] merge). Return list of lists.\nReturn the complete Python code (a fenced code block is fine), no explanation needed.",
+    "tests": "assert merge_intervals([]) == []\nassert merge_intervals([[1,3],[2,6],[8,10],[15,18]]) == [[1,6],[8,10],[15,18]]\nassert merge_intervals([[1,4],[4,5]]) == [[1,5]]\nassert merge_intervals([[5,6],[1,2],[2,3]]) == [[1,3],[5,6]]\n"
+  },
+  {
+    "id": "p04",
+    "kind": "python",
+    "prompt": "Implement `def two_sum_sorted(nums, target)` where `nums` is sorted ascending; return 1-based indices `[i, j]` (i<j) of two numbers summing to target (exactly one solution exists, do not reuse same element).\nReturn the complete Python code (a fenced code block is fine), no explanation needed.",
+    "tests": "assert two_sum_sorted([2,7,11,15], 9) == [1,2]\nassert two_sum_sorted([2,3,4], 6) == [1,3]\nassert two_sum_sorted([-3,-1,0,4,9], 6) == [2,5]\n"
+  },
+  {
+    "id": "p05",
+    "kind": "python",
+    "prompt": "Implement `def longest_unique_substring(s: str) -> int` returning the length of the longest substring without repeating characters.\nReturn the complete Python code (a fenced code block is fine), no explanation needed.",
+    "tests": "assert longest_unique_substring(\"\") == 0\nassert longest_unique_substring(\"abcabcbb\") == 3\nassert longest_unique_substring(\"bbbbb\") == 1\nassert longest_unique_substring(\"pwwkew\") == 3\n"
+  },
+  {
+    "id": "p06",
+    "kind": "python",
+    "prompt": "Implement `def group_anagrams(words)` returning a list of lists of strings: group words that are anagrams together, sort each inner group alphabetically, and sort the outer list by each group's first element. Only lowercase a-z input.\nReturn the complete Python code (a fenced code block is fine), no explanation needed.",
+    "tests": "out = group_anagrams([\"eat\",\"tea\",\"tan\",\"ate\",\"nat\",\"bat\"])\nassert out == [[\"ate\",\"eat\",\"tea\"],[\"bat\"],[\"nat\"]], out\nassert group_anagrams([]) == []\n"
+  },
+  {
+    "id": "p07",
+    "kind": "python",
+    "prompt": "Implement `def coin_change_min(coins, amount)` returning the minimum number of coins needed to make up `amount` (unlimited supply per coin denomination), or -1 if impossible.\nReturn the complete Python code (a fenced code block is fine), no explanation needed.",
+    "tests": "assert coin_change_min([1,2,5], 11) == 3\nassert coin_change_min([2], 3) == -1\nassert coin_change_min([1], 0) == 0\nassert coin_change_min([2,5,10], 27) == 4\n"
+  },
+  {
+    "id": "p08",
+    "kind": "python",
+    "prompt": "Implement `def kth_smallest(nums, k)` returning the k-th smallest value (1-based k, duplicates count) in list `nums` without modifying the input list.\nReturn the complete Python code (a fenced code block is fine), no explanation needed.",
+    "tests": "arr = [7, 1, 3, 3, 9]\nassert kth_smallest(arr, 1) == 1\nassert kth_smallest(arr, 3) == 3\nassert kth_smallest(arr, 5) == 9\nassert arr == [7, 1, 3, 3, 9]\n"
+  },
+  {
+    "id": "p09",
+    "kind": "python",
+    "prompt": "Implement `def flatten_dict(d, sep=\"/\")` flattening a nested dict of ints into a flat dict with keys joined by `sep`, preserving insertion order of leaves. Empty dicts contribute nothing.\nReturn the complete Python code (a fenced code block is fine), no explanation needed.",
+    "tests": "d = {\"a\": {\"b\": 1, \"c\": {\"d\": 2}}, \"e\": 3}\nassert flatten_dict(d) == {\"a/b\": 1, \"a/c/d\": 2, \"e\": 3}\nassert flatten_dict({}) == {}\n"
+  },
+  {
+    "id": "p10",
+    "kind": "python",
+    "prompt": "Implement `def binary_search_insert(a, x)` returning the index where x is found in sorted list `a` or should be inserted to keep it sorted (leftmost position if duplicates exist).\nReturn the complete Python code (a fenced code block is fine), no explanation needed.",
+    "tests": "assert binary_search_insert([1,3,5,7], 5) == 2\nassert binary_search_insert([1,3,5,7], 0) == 0\nassert binary_search_insert([1,3,5,7], 9) == 4\nassert binary_search_insert([2,2,2], 2) == 0\n"
+  },
+  {
+    "id": "p11",
+    "kind": "python",
+    "prompt": "Implement `def roman_to_int(s: str) -> int` converting a valid Roman numeral (standard subtractive notation, range 1..3999) to integer.\nReturn the complete Python code (a fenced code block is fine), no explanation needed.",
+    "tests": "assert roman_to_int(\"III\") == 3\nassert roman_to_int(\"IV\") == 4\nassert roman_to_int(\"MCMXCIV\") == 1994\nassert roman_to_int(\"LVIII\") == 58\n"
+  },
+  {
+    "id": "p12",
+    "kind": "python",
+    "prompt": "Implement `def moving_median(nums, k)` returning list of medians (ints or floats equal numerically) of each contiguous window of length k. Assume k >= 1 and k <= len(nums).\nReturn the complete Python code (a fenced code block is fine), no explanation needed.",
+    "tests": "assert moving_median([1,3,-1,-3,5,3,6,7], 3) == [1, -1, -1, 3, 5, 6]\nassert moving_median([2,4,6], 2) == [3, 5]\n"
+  },
+  {
+    "id": "p13",
+    "kind": "python",
+    "prompt": "Implement `def count_vowels(s: str) -> int` counting vowels a, e, i, o, u (case-insensitive, y is NOT a vowel) in string s.\nReturn the complete Python code (a fenced code block is fine), no explanation needed.",
+    "tests": "assert count_vowels(\"hello\") == 2\nassert count_vowels(\"AEIOUaeiou\") == 10\nassert count_vowels(\"xyzrhythm\") == 0\nassert count_vowels(\"\") == 0\n"
+  },
+  {
+    "id": "p14",
+    "kind": "python",
+    "prompt": "Implement `def decode_zigzag(s: str, rows: int) -> str` inverting standard zigzag write order back to the original string.\nReturn the complete Python code (a fenced code block is fine), no explanation needed.",
+    "tests": "assert decode_zigzag(\"PAHNAPLSIIGYIR\", 3) == \"PAYPALISHIRING\"\nassert decode_zigzag(\"A\", 1) == \"A\"\nassert decode_zigzag(\"ABCD\", 2) == \"ACBD\"\n"
+  },
+  {
+    "id": "p15",
+    "kind": "python",
+    "prompt": "Implement `def topological_order(nodes, edges)` where nodes is a list and edges is a list of `[u, v]` meaning u must precede v: return any valid topological ordering as a list containing each node once, or [] if a cycle exists.\nReturn the complete Python code (a fenced code block is fine), no explanation needed.",
+    "tests": "r = topological_order([\"a\",\"b\",\"c\"], [[\"a\",\"b\"],[\"b\",\"c\"]])\nassert r.index(\"a\") < r.index(\"b\") < r.index(\"c\") and set(r) == {\"a\",\"b\",\"c\"}\nassert topological_order([\"a\",\"b\"], [[\"a\",\"b\"],[\"b\",\"a\"]]) == []\nassert topological_order([], []) == []\n"
+  },
+  {
+    "id": "p16",
+    "kind": "python",
+    "prompt": "Implement `def rotate_matrix(m)` rotating a square NxN matrix (list of lists) 90 degrees clockwise in place; return m.\nReturn the complete Python code (a fenced code block is fine), no explanation needed.",
+    "tests": "m = [[1,2],[3,4]]\nout = rotate_matrix(m)\nassert out == [[3,1],[4,2]]\nm2 = [[1,2,3],[4,5,6],[7,8,9]]\nassert rotate_matrix(m2) == [[7,4,1],[8,5,2],[9,6,3]]\n"
+  },
+  {
+    "id": "p17",
+    "kind": "python",
+    "prompt": "Implement `def common_prefix(strings)` returning the longest common prefix string among a non-empty list of strings (empty string if none).\nReturn the complete Python code (a fenced code block is fine), no explanation needed.",
+    "tests": "assert common_prefix([\"flower\",\"flow\",\"flight\"]) == \"fl\"\nassert common_prefix([\"dog\",\"racecar\",\"car\"]) == \"\"\nassert common_prefix([\"same\"]) == \"same\"\n"
+  },
+  {
+    "id": "p18",
+    "kind": "python",
+    "prompt": "Implement `def max_subarray_sum(nums)` returning the maximum sum of a non-empty contiguous subarray (Kadane algorithm semantics, integers can be negative).\nReturn the complete Python code (a fenced code block is fine), no explanation needed.",
+    "tests": "assert max_subarray_sum([-2,1,-3,4,-1,2,1,-5,4]) == 6\nassert max_subarray_sum([-5,-2,-3]) == -2\nassert max_subarray_sum([1]) == 1\n"
+  },
+  {
+    "id": "p19",
+    "kind": "python",
+    "prompt": "Implement `def parse_kv(s: str)` parsing a query string like \"a=1&b=two%20words&c=&d\" into a dict {\"a\":\"1\",\"b\":\"two words\",\"c\":\"\",\"d\":\"\"} (URL-decode %20 and + as space).\nReturn the complete Python code (a fenced code block is fine), no explanation needed.",
+    "tests": "assert parse_kv(\"a=1&b=two%20words&c=&d\") == {\"a\":\"1\",\"b\":\"two words\",\"c\":\"\",\"d\":\"\"}\nassert parse_kv(\"x=hello+world\") == {\"x\":\"hello world\"}\n"
+  },
+  {
+    "id": "p20",
+    "kind": "python",
+    "prompt": "Implement `def dedupe_stable(items)` returning a new list with duplicates removed keeping first occurrence order (elements are hashable).\nReturn the complete Python code (a fenced code block is fine), no explanation needed.",
+    "tests": "assert dedupe_stable([3,1,3,2,1,4]) == [3,1,2,4]\nassert dedupe_stable([]) == []\nassert dedupe_stable([1,1,1]) == [1]\n"
+  },
+  {
+    "id": "j01",
+    "kind": "json",
+    "prompt": "Output ONLY a JSON object (no prose) describing a book with title \"Dune\", author \"Frank Herbert\", year 1965, tags [\"classic\",\"scifi\"], and available true.",
+    "expected": {
+      "title": "Dune",
+      "author": "Frank Herbert",
+      "year": 1965,
+      "tags": [
+        "classic",
+        "scifi"
+      ],
+      "available": true
+    }
+  },
+  {
+    "id": "j02",
+    "kind": "json",
+    "prompt": "Output ONLY JSON for a config with keys port (8080), host (\"127.0.0.1\"), tls false, retries 3, endpoints [\"/a\",\"/b\"] in that order.",
+    "expected": {
+      "port": 8080,
+      "host": "127.0.0.1",
+      "tls": false,
+      "retries": 3,
+      "endpoints": [
+        "/a",
+        "/b"
+      ]
+    }
+  },
+  {
+    "id": "j03",
+    "kind": "json",
+    "prompt": "A list of two objects in an array: first {\"id\":1,\"role\":\"admin\"}, second {\"id\":2,\"role\":\"user\"}. Output ONLY valid JSON.",
+    "expected": [
+      {
+        "id": 1,
+        "role": "admin"
+      },
+      {
+        "id": 2,
+        "role": "user"
+      }
+    ]
+  },
+  {
+    "id": "j04",
+    "kind": "json",
+    "prompt": "Output ONLY JSON object with keys \"name\" (string \"M1\"), \"metrics\" object containing {\"latency_ms\": 12.5, \"rps\": 40}, and \"ok\" (boolean true).",
+    "expected": {
+      "name": "M1",
+      "metrics": {
+        "latency_ms": 12.5,
+        "rps": 40
+      },
+      "ok": true
+    }
+  },
+  {
+    "id": "j05",
+    "kind": "json",
+    "prompt": "Convert these CSV rows to ONLY a JSON object under key \"rows\": CSV header is name,score then ana,90 then bob,85. Values for score must be JSON numbers.",
+    "expected": {
+      "rows": [
+        {
+          "name": "ana",
+          "score": 90
+        },
+        {
+          "name": "bob",
+          "score": 85
+        }
+      ]
+    }
+  },
+  {
+    "id": "j06",
+    "kind": "json",
+    "prompt": "Output ONLY JSON with keys \"min\", \"max\", \"mean\" computed for the numbers 4, 8, 15, 16, 23, 42 (mean exact 18).",
+    "expected": {
+      "min": 4,
+      "max": 42,
+      "mean": 18
+    }
+  },
+  {
+    "id": "j07",
+    "kind": "json",
+    "prompt": "Output ONLY JSON representing this nested structure: key \"server\" is an object with \"addr\" = \"10.0.0.1\", \"ports\" = [80, 443], and \"enabled\" = true.",
+    "expected": {
+      "server": {
+        "addr": "10.0.0.1",
+        "ports": [
+          80,
+          443
+        ],
+        "enabled": true
+      }
+    }
+  },
+  {
+    "id": "j08",
+    "kind": "json",
+    "prompt": "Convert to ONLY valid JSON with no markdown fences: status is \"pass\", count is 12, items is an empty array.",
+    "expected": {
+      "status": "pass",
+      "count": 12,
+      "items": []
+    }
+  },
+  {
+    "id": "j09",
+    "kind": "json",
+    "prompt": "Output ONLY a JSON object with key \"letters\" holding array [\"a\", \"b\", \"c\"] and key \"length\" equal to 3.",
+    "expected": {
+      "letters": [
+        "a",
+        "b",
+        "c"
+      ],
+      "length": 3
+    }
+  },
+  {
+    "id": "j10",
+    "kind": "json",
+    "prompt": "Output ONLY JSON object with \"temperature\" (number 21.5), \"unit\" (string \"C\"), and \"sensor\" (string \"thermo-7\").",
+    "expected": {
+      "temperature": 21.5,
+      "unit": "C",
+      "sensor": "thermo-7"
+    }
+  },
+  {
+    "id": "j11",
+    "kind": "json",
+    "prompt": "Output ONLY JSON object with \"result\" = -7, \"reason\" = \"timeout\", \"retryable\" = true.",
+    "expected": {
+      "result": -7,
+      "reason": "timeout",
+      "retryable": true
+    }
+  },
+  {
+    "id": "j12",
+    "kind": "json",
+    "prompt": "Output ONLY a JSON array of exactly three numbers: squares of 2, 3 and 4 in ascending order.",
+    "expected": [
+      4,
+      9,
+      16
+    ]
+  }
+]
