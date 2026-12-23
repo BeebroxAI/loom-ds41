@@ -157,9 +157,17 @@ fn checkLoomProfile(o: *const Options) error{UnsupportedLoomProfile}!void {
 
 test "Loom TP2 admits up to four sessions sharing the cache pool" {
     var o: Options = .{
-        .model_dir = "", .cache_dir = "", .kit_dir = "",
-        .rank = 0, .world = 2, .master = .{ 127, 0, 0, 1 }, .port = 0,
-        .context = 1 << 19, .pool = 1 << 20, .streams = 2, .modalities = .text,
+        .model_dir = "",
+        .cache_dir = "",
+        .kit_dir = "",
+        .rank = 0,
+        .world = 2,
+        .master = .{ 127, 0, 0, 1 },
+        .port = 0,
+        .context = 1 << 19,
+        .pool = 1 << 20,
+        .streams = 2,
+        .modalities = .text,
     };
     try checkLoomProfile(&o);
     o.drafts = false;
@@ -244,6 +252,7 @@ pub const Model = struct {
     efficient_graphs: ?round.Graphs,
     recurrent_adapter: ?lora.Adapter,
     recurrent_graphs: ?round.Graphs,
+    t1_wide_graphs: ?round.Graphs,
     pgraphs: ?draft.PassGraphs = null, // the drafter pass as CUDA graphs (with graphs)
     dpool: ?draft.Pool = null,
     dr: ?draft.Drafter = null,
@@ -364,6 +373,7 @@ pub const Model = struct {
         m.efficient_graphs = null;
         m.recurrent_adapter = null;
         m.recurrent_graphs = null;
+        m.t1_wide_graphs = null;
         m.pgraphs = null;
         m.two = null;
         m.rdma_rings = null;
@@ -663,6 +673,8 @@ pub const Model = struct {
             if (m.recurrent_adapter != null) {
                 m.recurrent_graphs = round.Graphs.init(gpa);
                 m.recurrent_graphs.?.eager_every = m.graphs.?.eager_every;
+                m.t1_wide_graphs = round.Graphs.init(gpa);
+                m.t1_wide_graphs.?.eager_every = m.graphs.?.eager_every;
             }
         }
         if (o.side) try m.rd.useSide(&m.eng);
@@ -787,6 +799,7 @@ pub const Model = struct {
         if (m.graphs) |*g| g.deinit();
         if (m.efficient_graphs) |*g| g.deinit();
         if (m.recurrent_graphs) |*g| g.deinit();
+        if (m.t1_wide_graphs) |*g| g.deinit();
         if (m.greedy_token) |*token| token.free();
         if (m.pgraphs) |*g| g.deinit();
         if (m.timer) |t| {
@@ -846,15 +859,21 @@ pub const Model = struct {
     /// This rank's side of the peers' handshake (coll.Identity): the kit, the modalities, and the settings that decide
     /// which collectives it issues and their sizes, as text in `buf`.
     fn identity(m: *const Model, o: Options, buf: []u8) !coll.Identity {
-        var id: coll.Identity = .{ .rank = o.rank, .world = o.world, .kit_abi = 0, .kit_sha256 = @splat('0'), .modalities = @intFromEnum(o.modalities), .plan = "" };
+        var id: coll.Identity = .{ .rank = o.rank, .world = o.world, .kit_abi = 0, .kit_sha256 = @splat('0'), .modalities = @backingInt(o.modalities), .plan = "" };
         if (gpu.backend == .hip) {
             id.kit_abi = gpu.kit.abi_version;
             id.kit_sha256 = @import("loom.zig").identity(m.kit.manifest_sha256);
             if (m.efficient != null or m.recurrent_adapter != null) {
                 var fingerprint = std.crypto.hash.sha2.Sha256.init(.{});
                 fingerprint.update(&id.kit_sha256);
-                if (m.efficient != null) fingerprint.update("tiny-erc1:control:bf16:tp2:" ++ lora.digest);
-                if (m.recurrent_adapter != null) fingerprint.update("1214:24-35:t2:cd-off:tp2:" ++ lora.max_digest);
+                if (m.efficient) |*adapter| {
+                    fingerprint.update("tiny:lora32:bf16:tp2:");
+                    fingerprint.update(&adapter.pin);
+                }
+                if (m.recurrent_adapter) |*adapter| {
+                    fingerprint.update("1214:wide-lora24-37:sched-t1-and-t2:cd-off:tp2:");
+                    fingerprint.update(&adapter.pin);
+                }
                 id.kit_sha256 = std.fmt.bytesToHex(fingerprint.finalResult(), .lower);
             }
         }
@@ -926,11 +945,9 @@ pub const Model = struct {
         var ib: [32]u8 = undefined;
         const img = if (p.image_rows != image_rows_default) try std.fmt.bufPrint(&ib, " image_tokens={d}", .{p.image_rows}) else "";
         return std.fmt.bufPrint(buf, "drafts={} engram={} graphs={} pool={d}{s} streams={d} round_rows={d} chunk_rows={d} replay_floor={} aux={s} {s} engram_rows={} deploy={s} bundle={s} conf={s} kv={s} strict={}{s}{s}{s}{s}{s}", .{
-            p.drafts,       p.engram, p.graphs,  p.pool,  ctx, p.streams,  p.round_rows, chunk_rows,
-            p.replay_floor, p.aux,    p.gather,  p.engram_rows, p.deploy, p.bundle, p.conf,
-            kv_format,      p.strict, if (p.disk) " disk=1" else "", if (p.edit.len > 0) " edit=" else "", p.edit,
-            if (p.hc_inline) " hc_inline=1" else "",
-            img,
+            p.drafts,       p.engram,                      p.graphs,                             p.pool,        ctx,                                     p.streams, p.round_rows, chunk_rows,
+            p.replay_floor, p.aux,                         p.gather,                             p.engram_rows, p.deploy,                                p.bundle,  p.conf,       kv_format,
+            p.strict,       if (p.disk) " disk=1" else "", if (p.edit.len > 0) " edit=" else "", p.edit,        if (p.hc_inline) " hc_inline=1" else "", img,
         });
     }
 
@@ -1153,7 +1170,7 @@ pub const Model = struct {
         return switch (profile) {
             0 => null,
             1 => if (m.efficient) |*adapter| adapter else error.ProfileUnavailable,
-            3 => if (m.recurrent_adapter) |*adapter| adapter else error.ProfileUnavailable,
+            2, 3 => if (m.recurrent_adapter) |*adapter| adapter else error.ProfileUnavailable,
             else => error.UnknownProfile,
         };
     }
@@ -1162,10 +1179,21 @@ pub const Model = struct {
         const bank = switch (profile) {
             0 => &m.graphs,
             1 => &m.efficient_graphs,
+            2 => &m.t1_wide_graphs,
             3 => &m.recurrent_graphs,
             else => return null,
         };
         return if (bank.*) |*g| g else null;
+    }
+
+    fn bindLora(m: *Model, profile: u8) !void {
+        m.eng.lora = try m.adapterFor(profile);
+        m.eng.lora_schedule = (profile == 3);
+    }
+
+    fn unbindLora(m: *Model) void {
+        m.eng.lora = null;
+        m.eng.lora_schedule = false;
     }
 
     fn visitPrompt(m: *Model, ch: *prompt.Chunk, visit: depth.Visit) !u64 {
@@ -1189,8 +1217,8 @@ pub const Model = struct {
     /// drafting, its DSpark taps absorbed into the slot's drafter rings. True when it reached the head. pre_read: rank
     /// 0's preRead for this chunk, which its frame carries to every rank (it orders a split chunk's Engram gathers).
     pub fn fillChunk(m: *Model, seq: []const i32, start: usize, n: usize, replay: usize, pre_read: bool, profile: u8) !bool {
-        m.eng.lora = try m.adapterFor(profile);
-        defer m.eng.lora = null;
+        try m.bindLora(profile);
+        defer m.unbindLora();
         if (n == 0 or n > chunk_rows or seq.len != start + n) return error.BadChunk;
         if (m.split_min > 0) {
             const s = splitAt(n, replay -| start, m.ch.cap, m.ch2.?.cap) orelse 0;
@@ -1261,7 +1289,7 @@ pub const Model = struct {
                 ahead = std.Thread.spawn(.{}, prompt.engramReadAhead, .{ eh, c, seq, start, n, @as(usize, 0) }) catch null;
             }
         }
-        const recurrent = e.lora != null and e.lora.?.recurrent();
+        const recurrent = e.lora != null and e.lora_schedule;
         for (0..try depth.stop(0, c.layers, recurrent)) |step| {
             const visit = depth.at(step, recurrent);
             const li = visit.layer;
@@ -1617,7 +1645,7 @@ pub const Model = struct {
         const b_past = try prompt.replayCut(e, ch, &m.view, &sh[1], cut, replay, m.host_pos[s..n]);
         if (zt) |clock| try clock.mark(m.stream, .cut);
         if (!b_past) return false;
-        const recurrent = e.lora != null and e.lora.?.recurrent();
+        const recurrent = e.lora != null and e.lora_schedule;
         for (cut..try depth.stop(cut, c.layers, recurrent)) |step| {
             const visit = depth.at(step, recurrent);
             const li = visit.layer;
@@ -1706,8 +1734,8 @@ pub const Model = struct {
     /// eager absorb: rows past the ones the round keeps sit where the drafter never reads, and the next window
     /// overwrites them). absorb[i]: window i's stream drafts.
     pub fn verify(m: *Model, rows: round.Rows, absorb: []const bool, profile: u8) !void {
-        m.eng.lora = try m.adapterFor(profile);
-        defer m.eng.lora = null;
+        try m.bindLora(profile);
+        defer m.unbindLora();
         const e = &m.eng;
         if (m.prof) try m.stream.synchronize(); // (the GPU idle, so the issue time shows whether the host keeps it fed)
         const t0 = m.now();
@@ -1879,17 +1907,24 @@ test "unloaded or unknown loop profiles never resolve to the stock model" {
     m.efficient = null;
     m.recurrent_adapter = null;
     try std.testing.expectError(error.ProfileUnavailable, m.adapterFor(3));
+    try std.testing.expectError(error.ProfileUnavailable, m.adapterFor(2));
     try std.testing.expect(try m.adapterFor(0) == null);
     try std.testing.expectError(error.ProfileUnavailable, m.adapterFor(1));
-    try std.testing.expectError(error.UnknownProfile, m.adapterFor(2));
+    try std.testing.expectError(error.UnknownProfile, m.adapterFor(9));
     m.graphs = round.Graphs.init(std.testing.allocator);
     defer m.graphs.?.deinit();
     m.efficient_graphs = round.Graphs.init(std.testing.allocator);
     defer m.efficient_graphs.?.deinit();
     m.recurrent_graphs = round.Graphs.init(std.testing.allocator);
     defer m.recurrent_graphs.?.deinit();
+    m.t1_wide_graphs = round.Graphs.init(std.testing.allocator);
+    defer m.t1_wide_graphs.?.deinit();
     m.graphsFor(3).?.captured = 9;
     try std.testing.expectEqual(0, m.graphsFor(1).?.captured);
+    try std.testing.expectEqual(0, m.graphsFor(2).?.captured);
+    m.graphsFor(2).?.captured = 5;
+    try std.testing.expectEqual(9, m.graphsFor(3).?.captured);
+    try std.testing.expect(m.graphsFor(2).? != m.graphsFor(3).?);
     m.graphsFor(1).?.captured = 7;
     try std.testing.expectEqual(0, m.graphsFor(0).?.captured);
 }

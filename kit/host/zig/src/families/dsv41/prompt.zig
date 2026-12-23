@@ -141,6 +141,7 @@ pub const Engine = struct {
     staging: ?*gpu.Staging = null, // host bytes to the device (upload); required on HIP, where pageable copies are not staged
     dk: ?*const dense.Kernels = null, // dense.hip's GEMV and swiglu (weights with a dense projection need them)
     lora: ?*const @import("lora.zig").Adapter = null,
+    lora_schedule: bool = false, // true = repeat core L24-35 twice (L4); false = single pass (L3). LoRA math uses adapter.recurrent().
     loop_rings: []const u64 = &.{}, // second-pass window rings, indexed by physical layer
     // engramHalves' rows exchange (engramPeerLoad), by Engram layer: the peer rank's projection of this rank's column
     // half (colHalf's EXL3 strips and scales or FP16 rows); null: the fp32 projections exchange
