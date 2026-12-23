@@ -414,7 +414,7 @@ def mcnemar_exact_p(b, c):
     return min(1.0, prob)
 
 
-def summarize_rows(rows):
+def summarize_rows(rows, idle_pair_w=None):
     by_model = collections.defaultdict(list)
     for r in rows:
         if r.get('scenario', 'C1') == 'C1':
@@ -433,7 +433,7 @@ def summarize_rows(rows):
             cap_hit_rate=round(sum(1 for r in rs if r.get('cap_hit')) / n, 4) if n else 0,
             wall_s_per_solved=round(W / s, 2) if s else None,
             j_per_solved=round(J / s, 1) if s and J else None,
-            j_per_solved_idle_sub=round((J - summary.get('_idle_W', 0) * W) / s, 1) if (s and J and summary.get('_idle_W')) else None,
+            j_per_solved_idle_sub=round((J - idle_pair_w * W) / s, 1) if (s and J and idle_pair_w is not None) else None,
             mean_ttft_ms=round(mean(ttfts), 1) if ttfts else None,
             mean_tokens=round(mean([r['completion_tokens'] or 0 for r in rs]), 1),
             ssd_flags=sum(1 for r in rs if (r.get('ssd_ms_reading_delta') or 0) > 3000),
@@ -594,7 +594,7 @@ def main():
                     print(f'C{c} {m}: batch {b0}..{b0+len(batch)-1} wall={batch_wall:.1f}s J={(n4+n3) if (n4 is not None and n3 is not None) else None}', flush=True)
 
     scenario_label = f'C{args.concurrency} {"DSpark" if not args.native else "native"} thinking-{args.thinking}'
-    summary = summarize_rows(out_rows) if args.concurrency == 1 else {'note': 'batch mode rows written; aggregate from batch_joules/batch_wall_s per batch'}
+    summary = summarize_rows(out_rows, idle_pair_w) if args.concurrency == 1 else {'note': 'batch mode rows written; aggregate from batch_joules/batch_wall_s per batch'}
     meta = dict(url=args.url, thinking=args.thinking, reasoning_effort=args.reasoning_effort,
                 draft=not args.native, max_tokens=args.max_tokens, cache_prompt=args.cache_prompt,
                 idle_pair_W=round(idle_pair_w, 2) if idle_pair_w else None, scenario_label=scenario_label)
