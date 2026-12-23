@@ -39,6 +39,8 @@ Companion documents: `DS41-Engine-Band-Map-and-Improvements-2026-12-23.md` (arch
 
 Standalone benchmark machine is **strix1** (its own gfx1151 GPU), not the serving pair — on the pair the entire prompt forward must still run other GEMMs (attention projections, MoE experts, LM head), collective all-reduces, and Engram gather, which is why pair-level prefill speedup is lower than the isolated GEMM speedup (Amdahl's law).
 
+*(Run-to-run note: re-running `bench_mm2` on strix1's GPU on a second pass measured `4.23–4.36×` at 1024×25600×3072 and up to `5.74–5.81×` on the short/ragged shapes — a ±3–5% variation from strix1 GPU clock/boost state. Figure 4B runs `bench_mm2` fresh at chart-generation time, so its exact decimal labels can differ slightly from this first-pass table; the relative conclusion is identical.)*
+
 ### 2.2 Embedded-module load & numerical check on strix1 local GPU
 
 Loaded `dense_f16_mm` directly out of the rebuilt `build/decode.hsaco` via `hipModuleLoad` (not the bench copy), verifying the exact code object shipped in `ds41-loom`:
@@ -57,6 +59,10 @@ Measured after Stage A finished, in a single clean pair window with zero externa
 | ~32K (`32,242` tok) | 27,639.9 tok/s (1.167 s prefill) | **31,602.1 tok/s** (1.020 s) | **+14.36%** | 27,546.9 → **31,486.4 tok/s** | 1.170 s → 1.024 s (**−12.5%**) |
 
 M2 runs were tight (e.g. 32K TTFT tok/s runs `[31454, 31511, 31486, 31598, 31448]`). M1's 8K sample had one 9,206 tok/s outlier; median is robust to it. `engine_prefill_tps` (from server `tensorfold` metadata) and `prompt_tokens/TTFT` agree within 0.4%.
+
+![M2 prefill speedup and isolated kernel microbenchmark](figures-2026-12-23/fig4_m2_prefill_speedup.png)
+
+*(Figure 4: left — measured pair cold prefill throughput on loopback; right — isolated `dense_f16_mm` kernel throughput on strix1 gfx1151. The kernel speedup is 3.0–5.7× while whole-model prefill gains are +12–14% because MoE, attention, collectives, head and non-WMMA GEMMs still take most of prompt wall time.)*
 
 ### 2.4 Correctness gates on M2 candidate (loopback)
 
@@ -90,6 +96,8 @@ M2 runs were tight (e.g. 32K TTFT tok/s runs `[31454, 31511, 31486, 31598, 31448
 
 Idle-subtracted sensitivity (mean idle ~252.9 W subtracted) is also reported in `stageA_p1_think75_summary.md`; primary metrics above are gross pair joules.
 
+![Stage A quality vs wall-time trade-off and effective decode throughput](figures-2026-12-23/fig1_economics_tradeoff.png)
+
 ### 3.4 Timing and mechanism decomposition (why aggregate and per-task tests differ)
 
 Per-token execution speed is **not** improved by any LoRA here — L1, L2, and L3 all decode at nearly identical effective speed:
@@ -116,6 +124,10 @@ Paired statistical checks (plan §8.5 #2) on the 48 common tasks — Δ = arm �
 2. **L3 (`wide-t1` — same wide LoRA without recurrence) cuts thinking tokens by −18.0% vs L1 while keeping decode tok/s within ~1.6% and slightly improving solve (+1 task).** It has the best absolute `Wall/solved` (2.523 s) and `J/solved` (585.0 J), median task GPU joules (346 J vs 356 J L1), and the highest DSpark acceptance (71.55%). However, paired per-task wall time is not significantly different from L1 (sign p = 0.31), and bootstrap CIs on ratio-of-sums savings barely cross 0. It is the strongest LoRA candidate to carry into Stage B P2/P3 confirmation — and it proves **the wide LoRA weights carry the signal, not the recurrence**.
 3. **L4 recurrence (`T=2`) is confirmed counterproductive.** It evaluates **52 target layers per verify round instead of 40** (`+30%` layer passes), slows decode by **+32.7% per generated token** (17.82 vs 13.43 ms), drops DSpark acceptance to **68.39%** (vs 71.55% for L3 on the same weights at `T=1`), raises p50 TTFT to **382 ms** (from ~290–296 ms on L1/L2/L3 — bigger multi-row graph/verify pass), and cuts mean thinking tokens only partially (132.8 vs 153.8 on L3). Its median task takes **2.036 s** vs L3's 1.611 s. This matches the pre-registered expectation in plan §8.5 (mixture88 `T=2` NLL gain +0.021 nats does not translate into task lift that pays for recurrence compute).
 
+![Per-task wall-time ECDF and tail task comparison](figures-2026-12-23/fig3_per_task_wall_ecdf.png)
+
+*(Figure 3 makes the L2 story visually obvious: on the 34 ordinary tasks in the left body of the ECDF, L2 (green dashed) tracks slightly to the right of L1 (blue). L2's mean drops below L1 only because of the far-right tail — `p15` 26.4 s → 13.9 s and `p14` 11.0 s → 6.3 s on Panel B.)*
+
 ### 3.5 Pre-registered decision rules (plan §8.5) and recommended production posture
 
 - **L4 Looping — REJECTED / do not retain in default production:**
@@ -127,7 +139,91 @@ Paired statistical checks (plan §8.5 #2) on the 48 common tasks — Δ = arm �
   - Clear, low-variance **+12.3% to +14.4% prefill throughput improvement** on real-text ~2K / ~9K / ~32K prompts (directly attacks the ~12K tok/s 8K and ~27.6K tok/s 32K bands), **zero change to decode path**, **33/33 exact L1 greedy token hashes**, all 4 model IDs clean, and production `$ROOT` M1 binaries untouched for instant 2-binary rollback.
   - Note Engram `wkv` is one component of prefill (alongside MoE/attention), so further prefill gains require M2 follow-ups on the next largest prefill kernels (candidate next milestone; measure band saturation after M2 lands).
 
-## 4. Artifacts and traceability
+## 4. L4 deep-dive: what is the issue with L4 — and is L4 implemented wrong?
+
+**Short answer: L4's code executes its intended `T=2` schedule faithfully — we did not find a KV-cache, graph, LoRA-scale or re-entry math corruption. The problem is architectural and statistical, plus a checkpoint-scope mismatch:**
+1. L4 executes the **52-visit depth-2 schedule** of a checkpoint whose `loop.json` declares **`passes: 3`** (trained with **two** learned entry gates, `entry.p1` and `entry.p2`); our engine **only ever runs `entry.p1` and two core passes** (`entry.p2` is loaded for shape validation and discarded).
+2. L4 puts the recurrence in the **expensive target model** while keeping the **fast non-LoRA, non-recurrent DSpark drafter unchanged**. The target pays **+31% milliseconds per verify round**, and speculative verification therefore **cannot amortize that cost**: DSpark yields **no extra tokens per verify round** on L4 (in fact slightly fewer net committed tokens per round than L3).
+3. The recurrence cuts total thinking length by **−13.7% vs L3** (132.8 vs 153.8 tokens), which is far too small to pay for **+30.6% more wall time per output token** (`17.86` vs `13.68` ms/output token) — and it did not solve more tasks (45 vs 46 on L3).
+
+### 4.1 Exact layer schedule L3 vs L4 (verified in `depth.zig`, `round.zig`, `model.zig`, `lora.zig`)
+
+```mermaid
+flowchart LR
+  subgraph L3["L3 (-wide-t1): 40 visits / round — same LoRA weights as L4"]
+    direction LR
+    A1["L0–23<br/>(base)"] --> B1["L24–35 ONCE<br/>(wide LoRA)"]
+    B1 --> C1["L36–37<br/>(coda LoRA)"]
+    C1 --> D1["L38–39 + taps<br/>(37,38,39)"]
+  end
+  subgraph L4["L4 (-max): 52 visits / round — T=2, two core passes"]
+    direction LR
+    A2["L0–23<br/>(base)"] --> S["ws.save anchor<br/>at step 24"]
+    S --> B2["L24–35 pass 1<br/>(wide LoRA)"]
+    B2 --> E["ws.enter: entry.p1<br/>blend + restore pre_lag"]
+    E --> R["L24–35 pass 2<br/>(wide LoRA, loop_rings)"]
+    R --> C2["L36–37<br/>(coda LoRA, once)"]
+    C2 --> D2["L38–39 + taps<br/>(37,38,39)"]
+  end
+  P2["Unused weights in checkpoint:<br/>entry.p2 (trained gate for pass 2 → pass 3)<br/>loop.json declares passes: 3"]
+  E -.-> P2
+```
+
+- `depth.zig` hardcodes `first = 24`, `coda = 36`, `extra = 12`; `stop(0, 40, true) = 52` and `at()` maps steps `24–35` to physical layers `24–35` (pass 1, `.save` at 24) and steps `36–47` to physical layers `24–35` (`visit.layer = step - 12`, `.repeat = true`, `.enter` at 36). Steps `48–51` map to physical layers `36–39` with `.repeat = false`.
+- `lora.zig` applies LoRA on layers **24–37** (`first = 24`, `end = 38` → `li in [24, 38)`), matching `loop.json` (`core.layers` 24–35, `adapters.coda.layers = [36, 37]`). All 8 targets load (`wq_a, wkv, wq_b, wo_b, shexp_w1/w2/w3, wo_a`).
+- LoRA scale is **exactly 2.0**: `adapter_config.json` has `rank = 16, alpha = 32.0` (`alpha/r = 2.0`) and `loop.json` has `"lora_scale": 2.0`; `kernels/lora.hip:60` multiplies `z` by `2.0f` (trainer scale 2, not `2/rank`). Verified — **no scale bug**.
+- Same LoRA factors are used on both core visits (`lora.zig:1-2` header comment — Mixture88 shares core factors across visits and uses the learned entry in between). This is **checkpoint design**, not a missing second set of weights.
+
+### 4.2 Audit of the suspected failure points (what we checked in source and why it is correct)
+
+| Suspected failure point | What the code actually does | Verdict |
+|---|---|---|
+| **Re-entry math wrong?** | `workspace.hip` implements the manifest's exact formula: `state = a + tanh(gs) * (matched - a) + gm * delta` where `a` = saved BF16 anchor, `matched = rms_norm(s) * (rms(a)/rms(rms_norm(s)))` (`rms_match`, `workspace_norm` ratio `ra/rn`), `delta` = low-rank projection of `concat[rms_norm(s), rms_norm(a)]` through `A^T` (`pair @ A` then `@ B`), `gs` passed through `tanhf`, `gm` un-tanh'd — byte-for-byte the formula in `loop.json["entry"]` (`src/exl3_mlx/loop.py:entry_apply`). | **Correct math** (unit-checked on HIP earlier) |
+| **`pre_lag` (hyper-connection lag) mishandled?** | `workspace_save` stores F32 `pre[row]` into `lag`; `workspace_norm` writes `pre[row] = lag[row]` before pass 2. `round.zig` flushes `hcPost` and joins side/prefetch work **before** `.save`/`.enter` so saved `h` includes the preceding MoE gather (comment: *"Both visits require the materialized HC post, not the pending gathered FFN contribution"*). | **Correct** |
+| **Pass 2 corrupts KV cache of pass 1?** | `model.zig:654-662` allocates **separate** GPU ring buffers (`loop_rings[24..36]`) for repeat visits, indexed by per-token window slot `wslot` (`round.zig:1214` passes `loop_rings` only when `visit.repeat`). Pass 1 uses `rings[24..35]`; pass 2 uses `loop_rings[24..35]`. Rejected draft positions are naturally overwritten because ring rows are addressed by token position (`wslot`). | **Correct — separate KV windows per pass** |
+| **Repeated layers corrupt compressed long-context KV?** | Explicit load-time assertion `model.zig:450`: every compressed `kv_sources` layer must satisfy `li < depth.first` (24). Compressed latent sources come from pre-core layers (e.g. layer 20), never from looped layers 24–35. Layers 24/28/32 re-run their own sparse index selection per visit (`round.zig:1212` comment), which costs extra indexer compute on pass 2 but is intentional for fresh hidden states. | **Correct by invariant** |
+| **DSpark taps read wrong pass / wrong layers?** | `config.zig:301` enforces `dspark_taps == [37, 38, 39]`; `model.zig:451` refuses any tap `< depth.coda` (36). Tap layers 37–39 run **after** re-entry and are never in `visit.repeat` (`visit.repeat` only for physical layers 24–35), so both prefill and round paths tap once on final pass-2 hidden states. | **Correct — drafter sees final pass** |
+| **L3 accidentally reuses L4's 52-layer HIP graph or skips wide LoRA?** | Separate graph banks: `t1_wide_graphs` for profile 2 (`L3`) vs `recurrent_graphs` for profile 3 (`L4`) (`model.zig:1176-1186`); Stage A reported L3 `target_layers_per_round = 40`, L4 `= 52`, `graphs.captured = 0` (already warm) and L3 uses `adapter.recurrent() == true` so all 8 LoRA targets and shared-expert path run identically to L4 (only `lora_schedule` differs). | **Clean Same-LoRA control** |
+| **Mixed-profile concurrency cross-talk during Stage A?** | `bindLora(profile)` sets `e.lora` and `e.lora_schedule = (profile == 3)` and `defer unbindLora()` around each fill (`model.zig:1189-1197`); Stage A ran **serial C1** on one arm at a time (`live.connections = 1` on clean attempts), so no concurrent mixed windows existed. | **Not a factor in Stage A** |
+
+### 4.3 The three real structural reasons L4 loses
+
+**(1) Off-spec `passes` count relative to the checkpoint (`passes: 3` in manifest, `T=2` executed):**
+- `loop.json` declares `"passes": 3`, `"source": {"source": ".../loop-v2-wide/full/pilot/ckpt/step-000128/loop", "step": 128}` and `entry.safetensors` contains 8 tensors (`entry.p1.{a,b,gs,gm}` and `entry.p2.{a,b,gs,gm}`).
+- `workspace.zig:50-52` explicitly loads only `entry.p1` and discards `p2`:
+  `_ = try Entry.read(&file, "entry.p2."); // validated, not used at depth two`.
+- So our L4 is a **depth-2 truncation of a depth-3 pilot adapter**. However, adding a third pass is **not** a promising fix for serving economics: plan §8.3/line 323 estimates `T=3` needs **64 layer visits/round** (L24–35 three times, `save` at 24 and `enter` at 36 and 48, with `entry.p2` on the second re-entry). At 64 visits, target verify time per round scales roughly proportionally with layer count — from 44.5 ms at 40 visits to ~75–80 ms at 64 visits (~1.75× L1 per round). Unless 3 passes suddenly solves substantially more hard tasks than 2 passes (on which it already lost to 1 pass), T=3 makes Wall/s and J/s **worse**, not better.
+
+**(2) The drafter does not share L4's depth — so recurrence is verified at full target price with zero speculative amortization:**
+- Measured from `rounds_by_rows` and `draft_ms` timers across all 48 tasks per arm:
+
+| Arm | Verify rounds (48 tasks) | Target ms / verify round | Draft ms / round (DSpark model) | Target + draft ms / round | Accepted draft tok / round | Committed tok / round (incl. +1 bonus) | Effective decode tok/s from timers |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| L1 | 2,464 | 44.51 | 4.64 | 49.14 | 2.648 | 3.653 | 74.3 |
+| L2 TinyERC3 | 2,204 | 45.37 | 4.65 | 50.01 | 2.684 | 3.689 | 73.8 |
+| L3 `wide-t1` | 1,945 | 47.25 | 4.64 | 51.89 | 2.788 | 3.794 | 73.1 |
+| **L4 (`T=2`)** | **1,710** | **61.91** | **4.64** | **66.55** | **2.722** | **3.726** | **56.0** |
+
+- Target ms/round by verify width confirms the +30% visit ratio maps directly to compute cost: at width 4 target takes **41.24 / 41.94 / 43.05 / 56.27 ms** for L1/L2/L3/L4 (`+30.7%` for L4 vs L3); at width 6 it takes **49.71 / 50.46 / 52.33 / 67.60 ms** (`+29.1%` for L4 vs L3).
+- The DSpark draft network is the **shared stock `mtp` draft model** (non-LoRA; its pass time is **4.64 ms/round on all four profiles** to two decimals). It proposes only **~3.8–4.0 draft tokens per round** regardless of target depth. L4 accepts a slightly *lower* fraction of those proposals (**68.39%** weighted acceptance vs **71.55%** on L3, and 70.25% on L1), so L4 nets **2.722 accepted draft tokens per round vs L3's 2.788 (−2.4%)**.
+- Combining those two numbers explains L4 completely: **`66.55 ms ÷ 3.726 tokens = 17.86 ms/token` vs L3's `51.89 ms ÷ 3.794 = 13.68 ms/token` (+30.6% slower per token, i.e. 56.0 vs 73.1 tok/s)**.
+- Put another way: across 48 tasks L4 needs **235 fewer verify rounds than L3** (1,710 vs 1,945, −12.1%), yet it spends **105.86 s of target compute** vs L3's **91.90 s (+15.2% more target pass-seconds)**. Its token-length reduction (−13.7% vs L3) is simply smaller than its per-round compute increase (+28.3% target+draft ms/round: 66.55 vs 51.89 ms).
+- Also note baseline L3 already pays a small **wide-LoRA per-round tax**: 47.25 ms vs L1's 44.51 ms (+6.2% per verify round) for 8-target LoRA projections (including 4-group `wo_a` GEMV pairs and separate shared-expert W1/W3/W2 path) — which DSpark on L3 offsets via −18% fewer thinking tokens.
+
+**(3) Prefill is looped too (`lora_schedule` applies to prompt fill):**
+- `model.zig:1292-1294` and `visitPrompt` (`model.zig:1199-1212`) apply the **52-visit recurrent schedule with `ws.save`/`ws.enter` during prompt prefill**, just as in target verification (as documented in the Dec 16 architecture report: same schedule for prompt and verify). That is why L4's mean prompt `prefill_s` is **0.393 s vs ~0.300–0.307 s** (+31%) and p50 TTFT is **382 ms vs 290 ms** (+32%). Even on prompts where generation is short, L4 starts behind.
+
+![L4 verify round cost and acceptance mechanism](figures-2026-12-23/fig2_l4_mechanism.png)
+
+![L4 target verify ms per round and prefill time](figures-2026-12-23/fig5_l4_round_and_prefill_cost.png)
+
+### 4.4 When could recurrence ever help, and is there anything to fix in our code?
+
+- **For serving Wall/s and J/s on this engine, T=2 loop on the target cannot win as currently coupled to DSpark.** Recurrence in the target is only economical if **the drafter can also run recurrently (or predict longer blocks per target pass)** so fewer target verify passes are needed — or if recurrence solves **meaningfully harder tasks** on harder panels (P2 GPQA / P3 multi-turn tool use) where L1/L3 fail. P1 is near ceiling (93.8% L1) and cannot measure a hard-task lift that needs ≥10–15 pp improvement to offset +31% per-round compute.
+- **What about a code bug?** None found in the re-entry, cache, tap, scale or graph logic — and Dec 16's fork report independently verified **native vs DSpark token-ID equality on L4** (target math matches its own non-speculative forward). The checkpoint is also a **step-128 pilot** (`mixture88/DeepSeek-V4.1-Flash-1214-Loop`), not a converged production recipe.
+- **Production recommendation stands and is strengthened:** disable L4 in routine serving (`TF_DS_ENABLE_LOOP_MAX=0`). Exact incremental device allocations for L4 that disappear when it is off (`model.zig:652-661`, `lora.zig`, `workspace.zig`): `core` + `coda` LoRA weights (~110 MB combined safetensors on disk), `loop_rings` KV windows = **6.75 MiB per rank** (`12 layers × 4 slots × (128+16) × 512 × 2 B` = 144 KiB/layer/slot — small), workspace `anchor`/`pair`/`mid` buffers (scales with `max_rows`), and a separate 52-layer HIP graph bank. Routine serving gets simpler graphs, no non-stock profile surface, and one fewer resident profile to maintain. Keep L4 available on the ablation branch (`-max` when `TF_DS_ENABLE_LOOP_MAX=1`) if Stage B P2/P3 hard-task quality is later tested explicitly for scientific completeness.
+
+## 5. Artifacts and traceability
 
 - Raw Stage A data & self-contained archive: `~/AI-Takeover_NC/strix1/DS41/DS41_1214/tiny3-abl-20261223T0137Z/` (contains raw JSONL, summary MD/JSON, `stageA_analysis.txt`, `m2/` prefill JSON + parity/smoke logs, `econ_eval.py`, `prefill_bench.py`, `analyze_stageA.py`, `m2_window.sh`, full `git format-patch` series, and `BINARY_AND_COMMIT_SHAS.txt`).
 - Kit worktree commits (`tiny3-abl-kit`):
