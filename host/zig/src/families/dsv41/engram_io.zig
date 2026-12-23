@@ -160,6 +160,11 @@ pub const Tables = struct {
             try t.layers.put(gpa, kv.key_ptr.*, .{ .fd_w = w.fd, .base_w = w.base, .row_w = w.row, .fd_s = s.fd, .base_s = s.base, .row_s = s.row, .rows = w.rows, .fd_wd = w.dfd, .fd_sd = s.dfd });
         }
         if (@import("builtin").os.tag == .linux and t.layers.count() != 0) {
+            if (std.c.getenv("TF_DS_ENGRAM_FADV_RANDOM")) |v| {
+                if (std.mem.eql(u8, std.mem.span(v), "1")) {
+                    for (t.fds.items) |fd| _ = std.os.linux.fadvise(fd, 0, 0, std.os.linux.POSIX_FADV.RANDOM);
+                }
+            }
             const value = std.c.getenv("TF_DS_WEIGHT_CACHE") orelse return t;
             if (std.mem.eql(u8, std.mem.span(value), "buffered")) {
                 // TP2: up to 24 rows/token across the two layers. A 128K
