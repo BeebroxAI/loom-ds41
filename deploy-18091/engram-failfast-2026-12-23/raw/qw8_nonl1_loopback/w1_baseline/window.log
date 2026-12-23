@@ -1,0 +1,23 @@
+[19:48:35] SMU No response: strix4=0 strix3=0
+[19:48:38] Production stopped and verified gone.
+[19:48:41] === ARM QW_OFF starting (pair-stock.sh qw_expect=0) ===
+[19:49:28] ARM QW_OFF READY on loopback
+[19:49:28] QW_OFF QW8 init lines: Dec 23 20:48:43 strix4 systemd[1949]: Started run-p3672538-i3731715.scope - [systemd-run] /usr/bin/env -i HOME=/home/cylon_halo4_ai USER=cylon_halo4_ai PATH=/usr/local/bin:/usr/bin:/bin bash -euo pipefail -c "prepare () \n{ \n    local host=strix3 deploy=\$HOME/tfp-1214/deploy/0145d7f1e594 root=\$HO
+[19:49:28] QW_OFF discovered EFF='dsv41-1214-loom-ab-efficient' WIDE='dsv41-1214-loom-ab-wide-t1'
+[19:50:37] L1 parity (QW_OFF): short_draft_07   match=True sha=7acef20cdaa10f1a ref=7acef20cdaa10f1a {"checked": 33, "mismatches": [], "verdict": "PASS"} 
+[19:56:41] Cold non-L1 (QW_OFF): COLD_NONL1_SUMMARY {"model": "dsv41-1214-loom-ab-efficient", "n_ok": 8, "median_ttft_s": 37.058, "median_tps": 1768.5, "min_ttft_s": 36.1709, "max_ttft_s": 48.048, "median_server_pre_s": 37.052}
+[19:58:21] Needle non-L1 (QW_OFF): NEEDLE_SUMMARY {"model": "dsv41-1214-loom-ab-efficient", "needles_total": 6, "needles_hit": 6}
+[19:59:33] Econ eff nonthink (QW_OFF): | `dsv41-1214-loom-ab-efficient` | 20/24 | 83.3% | 0.0% | 2.37 | 615.0 | 541.0 | 217.9 | 155.8 | 2 |
+[20:00:44] Econ wide nonthink (QW_OFF): | `dsv41-1214-loom-ab-wide-t1` | 22/24 | 91.7% | 0.0% | 2.1 | 540.6 | 474.5 | 214.8 | 146.4 | 0 |
+[20:00:49] ARM QW_OFF complete.
+[20:00:49] === ARM QW_ON_ALL starting (pair-qw-all.sh qw_expect=1) ===
+[20:05:54] ARM QW_ON_ALL attempt 1 failed readiness
+[20:11:04] ARM QW_ON_ALL attempt 2 failed readiness
+[20:11:04] ARM QW_ON_ALL FAILED readiness twice — saving logs and moving on
+[20:11:06] === ARM QW_ON_CORE starting (pair-qw-core.sh qw_expect=1) ===
+[20:16:11] ARM QW_ON_CORE attempt 1 failed readiness
+[20:21:21] ARM QW_ON_CORE attempt 2 failed readiness
+[20:21:21] ARM QW_ON_CORE FAILED readiness twice — saving logs and moving on
+[20:21:23] All 3 arms complete — production restore runs via EXIT trap.
+[20:21:23] EXIT trap (PROD_STOPPED=1 rc=0)
+[20:22:08] Production restored and READY on :18091 (attempt 1), smoke 11*12='132', hashes_match=yes

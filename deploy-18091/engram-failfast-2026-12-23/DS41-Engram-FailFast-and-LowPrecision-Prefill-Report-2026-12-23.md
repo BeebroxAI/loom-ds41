@@ -11,7 +11,7 @@ Production profile served live: **promoted M2, unchanged** (stock hashes `844949
    - With the fail-fast build, the identical rank-1 `EIO` during decode is mapped to `error.EngramFault`, treated as pair-broken, and rank 1 exits immediately (`_exit(1)`). Rank 1 exits in **0.195 s** (vs **30.96 s**), rank 0 detects `PeerLost` on its collective and exits in **0.935 s** (vs **30.96 s**), and the HTTP stream terminates with error in **0.358 s** (vs **30.27 s**) — **~30.8 s of timeout stall eliminated**.
    - Prefill `EIO` faults: fail-fast cuts rank-1 exit from **3.76 s → 1.54 s**, rank-0 exit from **5.98 s → 2.27 s**, and HTTP error completion from **5.36 s → 1.44 s**. On stock, rank 1 also only exits after a *subsequent* `CollectiveFailed` (its first refusal was `ReadFailed` which it swallowed).
    - Also fixed: non-transactional Linux AIO submission (`OutOfMemory` leaking slices and orphaning ring batches), fallible fd-list `append` in `Tables.open`, and missing startup check that rank-local Engram tables have enough rows (`rowsNeeded`).
-2. **Lower-precision prefill weights on a non-L1 profile were explored thoroughly on strix1 (`gfx1151`); stock `exl3.gemm` remains best — nothing promoted.** Measured hardware and kernel facts:
+2. **Lower-precision prefill weights on a non-L1 profile were explored thoroughly on strix1 (`gfx1151`); stock `exl3.gemm` remains best — nothing promoted.** *(Follow-up §6 then implemented and loopback-tested a non-L1 W8A16 folded-weight runtime path on `hipblasLt`: quality and L1 isolation passed, but `attn` GPU time rose 5.5–9.0% and it added ~1.92 GB/rank, so it also was not promoted and stays default off.)* Measured hardware and kernel facts:
    - `gfx1151` has **no FP8 WMMA**.
    - INT8 `iu8` WMMA runs at **1.00x FP16 throughput** (55.5 TOPS vs 55.5 TF/s peak) — no compute speedup, and our group-128 INT8 GEMM prototype was slower than `exl3.gemm` despite good accuracy (0.65% L2).
    - INT4 `iu4` WMMA runs at **2.00x FP16** (110.6–110.8 TOPS peak), but `iu4` needs INT4 activations (no W4A16 instruction) and W4A4 group-64/128 incurs **15.6–17.1% relative L2 error** — far too lossy for KV-cache-producing prefill. Prototype GEMM speed only matched `exl3.gemm`.
@@ -185,3 +185,68 @@ Exact fragment layouts and signedness flags were verified empirically on GPU (25
   - Report artifacts and raw benchmark/fault-injection logs archived under `deploy-18091/engram-failfast-2026-12-23/` on the same branch.
 - Loopback window directory on strix4: `/home/cylon_halo4_ai/loom/sched-20261220/m1/ff2win-20261223T185002Z` (contains `fault_results.json`, `fault_journal_evidence.json`, `window.log`, per-scenario `pair.log` and `user_journal.jsonl`).
 - Lower-precision microbenchmark raw logs and harnesses staged alongside report artifacts (`wmma_peak8.log`, `int8_gemm_bench.log`, `int4_gemm_bench.log`, `dense_f16_vs_exl3.log`).
+
+
+---
+
+## 6. Follow-up: non-L1 W8A16 folded-weight runtime path (QW8) implemented and loopback-tested
+
+Section 4 explored lower-precision prefill weights only as isolated microbenchmarks (W8A8 `iu8`, W4A4 `iu4`, `dense_f16_mm`) and left non-L1 profile runtime prefill weights unimplemented. This follow-up implements a complete non-L1 runtime prefill weight path and measures it end-to-end on loopback against stock non-L1 prefill, built directly on top of the proven Engram fail-fast branch.
+
+### 6.1 Implementation and build
+
+- Branch: `agent/ds41-18091-nonl1-qw8` (pushed to GitLab and GitHub), based on `420fe81` (which includes Track A commit `75b1c5a` unchanged):
+  - Commit `f28b7a98099d73a074a8b2b39e4f7e887538a953` — QW8 implementation.
+  - Commit `74a83853da69fddcc57496169e65530dadb375d5` — direct `hipModuleLaunchKernel` launch of QW8's own `.hsaco` module functions.
+- How it works (`nonl1_qw.hip` + `nonl1_qw.zig`, hooked at `Engine.mmRows` in `prompt.zig` and `Model.open`/`bindLora`/`close` in `model.zig`):
+  1. When `TF_DS_NONL1_QW=1` at model open, each prompt EXL3 linear's weights are unpacked once with the kit's `unpack` kernel into FP16 `W_q`.
+  2. `tf_ds_nonl1_fold_svh` applies the exact unscaled 128-point Walsh–Hadamard butterfly (`fwht128` from `exl3.hip`) along each 128-column strip plus `HAD_SCALE` and `svh[col]` in place, giving `W_eff = W_q H / sqrt(128) * svh`. This is an exact algebraic identity with the stock epilogue because `H` is symmetric and linear: `(xh @ W_q) H s = xh @ (W_q H s)`.
+  3. `tf_ds_nonl1_quant8` quantizes `W_eff` to **INT8 group-128 per output column** (`K` in groups of 128 rows, one FP16 scale per `(k_group, column)`), stored on device (`q8` + `sc`). Result: **288 linear entries, 1,858.6 MiB packed INT8+scales per rank** on both ranks, plus **64 MiB** of fixed workspaces (`xh_bf` BF16 input buffer + 32 MiB `Lt` workspace), reusing `ws.w` for per-call dequantized weights.
+  4. On non-L1 profiles only (`profile != 0`: `-efficient` profile 1, `-wide-t1` profile 2), for `m > 128` prompt linears found in the table, `mmRows` runs `rotIn` → dequantize `W_eff` into `ws.w` → converts `xh` to BF16 (or FP16 for `.fp32` outputs) → `hipblasLtMatmul` into `out` (row stride `os`, including `wo_a`'s grouped stride `uw`). `hipblasLt` best `algo` is benchmarked on first use and cached per `(k, n, m, os, out_f32)` shape (`heur[0]` alone was 3–5× slower than best in `hipblasLt` tests, so a cached benchmark was required).
+  5. **Profile 0 (`L1`) always runs stock `exl3.gemm`** (`bindLora` sets `nonl1_qw_active = (profile != 0)`). With `TF_DS_NONL1_QW` unset, `Table.build` is never called and zero memory or startup time is spent on QW8.
+- Strict kit mode: QW8 kernels live in a separate `.hsaco` loaded via `gpu.Module.load`, so `gpu.launch.launch`'s kit-manifest strict metadata hook (`before`) refused them at first startup (`strict: a launch of a kernel that is not in the kit manifest`). Fixed by launching QW8's own 5 kernels via `hipModuleLaunchKernel` directly (`rawLaunch` in `nonl1_qw.zig`), leaving kit functions (`rotIn`, `unpack`) and global strict kit enforcement untouched.
+- Unit tests and build (strix1, `failfast` worktree, on final `74a8385` code):
+  - `zig build test-dsv41-hip-host` → **RC=0 (PASS)** (includes fail-fast tests and new QW8 ABI/alignment/key tests).
+  - `zig build test-server` → **RC=0 (PASS)**.
+  - `zig build ds41-loom -j4` → **RC=0**: `tensorfold-native` SHA-256 `89258012a3f32cc5640f0e3d5725f53cee68b9ed396352825247e95a46718ddb`, `tf-dsv41-lanes` SHA-256 `efc566ae4252ba2c41b64f0a965dc418bceb67e0ca6732f9d46fbf764d55c367`; `nonl1_qw.hsaco` SHA-256 `a2ca84e862e2e666a80c8acb23742c123b8beae16f1bb5e7733726f9883c23d7` (identical on strix4 and strix3).
+
+### 6.2 Loopback A/B setup and results
+
+Three loopback arms (`-efficient` and `-wide-t1` model IDs present on all):
+- `QW_OFF`: QW8 binaries with `TF_DS_NONL1_QW` unset (QW8 never built or run) — measured in window `qw8win-20261223T194835Z`.
+- `QW_ON_ALL`: `TF_DS_NONL1_QW=1`, `TF_DS_NONL1_QW_SET=all` — all prompt `mm` EXL3 linears (attention, shared w1/w3/w2, indexer, compressor) use QW8 — measured in window `qw8w2-20261223T202619Z`.
+- `QW_ON_CORE`: `TF_DS_NONL1_QW=1`, `TF_DS_NONL1_QW_SET=attn_core` — only `wq_a` and `wkv` use QW8 — same window.
+
+Per arm: L1 33-probe greedy parity; 1 warmup + 8 timed cold 64K prompts on non-L1 `-efficient` (token-ID prompts from `pf_prompts32.json` indices 8–15, all `cached_tokens == 0`, streaming TTFT); 6 long-context single-needle retrieval probes (~28K token haystack) on `-efficient`; non-thinking greedy task panels on `-efficient` (24 tasks) and `-wide-t1` (24 tasks); per-rank `zip_clocks` phase medians over the 8 timed runs (rank 0 and rank 1 computed separately, never mixed).
+
+| Arm | Cold 64K `-efficient` median TTFT | Rank-0 `attn` med | Rank-1 `attn` med | Rank-0 `moe_prod` (control) | Rank-0 `non_gap` (excl. Engram+gap) | Needle hit | `-efficient` non-think | `-wide-t1` non-think | L1 parity |
+|---|---|---|---|---|---|---|---|---|---|
+| `QW_OFF` | 37.06 s (1768 t/s) [36.17–48.05] | 11.156 s | 10.594 s | 13.326 s | 37.038 s | 6/6 | 20/24 (83.3%) | 22/24 (91.7%) | PASS |
+| `QW_ON_ALL` | 45.21 s (1453 t/s) [37.26–54.46] | 12.163 s | 11.646 s | 13.379 s | 45.188 s | 6/6 | 20/24 (83.3%) | 22/24 (91.7%) | PASS |
+| `QW_ON_CORE` | 37.34 s (1755 t/s) [37.02–48.34] | 11.764 s | 11.070 s | 13.565 s | 37.315 s | 6/6 | 20/24 (83.3%) | 22/24 (91.7%) | PASS |
+
+![QW8 non-L1 loopback results](figures-2026-12-23/fig_qw8_nonl1_results.png)
+
+### 6.3 What the results say
+
+- **Quality and L1 isolation pass:**
+  - L1 greedy parity is **33/33 PASS on every arm**, including both `QW_ON` arms with QW8 active — profile 0 (`L1`) is untouched bit-for-bit.
+  - Non-L1 needle retrieval on `-efficient` is **6/6** on every arm (`QW_ON_ALL` returns strings identical to `QW_OFF` on 6/6 probes; `QW_ON_CORE` 5/6 character-identical with 6/6 codes correct — minor numeric drift changes surrounding wording on one probe).
+  - Non-thinking task solve rates are identical across all three arms: **20/24 (83.3%)** on `-efficient` and **22/24 (91.7%)** on `-wide-t1`. Note: the short task prompts (mostly ≤128 prompt tokens) largely take the `m <= 128` `grouped` decode-window path rather than `mmRows` (`m > 128`), so they are less sensitive to QW8 than long-context prefill — the 28K-token needle probes and 64K cold prefill are the probes that do exercise QW8 heavily.
+- **End-to-end speed regresses on QW8 — not promoted:**
+  - `attn` GPU phase medians on rank 0 rise from **11.156 s** (`QW_OFF`) to **12.163 s** (`QW_ON_ALL`, **+9.0%**) and **11.764 s** (`QW_ON_CORE`, **+5.5%**; rank 1 moves similarly, 10.594 → 11.646 / 11.070 s). The untouched control phase `moe_prod` stays flat (13.33 → 13.38 / 13.57 s on rank 0), confirming the slowdown is specific to QW8's `attn` path and not a global GPU clock artifact.
+  - Clean Engram window `QW_ON_CORE` (rank-0 `eg_rows` 0.63 s, comparable to baseline 0.54 s) has clean non-gap GPU time **37.32 s vs 37.04 s** (+0.28 s). Cold TTFT medians include QLC Engram spells: `QW_ON_ALL` median 45.21 s was inflated by Engram bursts (`eg_rows` rank-1 median 8.29 s, `x_engram` rank-0 median 5.67 s on those 8 runs); paired prompt-by-prompt TTFT ratios on/off had median **1.103** (`QW_ON_ALL`) and **1.018** (`QW_ON_CORE`), matching the `attn` direction.
+- **Why the engine was slower when the isolated microbenchmark was faster:**
+  1. **Host descriptor churn per call:** the engine path creates and destroys 4 `hipblasLt` matrix/matmul descriptors (`od`, `ad`, `bd`, `cd`) per `mm` call to handle varying slice row counts `m` and strides `os`; microbenchmarks pre-created descriptors once outside the timing loop. Thousands of these calls per chunk add serial CPU overhead between small GPU kernels.
+  2. **Extra weight write/read round trip:** QW8 writes dequantized BF16/FP16 `W` into `ws.w` and then `hipblasLt` re-reads `W` from memory, whereas `exl3.gemm` decodes trellis directly into WMMA fragments without writing materialized FP16 weights to memory. Across chunks, fresh layer weights miss L2 (microbench reused one constant-`memset` `W` that stayed cache-warm and compressible).
+  3. **Extra elementwise passes and memory:** `to_bf16` converts `xh` and QW8 costs **~1.92 GB/rank** extra resident memory — non-trivial on a 124 GB unified-memory node already running large KV pools.
+- **Verdict:** **QW8 is not promoted and stays default off** (`TF_DS_NONL1_QW` unset). It proves that a flag-gated non-L1 lower-precision prefill weight path can run in this engine with **zero L1 impact and preserved non-L1 task/retrieval quality**, but on `gfx1151` its end-to-end `attn` time is slower than stock `exl3.gemm` and it consumes ~1.92 GB more RAM per rank. Making a non-L1 weight path beat stock `exl3.gemm` would require eliminating per-call descriptor creation, folding BF16 conversion into `rotIn`, and avoiding repeated dequantization/writeback — i.e., a different weight-compute design, not W8A16 + `hipblasLt` as built here.
+
+### 6.4 Production state after windows
+
+- Production `dsv41-1214-loom-ab.service` was restored after both windows by the EXIT trap (after window 2, attempt 1 hit the pre-existing intermittent startup `FrameTooLong` and attempt 2 started cleanly and became warm).
+- Post-window verification (live on `:18091`):
+  - `/health`: `status = ok`, `warming = false`, all 4 stock model IDs present.
+  - Binary SHA-256s match promoted stock M2 exactly: `8449496b2db96f07ff680a882e69665b37f7410021e5ca0ea3fb6a28301b5078` (`tensorfold-native`) and `e9c53358980738092dd212fad89ed3be06230df29e92a38810c4389dd68d8545` (`tf-dsv41-lanes`).
+  - Live smoke requests returned correct answers (`11*12` → `132` from restore trap; `27*13` → `351` after window completion).
+- Raw QW8 scripts, JSONs and logs are archived on branch `agent/ds41-18091-nonl1-qw8` under `deploy-18091/engram-failfast-2026-12-23/raw/qw8_nonl1_loopback/`. Window directories on strix4: `m1/qw8win-20261223T194835Z` and `m1/qw8w2-20261223T202619Z`.

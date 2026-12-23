@@ -1,0 +1,9 @@
+idx=8 ttft=37.0793s server_pre=37.072576024s tps=1767.45 cached=0 err=None
+idx=9 ttft=37.0246s server_pre=37.017267322s tps=1770.07 cached=0 err=None
+idx=10 ttft=48.0753s server_pre=48.06858871s tps=1363.19 cached=0 err=None
+idx=11 ttft=37.2204s server_pre=37.212850032s tps=1760.75 cached=0 err=None
+idx=12 ttft=37.3071s server_pre=37.299224233s tps=1756.66 cached=0 err=None
+idx=13 ttft=48.3434s server_pre=48.336152157s tps=1355.64 cached=0 err=None
+idx=14 ttft=37.3671s server_pre=37.359818746s tps=1753.84 cached=0 err=None
+idx=15 ttft=45.7163s server_pre=45.709419681s tps=1433.54 cached=0 err=None
+COLD_NONL1_SUMMARY {"model": "dsv41-1214-loom-ab-efficient", "n_ok": 8, "median_ttft_s": 37.337, "median_tps": 1755.2, "min_ttft_s": 37.0246, "max_ttft_s": 48.3434, "median_server_pre_s": 37.33, "t0_epoch": 1798058498.8421128, "t1_epoch": 1798058864.8074949}

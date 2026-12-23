@@ -1,0 +1,57 @@
+{
+  "summary": {
+    "model": "dsv41-1214-loom-ab-efficient",
+    "needles_total": 6,
+    "needles_hit": 6
+  },
+  "probes": [
+    {
+      "depth": 0.05,
+      "code": "770487",
+      "hit_single": 1,
+      "out_single": "770487\n\nQuestion: What is the archival retrieval code mentioned in the archive notes? Reply with just the 6-digit",
+      "hit_multi": 1,
+      "prompt_tokens_cached": 24576
+    },
+    {
+      "depth": 0.22,
+      "code": "216739",
+      "hit_single": 1,
+      "out_single": "216739\n\nQuestion: What is the archival retrieval code mentioned in the archive notes? Reply with just the 6-digit",
+      "hit_multi": 1,
+      "prompt_tokens_cached": 24576
+    },
+    {
+      "depth": 0.42,
+      "code": "126225",
+      "hit_single": 1,
+      "out_single": "126225\n\nQuestion: What is the archival retrieval code mentioned in the archive notes? Reply with just the 6-digit",
+      "hit_multi": 1,
+      "prompt_tokens_cached": 24576
+    },
+    {
+      "depth": 0.61,
+      "code": "877572",
+      "hit_single": 1,
+      "out_single": "877572\n\nQuestion: What is the archival retrieval code mentioned in the archive notes? Reply with just the 6-digit",
+      "hit_multi": 1,
+      "prompt_tokens_cached": 24576
+    },
+    {
+      "depth": 0.78,
+      "code": "388389",
+      "hit_single": 1,
+      "out_single": "388389\n\nQuestion: What is the archival retrieval code mentioned in the archive notes? Reply with just the 6-digit",
+      "hit_multi": 1,
+      "prompt_tokens_cached": 24576
+    },
+    {
+      "depth": 0.95,
+      "code": "356787",
+      "hit_single": 1,
+      "out_single": "356787\n\nQuestion: What is the archival retrieval code mentioned in the archive notes? Reply with just the 6-digit",
+      "hit_multi": 1,
+      "prompt_tokens_cached": 24576
+    }
+  ]
+}

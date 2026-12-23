@@ -1,0 +1,121 @@
+{
+  "summary": {
+    "model": "dsv41-1214-loom-ab-efficient",
+    "n_ok": 8,
+    "median_ttft_s": 37.058,
+    "median_tps": 1768.5,
+    "min_ttft_s": 36.1709,
+    "max_ttft_s": 48.048,
+    "median_server_pre_s": 37.052
+  },
+  "runs": [
+    {
+      "kind": "warmup",
+      "idx": 20,
+      "prompt_tokens": 65536,
+      "cached_tokens": 0,
+      "ttft_s": 36.903,
+      "wall_s": 36.9032,
+      "prefill_s_server": 36.849227894,
+      "tps_client": 1775.9,
+      "tps_server": 1778.49,
+      "err": null
+    },
+    {
+      "kind": "timed",
+      "idx": 8,
+      "prompt_tokens": 65536,
+      "cached_tokens": 0,
+      "ttft_s": 36.1709,
+      "wall_s": 36.2073,
+      "prefill_s_server": 36.166182933,
+      "tps_client": 1811.85,
+      "tps_server": 1812.08,
+      "err": null
+    },
+    {
+      "kind": "timed",
+      "idx": 9,
+      "prompt_tokens": 65536,
+      "cached_tokens": 0,
+      "ttft_s": 48.048,
+      "wall_s": 48.142,
+      "prefill_s_server": 48.040381803,
+      "tps_client": 1363.97,
+      "tps_server": 1364.19,
+      "err": null
+    },
+    {
+      "kind": "timed",
+      "idx": 10,
+      "prompt_tokens": 65536,
+      "cached_tokens": 0,
+      "ttft_s": 37.043,
+      "wall_s": 37.0808,
+      "prefill_s_server": 37.038054702,
+      "tps_client": 1769.19,
+      "tps_server": 1769.42,
+      "err": null
+    },
+    {
+      "kind": "timed",
+      "idx": 11,
+      "prompt_tokens": 65536,
+      "cached_tokens": 0,
+      "ttft_s": 47.2136,
+      "wall_s": 47.2527,
+      "prefill_s_server": 47.207773602,
+      "tps_client": 1388.07,
+      "tps_server": 1388.25,
+      "err": null
+    },
+    {
+      "kind": "timed",
+      "idx": 12,
+      "prompt_tokens": 65536,
+      "cached_tokens": 0,
+      "ttft_s": 46.9984,
+      "wall_s": 47.0361,
+      "prefill_s_server": 46.991931214,
+      "tps_client": 1394.43,
+      "tps_server": 1394.62,
+      "err": null
+    },
+    {
+      "kind": "timed",
+      "idx": 13,
+      "prompt_tokens": 65536,
+      "cached_tokens": 0,
+      "ttft_s": 36.8856,
+      "wall_s": 36.9213,
+      "prefill_s_server": 36.878098689,
+      "tps_client": 1776.74,
+      "tps_server": 1777.1,
+      "err": null
+    },
+    {
+      "kind": "timed",
+      "idx": 14,
+      "prompt_tokens": 65536,
+      "cached_tokens": 0,
+      "ttft_s": 36.9697,
+      "wall_s": 37.0083,
+      "prefill_s_server": 36.962668616,
+      "tps_client": 1772.7,
+      "tps_server": 1773.03,
+      "err": null
+    },
+    {
+      "kind": "timed",
+      "idx": 15,
+      "prompt_tokens": 65536,
+      "cached_tokens": 0,
+      "ttft_s": 37.074,
+      "wall_s": 37.1132,
+      "prefill_s_server": 37.066618628,
+      "tps_client": 1767.71,
+      "tps_server": 1768.06,
+      "err": null
+    }
+  ]
+}

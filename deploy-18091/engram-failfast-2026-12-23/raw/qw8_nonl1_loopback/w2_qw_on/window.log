@@ -1,0 +1,28 @@
+[20:26:20] SMU No response: strix4=0 strix3=0
+[20:26:22] Production stopped and verified gone.
+[20:26:26] === ARM QW_ON_ALL starting (pair-qw-all.sh qw_expect=1) ===
+[20:27:06] ARM QW_ON_ALL READY on loopback
+[20:27:06] QW_ON_ALL QW8 init lines: Dec 23 21:26:28 strix4 systemd[1949]: Started run-p3803596-i3718742.scope - [systemd-run] /usr/bin/env -i HOME=/home/cylon_halo4_ai USER=cylon_halo4_ai PATH=/usr/local/bin:/usr/bin:/bin bash -euo pipefail -c "prepare () \n{ \n    local host=strix3 deploy=\$HOME/tfp-1214/deploy/0145d7f1e594 root=\$HO
+[20:27:06] QW_ON_ALL discovered EFF='dsv41-1214-loom-ab-efficient' WIDE='dsv41-1214-loom-ab-wide-t1'
+[20:28:19] L1 parity (QW_ON_ALL): short_draft_07   match=True sha=7acef20cdaa10f1a ref=7acef20cdaa10f1a {"checked": 33, "mismatches": [], "verdict": "PASS"} 
+[20:28:19] QW_ON_ALL EFF smoke 23*17: 391
+[20:34:57] Cold non-L1 (QW_ON_ALL): COLD_NONL1_SUMMARY {"model": "dsv41-1214-loom-ab-efficient", "n_ok": 8, "median_ttft_s": 45.206, "median_tps": 1452.7, "min_ttft_s": 37.2612, "max_ttft_s": 54.4554, "median_server_pre_s": 45.2, "t0_epoch": 1798057699.840062, "t1_epoch": 1798058097.2473402}
+[20:36:44] Needle non-L1 (QW_ON_ALL): NEEDLE_SUMMARY {"model": "dsv41-1214-loom-ab-efficient", "needles_total": 6, "needles_hit": 6}
+[20:37:59] Econ eff nonthink (QW_ON_ALL): | `dsv41-1214-loom-ab-efficient` | 20/24 | 83.3% | 0.0% | 2.5 | 635.3 | 553.5 | 229.8 | 155.8 | 7 |
+[20:39:13] Econ wide nonthink (QW_ON_ALL): | `dsv41-1214-loom-ab-wide-t1` | 22/24 | 91.7% | 0.0% | 2.26 | 565.7 | 497.3 | 233.7 | 146.4 | 0 |
+[20:39:19] ARM QW_ON_ALL complete.
+[20:39:19] === ARM QW_ON_CORE starting (pair-qw-core.sh qw_expect=1) ===
+[20:40:28] ARM QW_ON_CORE READY on loopback
+[20:40:28] QW_ON_CORE QW8 init lines: Dec 23 21:39:22 strix4 systemd[1949]: Started run-p3852354-i3817309.scope - [systemd-run] /usr/bin/env -i HOME=/home/cylon_halo4_ai USER=cylon_halo4_ai PATH=/usr/local/bin:/usr/bin:/bin bash -euo pipefail -c "prepare () \n{ \n    local host=strix3 deploy=\$HOME/tfp-1214/deploy/0145d7f1e594 root=\$HO
+[20:40:28] QW_ON_CORE discovered EFF='dsv41-1214-loom-ab-efficient' WIDE='dsv41-1214-loom-ab-wide-t1'
+[20:41:38] L1 parity (QW_ON_CORE): short_draft_07   match=True sha=7acef20cdaa10f1a ref=7acef20cdaa10f1a {"checked": 33, "mismatches": [], "verdict": "PASS"} 
+[20:41:38] QW_ON_CORE EFF smoke 23*17: 391
+[20:47:44] Cold non-L1 (QW_ON_CORE): COLD_NONL1_SUMMARY {"model": "dsv41-1214-loom-ab-efficient", "n_ok": 8, "median_ttft_s": 37.337, "median_tps": 1755.2, "min_ttft_s": 37.0246, "max_ttft_s": 48.3434, "median_server_pre_s": 37.33, "t0_epoch": 1798058498.8421128, "t1_epoch": 1798058864.8074949}
+[20:49:27] Needle non-L1 (QW_ON_CORE): NEEDLE_SUMMARY {"model": "dsv41-1214-loom-ab-efficient", "needles_total": 6, "needles_hit": 6}
+[20:50:42] Econ eff nonthink (QW_ON_CORE): | `dsv41-1214-loom-ab-efficient` | 20/24 | 83.3% | 0.0% | 2.51 | 642.8 | 561.6 | 226.8 | 155.8 | 7 |
+[20:51:55] Econ wide nonthink (QW_ON_CORE): | `dsv41-1214-loom-ab-wide-t1` | 22/24 | 91.7% | 0.0% | 2.18 | 558.4 | 486.7 | 223.9 | 146.4 | 0 |
+[20:52:01] ARM QW_ON_CORE complete.
+[20:52:01] All 3 arms complete — production restore runs via EXIT trap.
+[20:52:01] EXIT trap (PROD_STOPPED=1 rc=0)
+[20:56:07] Restore attempt 1 not healthy; cleaning and retrying...
+[20:56:54] Production restored and READY on :18091 (attempt 2), smoke 11*12='132', hashes_match=yes
