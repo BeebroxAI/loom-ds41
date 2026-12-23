@@ -102,6 +102,13 @@ fn descsDeinit(d: *LtDescs, lt: *const LtApi) void {
     d.* = .{};
 }
 
+/// Launch a kernel from this module's own .hsaco (loaded via gpu.Module.load): these kernels are not entries in
+/// the TensorFold kit's manifest, so they call hipModuleLaunchKernel directly instead of gpu.launch.launch's
+/// kit-metadata strict hook. Kit kernels (rot_in, unpack) still go through exl3_prefill and gpu.launch.launch.
+fn rawLaunch(f: gpu.Function, gx: u32, gy: u32, bx: u32, stream: gpu.Stream, args: *gpu.Args) !void {
+    try f.d.check(f.d.api.hipModuleLaunchKernel(f.handle, gx, gy, 1, bx, 1, 1, 0, stream.handle, args.pointers(), null), "hipModuleLaunchKernel");
+}
+
 fn callLt(d: *const LtDescs, lt: *const LtApi, lh: LtH, ws_ptr: ?*anyopaque, ws_len: usize, stream_h: ?*anyopaque, algo: *const AlgoBytes, a_ptr: u64, b_ptr: u64, c_ptr: u64) c_int {
     var one: f32 = 1.0;
     var zero: f32 = 0.0;
@@ -278,7 +285,7 @@ pub const Table = struct {
                     args.add(l.svh);
                     args.add(@as(c_int, @intCast(l.k)));
                     args.add(@as(c_int, @intCast(l.n)));
-                    try gpu.launch.launch(t.k_fold, .{ .grid = .{ .x = @intCast(l.n / 128), .y = @intCast((l.k + 7) / 8) }, .block = .{ .x = 256 } }, stream, &args);
+                    try rawLaunch(t.k_fold, @intCast(l.n / 128), @intCast((l.k + 7) / 8), 256, stream, &args);
                 }
                 var q8 = try gpu.DeviceBuffer.alloc(d, @as(usize, l.k) * l.n);
                 errdefer q8.free();
@@ -291,7 +298,7 @@ pub const Table = struct {
                     args.add(sc.ptr);
                     args.add(@as(c_int, @intCast(l.k)));
                     args.add(@as(c_int, @intCast(l.n)));
-                    try gpu.launch.launch(t.k_quant, .{ .grid = .{ .x = @intCast(l.n / 128), .y = @intCast(l.k / 128) }, .block = .{ .x = 128 } }, stream, &args);
+                    try rawLaunch(t.k_quant, @intCast(l.n / 128), @intCast(l.k / 128), 128, stream, &args);
                 }
                 qi = t.bufs.items.len;
                 try t.bufs.append(gpa, .{ .q8 = q8, .sc = sc });
@@ -389,7 +396,7 @@ pub const Table = struct {
             args.add(ws.w);
             args.add(@as(c_int, @intCast(e.k)));
             args.add(@as(c_int, @intCast(e.n)));
-            try gpu.launch.launch(t.k_deq_f16, .{ .grid = .{ .x = gx }, .block = .{ .x = 128 } }, stream, &args);
+            try rawLaunch(t.k_deq_f16, gx, 1, 128, stream, &args);
         } else {
             var args: gpu.Args = .{};
             args.add(e.q8);
@@ -397,14 +404,14 @@ pub const Table = struct {
             args.add(ws.w);
             args.add(@as(c_int, @intCast(e.k)));
             args.add(@as(c_int, @intCast(e.n)));
-            try gpu.launch.launch(t.k_deq_bf16, .{ .grid = .{ .x = gx }, .block = .{ .x = 128 } }, stream, &args);
+            try rawLaunch(t.k_deq_bf16, gx, 1, 128, stream, &args);
             // rotIn's FP16 xh -> BF16 input for Lt BF16 (in qh.xh_bf scratch).
             const cnt: usize = m * @as(usize, l.k);
             var carg: gpu.Args = .{};
             carg.add(ws.xh);
             carg.add(t.xh_bf.ptr);
             carg.add(@as(c_int, @intCast(cnt)));
-            try gpu.launch.launch(t.k_to_bf16, .{ .grid = .{ .x = @intCast((cnt / 2 + 255) / 256) }, .block = .{ .x = 256 } }, stream, &carg);
+            try rawLaunch(t.k_to_bf16, @intCast((cnt / 2 + 255) / 256), 1, 256, stream, &carg);
         }
 
         const skey: ShapeKey = .{ .k = e.k, .n = e.n, .m = @intCast(m), .os = @intCast(os), .out_f32 = out_f32 };
