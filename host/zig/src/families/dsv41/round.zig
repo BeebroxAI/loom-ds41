@@ -1325,7 +1325,7 @@ fn engramAhead(e: *const Engine, eh: *prompt.EngramHost, seq: []const i32, rows:
         for (0..R) |r| {
             for (0..k) |q| eh.flat[f0 + r * k + q] = eh.hashes[(r * eh.hasher.layers + j) * cols + eh.lo + q];
         }
-        if (eh.aio) |aio| ah.ids[j] = try aio.start(tbl, eh.flat[f0..][0 .. R * k], eh.w[f0 * tbl.row_w ..][0 .. R * k * tbl.row_w], eh.s[f0 * tbl.row_s ..][0 .. R * k * tbl.row_s]);
+        if (eh.aio) |aio| ah.ids[j] = aio.start(tbl, eh.flat[f0..][0 .. R * k], eh.w[f0 * tbl.row_w ..][0 .. R * k * tbl.row_w], eh.s[f0 * tbl.row_s ..][0 .. R * k * tbl.row_s]) catch |err| return @import("engram_io.zig").readError(err);
     }
     if (eh.io != null) eh.t_hash += stamp(eh) - t0;
 }
@@ -1342,7 +1342,7 @@ fn engramLand(e: *const Engine, rd: *Round, eh: *prompt.EngramHost, ah: *const A
     const m = ah.R * k;
     const t1 = stamp(eh);
     if (ah.aio) {
-        try eh.aio.?.wait(ah.ids[j]);
+        eh.aio.?.wait(ah.ids[j]) catch |err| return @import("engram_io.zig").readError(err);
     } else {
         const ids = eh.flat[f0..][0..m];
         // The first Engram layer has only one layer of GPU work to hide
@@ -1355,7 +1355,7 @@ fn engramLand(e: *const Engine, rd: *Round, eh: *prompt.EngramHost, ah: *const A
                 _ = std.os.linux.syscall3(.readahead, @intCast(tbl.fd_s), offset, tbl.row_s);
             }
         }
-        try eh.pool.gather(tbl, ids, eh.w[f0 * tbl.row_w ..][0 .. m * tbl.row_w], eh.s[f0 * tbl.row_s ..][0 .. m * tbl.row_s]);
+        eh.pool.gather(tbl, ids, eh.w[f0 * tbl.row_w ..][0 .. m * tbl.row_w], eh.s[f0 * tbl.row_s ..][0 .. m * tbl.row_s]) catch |err| return @import("engram_io.zig").readError(err);
     }
     const t2 = stamp(eh);
     const w0 = f0 * tbl.row_w;

@@ -200,6 +200,12 @@ pub fn main(init: std.process.Init) !u8 {
                 std.debug.print("dsv41: rank {d} stops: its device failed ({s})\n", .{ o.rank, @errorName(err) });
                 rank1Exit(1);
             }
+            // A broken pair (e.g. rank-local Engram read failure, collectives poisoned, peer lost): leave with _exit(1)
+            // right after the flushed JSON line instead of running GPU/model teardown that can wait on the peer.
+            if (dsv41.lanes.brokenPair(err) and !stoppedHere(io)) {
+                std.debug.print("dsv41: rank {d} stops: TP pair broken ({s})\n", .{ o.rank, @errorName(err) });
+                rank1Exit(1);
+            }
             rank1_code = if (stoppedHere(io)) 0 else 1; // a PeerDown with the marker is the stop it asked for
             rank1_leaving = true;
             return 1;

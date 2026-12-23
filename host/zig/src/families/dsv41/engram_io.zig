@@ -134,15 +134,17 @@ pub const Tables = struct {
                 const layer = try layerOf(name);
                 const en = try entry(kv.value_ptr.*);
                 if (opened == null) {
+                    // Capacity for both descriptors is reserved before the first append so an OOM leaks no fd.
+                    try t.fds.ensureUnusedCapacity(gpa, 2);
                     const fd = std.c.open(path, .{ .ACCMODE = .RDONLY, .CLOEXEC = true });
                     if (fd < 0) return error.FileNotFound;
-                    try t.fds.append(gpa, fd);
+                    t.fds.appendAssumeCapacity(fd);
                     opened = fd;
                     // and through O_DIRECT where the file system allows it
                     var df = dio.File.open(path) catch null;
                     if (df) |*f| {
                         if (f.direct) {
-                            try t.fds.append(gpa, f.fd);
+                            t.fds.appendAssumeCapacity(f.fd);
                             direct = f.fd;
                         } else f.close();
                     }
@@ -192,6 +194,14 @@ pub const Tables = struct {
         t.* = undefined;
     }
 };
+
+/// Maps any failure of this rank's local Engram row read (pread, O_DIRECT, io_uring, Linux AIO, short read, row id out
+/// of range, allocation failure submitting a batch) to `error.EngramFault`: unlike a bad request, a rank-local read
+/// failure is not reproduced on its peer, and Engram immediately enters cross-rank collectives with the rows.
+pub fn readError(err: anyerror) error{EngramFault} {
+    std.log.warn("dsv41 engram: local row read failed ({s}); failing the TP pair (error.EngramFault)", .{@errorName(err)});
+    return error.EngramFault;
+}
 
 /// A 2-d header entry's rows, columns, element size and data begin (from the data region's start).
 fn entry(v: std.json.Value) !struct { rows: u64, cols: usize, size: usize, begin: u64 } {
@@ -610,6 +620,14 @@ pub const Pool = struct {
         }
     }
 };
+
+test "readError maps every local read error class to pair-fatal EngramFault" {
+    try std.testing.expectEqual(error.EngramFault, readError(error.ReadFailed));
+    try std.testing.expectEqual(error.EngramFault, readError(error.EndOfFile));
+    try std.testing.expectEqual(error.EngramFault, readError(error.IncompletePromptRead));
+    try std.testing.expectEqual(error.EngramFault, readError(error.OutOfMemory));
+    try std.testing.expectEqual(error.EngramFault, readError(error.Timeout));
+}
 
 test "rows of a toy table by id, on the pool" {
     const a = std.testing.allocator;

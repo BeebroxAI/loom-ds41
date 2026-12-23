@@ -2599,11 +2599,44 @@ test "a GPU failure that left the device faulted ends the follower, any other re
     try std.testing.expectEqual(@as(usize, 0), other.asked);
 }
 
+test "rank-local Engram faults break the pair and are never swallowed by refused()" {
+    const Probe = struct {
+        asked: usize = 0,
+        pub fn contextFailed(p: *@This()) bool {
+            p.asked += 1;
+            return false;
+        }
+    };
+    inline for (.{ error.EngramFault, error.EngramShape, error.MissingEngramTable, error.NotAnEngramLayer, error.BadEngramTable }) |e| {
+        try std.testing.expect(brokenPair(e));
+        var p: Probe = .{};
+        // Follower must return the error up to follow() so it exits instead of taking the next frame.
+        try std.testing.expectError(e, refused(&p, e));
+        // A local disk fault is not evidence of a broken GPU context, but still ends the follower via brokenPair.
+        try std.testing.expectEqual(@as(usize, 0), p.asked);
+    }
+    // Ordinary per-request refusals remain swallowed when the pair is healthy.
+    var ok: Probe = .{};
+    try refused(&ok, error.MissingTritonVariant);
+    try std.testing.expect(!brokenPair(error.MissingTritonVariant));
+    try std.testing.expect(!brokenPair(error.OutOfDeviceMemory));
+}
+
+/// Whether neither rank can run another primitive together (used by rank 1's main exit path too).
+pub fn brokenPair(err: anyerror) bool {
+    return broken(err);
+}
+
 /// A failure of the TP pair itself, after which neither rank can run another primitive: the collectives poisoned
-/// (coll.Error), the control link gone, the ranks out of step.
+/// (coll.Error), the control link gone, the ranks out of step. Also rank-local Engram read/table faults: Engram
+/// exchanges rows or projections across ranks immediately after reading, so a local Engram failure cannot be
+/// refused and swallowed on one rank alone.
 fn broken(err: anyerror) bool {
     return switch (err) {
         error.CollectiveFailed, error.PeerLost, error.Timeout, error.Mismatch, error.Aborted, error.PeerDown, error.OutOfStep, error.FrameTooLong => true,
+        // Rank-local Engram reads/row-id or table shape faults: never reproduced identically on the peer and never
+        // safe to swallow through refused(), because Engram exchanges rows/projections right after reading.
+        error.EngramFault, error.EngramShape, error.MissingEngramTable, error.NotAnEngramLayer, error.BadEngramTable => true,
         // a sticky device fault (illegal address, launch failure): every later call fails, so the pair restarts
         error.DeviceFault => true,
         error.GpuContextFailed => true, // (refused: a failed GPU call that left the device faulted)

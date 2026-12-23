@@ -707,6 +707,16 @@ pub const Model = struct {
             const extra: usize = if (gpu.backend == .hip and !o.engram_aio) 63 else 0;
             m.epool = try engram_io.Pool.initWithPromptWorkers(gpa, io, 64, extra);
             m.eh = try prompt.EngramHost.init(a, c, engram.Hasher.init(c.*, map, mult), &m.tables.?, m.epool.?, sp.rank, sp.world, chunk_rows);
+            // Refuse a missing, truncated or mismatched rank-local Engram table at load, not halfway through a prompt.
+            if (m.eh) |*eh| {
+                for (c.engram_layers.slice(), 0..) |li32, j| {
+                    const tab = eh.tables.layers.get(@intCast(li32)) orelse return error.MissingEngramTable;
+                    if (j >= eh.hasher.layers or tab.rows < eh.hasher.rowsNeeded(j) or tab.row_w == 0 or tab.row_s == 0) {
+                        std.log.err("dsv41 engram: rank {d} table for layer {d} has {d} rows (needs {d}), row bytes w={d} s={d}", .{ sp.rank, li32, tab.rows, eh.hasher.rowsNeeded(j), tab.row_w, tab.row_s });
+                        return error.BadEngramTable;
+                    }
+                }
+            }
             if (@import("builtin").os.tag == .linux and gpu.backend == .hip and !o.engram_aio) {
                 if (std.c.getenv("TF_DS_SCALE_WARM")) |v| {
                     if (std.mem.eql(u8, std.mem.span(v), "1")) {

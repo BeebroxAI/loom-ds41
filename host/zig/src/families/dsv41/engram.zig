@@ -92,6 +92,17 @@ pub const Hasher = struct {
         return (h.ngram - 1) * h.heads;
     }
 
+    /// One past the largest row id slot l's hashes can produce (every column's offset + prime): a rank's local table
+    /// with fewer rows cannot serve this slot and is refused at startup instead of failing mid-prompt.
+    pub fn rowsNeeded(h: Hasher, l: usize) u64 {
+        var need: u64 = 0;
+        for (0..h.cols()) |c| {
+            const end: u64 = @intCast(h.offsets[l][c] + h.primes[l][c]);
+            if (end > need) need = end;
+        }
+        return need;
+    }
+
     /// `ids`: the whole sequence so far (negative at image positions, which no n-gram reaches across); `out`:
     /// [n][layers][cols] row ids, each offset into its layer's table.
     pub fn hashes(h: Hasher, ids: []const i32, start: usize, n: usize, out: []i64) void {
@@ -253,6 +264,16 @@ test "a hash row by hand: bigram to 4-gram over a two-layer toy table" {
     var dead: [2 * 3]i64 = undefined;
     h.hashes(&.{ 1, -1, 3 }, 2, 1, &dead);
     try std.testing.expectEqual(@as(i64, @mod(3 * 3 ^ 7 * 5, 11)), dead[0]);
+}
+
+test "rowsNeeded bounds every generated row id of a slot" {
+    var h: Hasher = .{ .layers = 1, .ngram = 2, .heads = 2, .mult = undefined, .map = &.{ 0, 1, 2 }, .pad = 0 };
+    h.offsets[0][0] = 10;
+    h.offsets[0][1] = 50;
+    h.primes[0][0] = 11;
+    h.primes[0][1] = 13;
+    try std.testing.expectEqual(@as(usize, 2), h.cols());
+    try std.testing.expectEqual(@as(u64, 63), h.rowsNeeded(0)); // max(10+11, 50+13) = 63
 }
 
 test "FP8 rows decode as the GPU does: exact values, power-of-two scales, bf16 rounding" {
