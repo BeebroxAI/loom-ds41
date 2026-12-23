@@ -245,7 +245,7 @@ test "a reply labels a greedy request greedy and a sampled one exact" {
 
 test "comparison profile selects the submitted engine request and the JSON and SSE model IDs" {
     const names = try profiles.ids(std.testing.allocator, profiles.stock, &.{}, "/adapter", "/loop", true);
-    inline for (.{ profiles.efficient, profiles.wide_t1, profiles.max }, .{ 1, 2, 3 }) |id, profile| {
+    inline for (.{ profiles.efficient, profiles.wide_t1, profiles.looped }, .{ 1, 2, 3 }) |id, profile| {
         const chat = try sendModels(.chat, "{\"model\":\"" ++ id ++ "\",\"messages\":[{\"role\":\"user\",\"content\":\"x\"}],\"max_tokens\":2,\"stream\":true,\"stream_options\":{\"include_usage\":true}}", .{ .expected_model = id }, names);
         try std.testing.expect(chat.opened and chat.events >= 3 and !chat.mismatch);
         try std.testing.expectEqual(@as(?u8, profile), chat.submitted);
@@ -265,12 +265,12 @@ test "comparison profile selects the submitted engine request and the JSON and S
 
 test "comparison engine refuses unknown or unavailable models before SSE and submission" {
     const options = [_]?[]const u8{ null, "/adapter" };
-    for (options) |adapter| for (options) |loop_max| for ([_]bool{ true, false }) |l4_on| {
-        const names = try profiles.ids(std.testing.allocator, profiles.stock, &.{ profiles.efficient, profiles.wide_t1, profiles.max }, adapter, loop_max, l4_on);
-        for ([_][]const u8{ "bogus", profiles.stock ++ "-deep", profiles.max, "", profiles.efficient, profiles.wide_t1 }) |id| {
+    for (options) |adapter| for (options) |loop_max| for ([_]bool{ true, false }) |looped_on| {
+        const names = try profiles.ids(std.testing.allocator, profiles.stock, &.{ profiles.efficient, profiles.wide_t1, profiles.looped }, adapter, loop_max, looped_on);
+        for ([_][]const u8{ "bogus", profiles.stock ++ "-deep", profiles.looped, "", profiles.efficient, profiles.wide_t1 }) |id| {
             if (adapter != null and std.mem.eql(u8, id, profiles.efficient)) continue;
             if (loop_max != null and std.mem.eql(u8, id, profiles.wide_t1)) continue;
-            if (loop_max != null and l4_on and std.mem.eql(u8, id, profiles.max)) continue;
+            if (looped_on and std.mem.eql(u8, id, profiles.looped)) continue;
             const body = try std.fmt.allocPrint(std.testing.allocator, "{{\"model\":\"{s}\",\"input\":\"x\",\"stream\":true,\"max_output_tokens\":2}}", .{id});
             defer std.testing.allocator.free(body);
             const seen = try sendModels(.responses, body, .{}, names);

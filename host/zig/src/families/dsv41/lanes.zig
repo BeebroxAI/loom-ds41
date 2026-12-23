@@ -721,13 +721,13 @@ const Telemetry = struct {
             first = false;
         };
         try w.print("}}, \"draft_ms\": [{d}, {d:.3}, {d:.3}], \"drafted\": {d}, \"accepted\": {d}, \"committed\": {d}, \"first_rejected\": {d}, \"full_accepted\": {d}, \"eos_drafted\": {d}, \"budget_reached\": {d}", .{ t.draft.n, t.draft.sum, t.draft.sq, t.drafted, t.accepted, t.committed, t.first_rejected, t.full_accepted, t.eos_drafted, t.budget_reached });
-        try w.print(", \"profile\": \"L{d}\"", .{t.profile + 1});
+        if (t.profile == 3) try w.writeAll(", \"profile\": \"LOOPED\"") else try w.print(", \"profile\": \"L{d}\"", .{t.profile + 1});
         const layout = @import("depth.zig");
         const adapter: []const u8 = switch (t.profile) {
             0 => "none",
             1 => "tiny-erc3",
             2 => "mixture88-1214-step128-wide-t1",
-            3 => "mixture88-1214-step128-t2",
+            3 => "slider-looped-1214-step180",
             else => unreachable,
         };
         try w.print(", \"adapter\": \"{s}\", \"target_layers_per_round\": {d}", .{ adapter, try layout.stop(0, 40, t.profile == 3) });
@@ -4165,8 +4165,8 @@ test "a request's telemetry: accepted prefixes, first rejections, full acceptanc
     t.profile = 3;
     const recurrent = try std.json.parseFromSlice(std.json.Value, std.testing.allocator, buf[0..t.write(null, &buf)], .{});
     defer recurrent.deinit();
-    try std.testing.expectEqualStrings("L4", recurrent.value.object.get("profile").?.string);
-    try std.testing.expectEqualStrings("mixture88-1214-step128-t2", recurrent.value.object.get("adapter").?.string);
+    try std.testing.expectEqualStrings("LOOPED", recurrent.value.object.get("profile").?.string);
+    try std.testing.expectEqualStrings("slider-looped-1214-step180", recurrent.value.object.get("adapter").?.string);
     try std.testing.expectEqual(52, recurrent.value.object.get("target_layers_per_round").?.integer);
     // a buffer too small for the object: nothing, rather than a cut JSON
     var small: [16]u8 = undefined;

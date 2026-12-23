@@ -19,7 +19,7 @@ build/ds41.hsaco: build/ds41.loom
 
 HIP_SRC := host/zig/kernels/hip/dsv41
 build/decode.hsaco: kernels/decode.hip kernels/gather.hip kernels/experts.hip kernels/greedy.hip kernels/prefill.hip \
-		kernels/index.hip kernels/dense_f16.hip kernels/lora.hip kernels/workspace.hip $(HIP_SRC)/aux_index.hip \
+		kernels/index.hip kernels/dense_f16.hip kernels/lora.hip kernels/workspace.hip kernels/loop.hip $(HIP_SRC)/aux_index.hip \
 		$(HIP_SRC)/exl3.hip $(HIP_SRC)/exl3_pf.hip $(HIP_SRC)/coll.hip $(HIP_SRC)/abi.h
 	mkdir -p $(@D)
 	$(ROCM)/bin/hipcc --offload-arch=gfx1151 --offload-device-only --no-gpu-bundle-output -O3 -std=c++20 \

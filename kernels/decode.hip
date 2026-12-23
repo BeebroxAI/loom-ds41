@@ -176,3 +176,4 @@ wide_k10_w4_s8(tf_ds_exl3_gargs args) { project_wide<10, 4, 8, 4>(args); }
 #include "dense_f16.hip"
 #include "lora.hip"
 #include "workspace.hip"
+#include "loop.hip"

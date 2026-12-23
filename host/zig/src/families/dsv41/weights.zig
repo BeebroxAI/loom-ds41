@@ -683,7 +683,7 @@ pub fn load(gpa: std.mem.Allocator, d: *const gpu.Driver, src: Source, c: Config
 /// Grouped kernels keep only rotated fp16 activations. Repack W1/W3, plus W2 when
 /// the adapter changes its input. Borrow the table's scales; keep the table intact
 /// for stock and single-pass requests on the same model.
-pub fn loadLoraShared(w: *Weights, d: *const gpu.Driver, src: Source, c: Config, s: plan.Split, adapter: *const @import("lora.zig").Adapter) !void {
+pub fn loadLoraShared(w: *Weights, d: *const gpu.Driver, src: Source, c: Config, s: plan.Split, adapters: []const *const @import("lora.zig").Adapter) !void {
     if (gpu.backend != .hip or c.pack != .flash_1214 or s.world != 2 or s.pair != null) return error.UnsupportedLoraPack;
     const iw = s.inter(c);
     // sharedLora reuses pa [rows, hidden] fp32 for gate, up (fp32) and activation (bf16).
@@ -691,7 +691,14 @@ pub fn loadLoraShared(w: *Weights, d: *const gpu.Driver, src: Source, c: Config,
     var L: Loader = .{ .gpa = w.gpa, .d = d, .src = src, .w = w };
     defer L.deinit();
     for (w.layers, 0..) |*lay, li| {
-        if (!adapter.has(li)) continue;
+        var any_has = false;
+        for (adapters) |ad| {
+            if (ad.has(li)) {
+                any_has = true;
+                break;
+            }
+        }
+        if (!any_has) continue;
         if (lay.shared != null or lay.wo_b.dense != 0 or lay.wo_b_edit != null) return error.UnsupportedLoraPack;
         const ex = &lay.experts;
         const suh = [2]u64{ ex.suh_g, ex.suh_u };
@@ -705,7 +712,9 @@ pub fn loadLoraShared(w: *Weights, d: *const gpu.Driver, src: Source, c: Config,
             l.svh = svh[j] + c.experts * iw * 2;
         }
         lay.lora_gate_up = gu;
-        if (adapter.recurrent()) {
+        var need_down = false;
+        for (adapters) |ad| if (ad.recurrent()) { need_down = true; break; };
+        if (need_down) {
             var buf: [128]u8 = undefined;
             const prefix = try std.fmt.bufPrint(&buf, "layers.{d}.ffn.shared_experts.w2", .{li});
             var down = try L.linearStrips(prefix, null, s.range(iw));

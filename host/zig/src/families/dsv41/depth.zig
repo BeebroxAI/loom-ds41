@@ -9,7 +9,7 @@ const extra = coda - first;
 pub const Visit = struct {
     layer: usize,
     repeat: bool = false,
-    boundary: enum { none, save, enter } = .none,
+    boundary: enum { none, save, enter, exit } = .none,
 };
 
 /// The 1214 decoder is one stretch after the last Engram read. Never carry
@@ -26,7 +26,7 @@ pub inline fn at(step: usize, recurrent: bool) Visit {
     return .{
         .layer = step - extra,
         .repeat = step < coda + extra,
-        .boundary = if (step == coda) .enter else .none,
+        .boundary = if (step == coda) .enter else if (step == coda + extra) .exit else .none,
     };
 }
 
@@ -39,7 +39,7 @@ test "decoder-only split and Engram stretches replay only the core and never the
             switch (v.boundary) {
                 .save => balance += 1,
                 .enter => balance -= 1,
-                .none => {},
+                .exit, .none => {},
             }
             try std.testing.expectEqual(i >= 24 and i < 36, balance == 1);
             try std.testing.expectEqual(visits[v.layer] == 1, v.repeat);

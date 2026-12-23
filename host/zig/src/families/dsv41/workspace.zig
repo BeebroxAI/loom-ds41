@@ -1,12 +1,11 @@
 //! Mixture88 1214 depth two: preserve the input to layer 24 and apply entry.p1
 //! to the result of layer 35. Both TP ranks own complete, identical HC rows.
+//! Slider Looped 1214 also saves pass-0's (s_0, pre_0) before enter overwrites it,
+//! so loop_exit can apply LoopCD and freeze skipped rows before coda L36..39.
 const std = @import("std");
 const gpu = @import("gpu");
 const lora = @import("lora.zig");
 
-// entry.safetensors at 5e234edc344766c26495f7d7dce4173c83219d79. Authenticate
-// the snapshot independently of the manifest used by the projection loader.
-const digest = "7f9c92d1bfb6e670954fdfe664c3041dd8fed10f23dcad5ab86d4402df0ae826";
 const hidden = 5120;
 const hc = 4;
 const rank = 128;
@@ -42,17 +41,22 @@ pub const Workspace = struct {
     pair: u64,
     mid: u64,
     ratio: u64,
+    s_first: u64,
+    pre_first: u64,
     capture: gpu.Function,
     norm: gpu.Function,
     down: gpu.Function,
     up: gpu.Function,
+    first_fn: gpu.Function,
+    exit_fn: gpu.Function,
 
-    pub fn init(gpa: std.mem.Allocator, io: std.Io, d: *const gpu.Driver, kit: *const gpu.Kit, dir: []const u8, max_rows: usize) !Workspace {
+    /// entry_sha comes from the already SHA-256 authenticated loop.json of the adapter.
+    pub fn init(gpa: std.mem.Allocator, io: std.Io, d: *const gpu.Driver, kit: *const gpu.Kit, dir: []const u8, max_rows: usize, entry_sha: []const u8) !Workspace {
         if (max_rows == 0 or max_rows > std.math.maxInt(u16)) return error.BadAdapterGeometry;
         var arena = std.heap.ArenaAllocator.init(gpa);
         defer arena.deinit();
         const a = arena.allocator();
-        const bytes = try lora.checked(a, io, dir, "entry.safetensors", digest, 16 << 20);
+        const bytes = try lora.checked(a, io, dir, "entry.safetensors", entry_sha, 16 << 20);
         const file = try lora.Tensors.parse(a, bytes, 8);
         const entry = try Entry.read(&file, "entry.p1.");
         _ = try Entry.read(&file, "entry.p2."); // validated, not used at depth two
@@ -64,7 +68,9 @@ pub const Workspace = struct {
         const pair_offset = lag_offset + max_rows * pre_bytes;
         const mid_offset = pair_offset + streams * 2 * hidden * @sizeOf(f32);
         const ratio_offset = mid_offset + streams * rank * @sizeOf(f32);
-        var storage = try gpu.DeviceBuffer.alloc(d, ratio_offset + streams * @sizeOf(f32));
+        const s_first_offset = std.mem.alignForward(usize, ratio_offset + streams * @sizeOf(f32), 64);
+        const pre_first_offset = s_first_offset + max_rows * h_bytes;
+        var storage = try gpu.DeviceBuffer.alloc(d, pre_first_offset + max_rows * pre_bytes);
         errdefer storage.free();
         const at = try a.alloc(f32, entry.a.len);
         for (0..rank) |j| {
@@ -82,10 +88,14 @@ pub const Workspace = struct {
             .pair = storage.ptr + pair_offset,
             .mid = storage.ptr + mid_offset,
             .ratio = storage.ptr + ratio_offset,
+            .s_first = storage.ptr + s_first_offset,
+            .pre_first = storage.ptr + pre_first_offset,
             .capture = try kit.function("loom.workspace_save", &.{}),
             .norm = try kit.function("loom.workspace_norm", &.{}),
             .down = try kit.function("loom.workspace_down", &.{}),
             .up = try kit.function("loom.workspace_up", &.{}),
+            .first_fn = try kit.function("loom.loop_save_first", &.{}),
+            .exit_fn = try kit.function("loom.loop_exit", &.{}),
         };
     }
 
@@ -108,6 +118,12 @@ pub const Workspace = struct {
         try launch(self.capture, s, hc, rows, 256, &.{ h, pre, self.anchor, self.lag });
     }
 
+    /// Preserve pass-0 core exit (s_0, pre_0) before enter rewrites (h, pre).
+    pub fn saveFirst(self: *const Workspace, s: gpu.Stream, h: u64, pre: u64, rows: usize) !void {
+        if (rows == 0 or rows > self.max_rows) return error.BadAdapterGeometry;
+        try launch(self.first_fn, s, hc, rows, 256, &.{ h, pre, self.s_first, self.pre_first });
+    }
+
     pub fn enter(self: *const Workspace, s: gpu.Stream, h: u64, pre: u64, rows: usize) !void {
         if (rows == 0 or rows > self.max_rows) return error.BadAdapterGeometry;
         const w = self.storage.ptr;
@@ -120,5 +136,20 @@ pub const Workspace = struct {
             try launch(self.down, s, rank, n, 256, &.{ self.pair, w, self.mid });
             try launch(self.up, s, hidden / 32, n, 128, &.{ self.mid, w + b_offset, w + gs_offset, w + gm_offset, anchor, self.pair, self.ratio, state });
         }
+    }
+
+    /// Between pass 2's core exit and coda L36: LoopCD for looped rows, bitwise pass-0 freeze for skipped rows.
+    pub fn exit(self: *const Workspace, s: gpu.Stream, h: u64, pre: u64, mask: u64, rows: usize, omega: f32) !void {
+        if (rows == 0 or rows > self.max_rows or mask == 0) return error.BadAdapterGeometry;
+        var args: gpu.Args = .{};
+        args.add(@as(u32, hidden));
+        args.add(h);
+        args.add(pre);
+        args.add(self.s_first);
+        args.add(self.pre_first);
+        args.add(mask);
+        args.add(omega);
+        args.add(@as(u32, 0));
+        try gpu.launch.launch(self.exit_fn, .{ .grid = .{ .x = hc, .y = @intCast(rows) }, .block = .{ .x = 256 } }, s, &args);
     }
 };

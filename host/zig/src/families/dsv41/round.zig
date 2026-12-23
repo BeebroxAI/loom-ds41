@@ -532,6 +532,11 @@ pub const Round = struct {
     fn g(rd: *const Round, k: Glue) u64 {
         return rd.glue + @as(u64, @backingInt(k)) * max_rows * 8;
     }
+
+    /// Per-row window-ring slot index (slot * ring_rows + pos % ring_rows) of the last round's rows.
+    pub fn wslotPtr(rd: *const Round) u64 {
+        return rd.g(.wslot);
+    }
 };
 
 /// rounds.py _ix's tensors for these rows (each row's slot and extent), made on the host and uploaded in one copy.
@@ -646,8 +651,8 @@ fn attention(e: *const Engine, rd: *Round, ch: *const Chunk, cs: *const Caches, 
     }
     const lora = e.adapterFor(li);
     if (lora) |adapter| {
-        try adapter.apply(e.s, li, .wq_a, rd.x, rd.qa, R);
-        try adapter.apply(e.s, li, .wkv, rd.x, rd.ykv, R);
+        try adapter.apply(e.s, li, .wq_a, rd.x, rd.qa, R, e.lora_row_mask);
+        try adapter.apply(e.s, li, .wkv, rd.x, rd.ykv, R, e.lora_row_mask);
     }
     try rd.mark(e, .a_in);
     // the indexer's top-k takes every entry it scans (short contexts): its selection needs no scores
@@ -677,7 +682,7 @@ fn attention(e: *const Engine, rd: *Round, ch: *const Chunk, cs: *const Caches, 
         try prompt.groupedRotated(e, ch, R, calls[0..n]);
         if (lora) |adapter| {
             // RoPE must see the adapted query, not just the base projection.
-            try adapter.apply(e.s, li, .wq_b, rd.qr, rd.q, R);
+            try adapter.apply(e.s, li, .wq_b, rd.qr, rd.q, R, e.lora_row_mask);
             try tri_norm.ropeHeads(t, rd.q, rope.cos, rope.sin, pos, rd_dim, false, R, hl, hd);
         }
     }
@@ -847,7 +852,7 @@ fn attention(e: *const Engine, rd: *Round, ch: *const Chunk, cs: *const Caches, 
     const dense_wo_b = lay.wo_b.dense != 0;
     // The merge writes inverse-RoPE bf16 o as well as wo_a's rotated xh.
     // If wo_a changes, defer the wo_b input rotation until after its delta.
-    const adapt_wo_a = lora != null and lora.?.recurrent();
+    const adapt_wo_a = lora != null and lora.?.recurrent() and lora.?.hasTarget(li, .wo_a);
     if ((dense_wo_b or lay.wo_b_edit != null) and two2d(e) != null) return error.NotPortedYet;
     for (lay.wo_a[0..lay.groups], 0..) |wo, gi| {
         const rot: ?exl3_linear.RotOut = if (two2d(e)) |tw| round2d.woRot(tw, lay, col) else if (dense_wo_b or adapt_wo_a) null else .{ .suh = lay.wo_b.suh, .xh = rd.xb, .ldr = @intCast(lay.wo_b.k), .off = @intCast(col) };
@@ -856,7 +861,7 @@ fn attention(e: *const Engine, rd: *Round, ch: *const Chunk, cs: *const Caches, 
         off += R * wo.k;
     }
     try prompt.groupedRotated(e, ch, R, calls[0..lay.groups]);
-    if (adapt_wo_a) try lora.?.applyWoA(e.s, li, rd.o, rd.u, R);
+    if (adapt_wo_a) try lora.?.applyWoA(e.s, li, rd.o, rd.u, R, e.lora_row_mask);
     try rd.mark(e, .a_woa);
     if (two2d(e)) |tw| try round2d.woExchange(tw, e, rd.xb, R); // 2D: the column partner's half of wo_b's input rows
     try rd.mark(e, .a_x);
@@ -869,7 +874,7 @@ fn attention(e: *const Engine, rd: *Round, ch: *const Chunk, cs: *const Caches, 
         try prompt.groupedRotated(e, ch, R, &cb_call);
     }
     // The base and delta both consume the same bf16 u.
-    if (lora) |adapter| try adapter.apply(e.s, li, .wo_b, rd.u, rd.attnOut(e), R);
+    if (lora) |adapter| try adapter.apply(e.s, li, .wo_b, rd.u, rd.attnOut(e), R, e.lora_row_mask);
     // an edited wo_b (edit.zig): this rank's partial rows edited in place, before the gather sums them
     if (lay.wo_b_edit) |ed| try dense.edit(e.dk orelse return error.NoDenseKernels, e.s, ed, rd.attnOut(e), c.hidden, rd.attnOut(e), c.hidden, c.hidden, R, false);
     // the prefetch behind wo_b: the ffn mix's weights, the router, the shared expert's gate
@@ -1036,7 +1041,7 @@ pub const Graphs = struct {
         return g.map.count();
     }
 
-    fn run(g: *Graphs, key: Key, e: *const Engine, rd: *Round, ch: *const Chunk, cs: *const Caches, rings: []const u64, cy: *Carry, li: usize, end: usize) !void {
+    fn run(g: *Graphs, key: Key, e: *Engine, rd: *Round, ch: *const Chunk, cs: *const Caches, rings: []const u64, cy: *Carry, li: usize, end: usize) !void {
         if (g.map.getPtr(key)) |en| {
             if (!std.meta.eql(en.start, cy.*)) return error.GraphStateMismatch;
             try en.exec.launchOn(e.s);
@@ -1070,7 +1075,7 @@ pub const Graphs = struct {
 /// compressed rows, the positional store) are the prompt's, extended by the rows; eh: the Engram host (the rows' n-grams
 /// hashed from `seq`, the whole sequence's ids through the rows'). With `graphs` each stretch runs as its graph and a
 /// probe sees only the round's end (its logits and taps).
-pub fn forward(e: *const Engine, rd: *Round, ch: *const Chunk, cs: *const Caches, rings: []const u64, eh: ?*prompt.EngramHost, seq: []const i32, rows: Rows, context_cap: usize, probe: ?Probe, graphs: ?*Graphs) !void {
+pub fn forward(e: *Engine, rd: *Round, ch: *const Chunk, cs: *const Caches, rings: []const u64, eh: ?*prompt.EngramHost, seq: []const i32, rows: Rows, context_cap: usize, probe: ?Probe, graphs: ?*Graphs) !void {
     const w = e.w;
     const R = rows.ids.len;
     if (R == 0 or R > e.round_rows or rows.pos.len != R) return error.BadRound;
@@ -1145,7 +1150,7 @@ pub fn forward(e: *const Engine, rd: *Round, ch: *const Chunk, cs: *const Caches
 
 /// Layers li .. end of a round (the first stretch starts with the rows' streams, the last ends with the head), from
 /// what the stretch before left (cy), which it updates. No host step: the Engram rows are in rd.e_in already.
-fn stretch(e: *const Engine, rd: *Round, ch: *const Chunk, cs: *const Caches, rings: []const u64, cy: *Carry, li: usize, end: usize, probe: ?Probe) !void {
+fn stretch(e: *Engine, rd: *Round, ch: *const Chunk, cs: *const Caches, rings: []const u64, cy: *Carry, li: usize, end: usize, probe: ?Probe) !void {
     const c = e.c;
     const w = e.w;
     const t = e.t;
@@ -1168,6 +1173,7 @@ fn stretch(e: *const Engine, rd: *Round, ch: *const Chunk, cs: *const Caches, ri
     for (li..stop) |step| {
         const visit = steps.at(step, recurrent);
         const l = visit.layer;
+        if (e.looped_pg) e.loopedVisitLora(l, visit.repeat, e.loop_mask);
         const lay = w.layers[l];
         rd.cur_ratio = lay.ratio;
         if (!visit.repeat and try Probe.reanchor(probe, l, h, pre)) pending = null;
@@ -1183,7 +1189,11 @@ fn stretch(e: *const Engine, rd: *Round, ch: *const Chunk, cs: *const Caches, ri
             const ws = if (e.lora.?.workspace) |*workspace| workspace else return error.MissingLoopWorkspace;
             switch (visit.boundary) {
                 .save => try ws.save(e.s, h, pre, R),
-                .enter => try ws.enter(e.s, h, pre, R),
+                .enter => {
+                    if (e.looped_pg) try ws.saveFirst(e.s, h, pre, R);
+                    try ws.enter(e.s, h, pre, R);
+                },
+                .exit => if (e.looped_pg) try ws.exit(e.s, h, pre, e.loop_mask, R, e.loop_omega),
                 .none => unreachable,
             }
         }

@@ -141,16 +141,36 @@ pub const Engine = struct {
     staging: ?*gpu.Staging = null, // host bytes to the device (upload); required on HIP, where pageable copies are not staged
     dk: ?*const dense.Kernels = null, // dense.hip's GEMV and swiglu (weights with a dense projection need them)
     lora: ?*const @import("lora.zig").Adapter = null,
-    lora_schedule: bool = false, // true = repeat core L24-35 twice (L4); false = single pass (L3). LoRA math uses adapter.recurrent().
+    lora_schedule: bool = false, // true = repeat core L24-35 twice; false = single pass. LoRA math uses adapter.recurrent().
+    lora_visit: u8 = 0, // Slider per-visit mode: 1 = pass-0 core LoRA off (adapterFor returns null); 0 = normal.
+    lora_row_mask: u64 = 0, // Device u32 mask pointer applied to LoRA mid in project (0 = unmasked).
+    looped_pg: bool = false, // true while Slider's per-visit recipe drives adapterFor (setVisitLora updates lora_visit).
+    loop_mask: u64 = 0, // Device u32 per-row took_loop mask read by loop_exit between pass 2 and coda.
+    loop_omega: f32 = 0.3, // Slider LoopCD-Hidden omega (0.30 recipe).
     loop_rings: []const u64 = &.{}, // second-pass window rings, indexed by physical layer
     // engramHalves' rows exchange (engramPeerLoad), by Engram layer: the peer rank's projection of this rank's column
     // half (colHalf's EXL3 strips and scales or FP16 rows); null: the fp32 projections exchange
     engram_peer: [2]?weights.Linear = .{ null, null },
 
     pub inline fn adapterFor(e: *const Engine, li: usize) ?*const @import("lora.zig").Adapter {
-        if (gpu.backend != .hip) return null;
+        if (gpu.backend != .hip or e.lora_visit == 1) return null;
         const adapter = e.lora orelse return null;
         return if (adapter.has(li)) adapter else null;
+    }
+
+    /// Slider Looped recipe per-visit LoRA binding: pass-0 core L24-35 unadapted, pass-2 core L24-35
+    /// core LoRA unmasked, coda L36-39 coda LoRA row-masked by `mask_ptr` (0 disables masking).
+    pub fn loopedVisitLora(e: *Engine, layer: usize, repeat: bool, mask_ptr: u64) void {
+        if (layer >= 24 and layer < 36) {
+            e.lora_visit = if (repeat) 0 else 1;
+            e.lora_row_mask = 0;
+        } else if (layer >= 36 and layer < 40) {
+            e.lora_visit = 0;
+            e.lora_row_mask = mask_ptr;
+        } else {
+            e.lora_visit = 0;
+            e.lora_row_mask = 0;
+        }
     }
 
     pub inline fn recurrentFor(e: *const Engine, li: usize) bool {
@@ -987,12 +1007,12 @@ pub fn attentionToU(e: *const Engine, ch: *Chunk, cs: *const Caches, sh: *Shared
     }
     const lora = e.adapterFor(li);
     if (lora) |adapter| {
-        try adapter.apply(e.s, li, .wq_a, ch.x, ch.qa, n);
-        try adapter.apply(e.s, li, .wkv, ch.x, ch.y, n);
+        try adapter.apply(e.s, li, .wq_a, ch.x, ch.qa, n, e.lora_row_mask);
+        try adapter.apply(e.s, li, .wkv, ch.x, ch.y, n, e.lora_row_mask);
     }
     try tri_basic.rmsnorm(e.t, ch.qa, lay.wq_a.n, lay.q_norm, ch.qr, lay.wq_a.n, c.eps, n, lay.wq_a.n);
     try mm(e, ch, lay.wq_b, ch.qr, lay.wq_a.n, ch.q, .bf16, hl * hd);
-    if (lora) |adapter| try adapter.apply(e.s, li, .wq_b, ch.qr, ch.q, n);
+    if (lora) |adapter| try adapter.apply(e.s, li, .wq_b, ch.qr, ch.q, n, e.lora_row_mask);
     try tri_norm.ropeHeads(e.t, ch.q, rope.cos, rope.sin, ch.pos, rd, false, n, hl, hd);
     // the window keys: the ring's last window - 1 positions before start, then this chunk's rows
     const lo = @max(floor, start -| (c.window - 1));
@@ -1091,7 +1111,7 @@ pub fn attentionToU(e: *const Engine, ch: *Chunk, cs: *const Caches, sh: *Shared
         const dts = [_]exl3_linear.DType{ .bf16, .bf16, .bf16, .bf16 };
         try grouped(e, ch, n, lay.wo_a[0..groups], xs[0..groups], lds[0..groups], outs[0..groups], oss[0..groups], dts[0..groups]);
     }
-    if (lora) |adapter| if (adapter.recurrent()) try adapter.applyWoA(e.s, li, ch.o, ch.u, n);
+    if (lora) |adapter| if (adapter.recurrent()) try adapter.applyWoA(e.s, li, ch.o, ch.u, n, e.lora_row_mask);
 }
 
 /// Project a row range directly into this rank's fp32 gather block. The
@@ -1103,7 +1123,7 @@ pub fn projectAttention(e: *const Engine, ch: *const Chunk, li: usize, first: us
     const out = ch.attnOut(e) + first * d * 4;
     const u = ch.u + first * uw * 2;
     try mmRows(e, ch, rows, lay.wo_b, u, uw, out, .fp32, d);
-    if (e.adapterFor(li)) |adapter| try adapter.apply(e.s, li, .wo_b, u, out, rows);
+    if (e.adapterFor(li)) |adapter| try adapter.apply(e.s, li, .wo_b, u, out, rows, e.lora_row_mask);
     if (lay.wo_b_edit) |ed| try dense.edit(e.dk orelse return error.NoDenseKernels, e.s, ed, out, d, out, d, d, rows, false);
 }
 
@@ -1431,8 +1451,8 @@ fn sharedActivation(e: *const Engine, ch: *const Chunk, w1: weights.Linear, w3: 
     }
     if (adapted_layer) |li| {
         const adapter = e.lora.?;
-        try adapter.apply(e.s, li, .shexp_w1, x, b.g, n);
-        try adapter.apply(e.s, li, .shexp_w3, x, b.u, n);
+        try adapter.apply(e.s, li, .shexp_w1, x, b.g, n, e.lora_row_mask);
+        try adapter.apply(e.s, li, .shexp_w3, x, b.u, n, e.lora_row_mask);
     }
     try dense.swiglu(dk, e.s, b.g, b.u, iw, b.h, iw, n, iw, e.c.swiglu_limit);
 }
@@ -1447,10 +1467,10 @@ pub fn sharedLora(e: *const Engine, ch: *const Chunk, li: usize, x: u64, n: usiz
     const b: SharedBufs = .{ .g = pa, .u = pa + bytes, .h = pa + 2 * bytes };
     const recurrent = adapter.recurrent();
     try sharedActivation(e, ch, gu[0], gu[1], x, n, b, if (recurrent) li else null);
-    if (!recurrent) return adapter.apply(e.s, li, .shexp_w2, b.h, out, n);
+    if (!recurrent) return adapter.apply(e.s, li, .shexp_w2, b.h, out, n, e.lora_row_mask);
     const down = e.w.layers[li].lora_down orelse return error.MissingLoraDown;
     try mmRows(e, ch, n, down, b.h, down.k, pm, .fp32, down.n);
-    try adapter.applySharedDown(e.s, li, b.h, pm, out, n);
+    try adapter.applySharedDown(e.s, li, b.h, pm, out, n, e.lora_row_mask);
 }
 
 /// A block's shared expert run alone (weights.Layer.shared: its down dense, or EXL3 and edited) on n rows of x (bf16

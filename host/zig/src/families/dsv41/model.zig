@@ -23,6 +23,7 @@ const dense = @import("dense.zig");
 const edit_mod = @import("edit.zig");
 const lora = @import("lora.zig");
 const depth = @import("depth.zig");
+const looped_rt = @import("looped_rt.zig");
 const exl3_experts = @import("exl3_experts.zig");
 const ops_mod = @import("ops.zig");
 const exact = @import("exact.zig");
@@ -253,6 +254,18 @@ pub const Model = struct {
     recurrent_adapter: ?lora.Adapter,
     recurrent_graphs: ?round.Graphs,
     t1_wide_graphs: ?round.Graphs,
+    looped_adapter: ?lora.Adapter = null,
+    looped_graphs: ?round.Graphs = null,
+    looped_t1_graphs: ?round.Graphs = null,
+    loop_mask_buf: ?gpu.DeviceBuffer = null,
+    loop_ones_buf: ?gpu.DeviceBuffer = null,
+    mirror_fn: gpu.Function = undefined,
+    mirror_pos_fn: gpu.Function = undefined,
+    /// 0 = <think> phase-gated T=2 + LoopCD; 1 = fixed T=2 (all rows loop) + LoopCD; 2 = T=1 same-adapter (control_t1).
+    looped_mode: u8 = 0,
+    looped_omega: f32 = 0.3,
+    looped_prefill_loop: bool = true,
+    prefill_mirror_rings: bool = false,
     pgraphs: ?draft.PassGraphs = null, // the drafter pass as CUDA graphs (with graphs)
     dpool: ?draft.Pool = null,
     dr: ?draft.Drafter = null,
@@ -374,6 +387,12 @@ pub const Model = struct {
         m.recurrent_adapter = null;
         m.recurrent_graphs = null;
         m.t1_wide_graphs = null;
+        m.looped_adapter = null;
+        m.looped_graphs = null;
+        m.looped_t1_graphs = null;
+        m.loop_mask_buf = null;
+        m.loop_ones_buf = null;
+        m.prefill_mirror_rings = false;
         m.pgraphs = null;
         m.two = null;
         m.rdma_rings = null;
@@ -436,8 +455,9 @@ pub const Model = struct {
         };
         const tiny_dir = adapterDir("TF_DS_TINYERC1");
         const max_dir = adapterDir("TF_DS_LOOP_MAX");
-        if (tiny_dir != null or max_dir != null) {
-            // This adapter was trained on 1214, not the shape-compatible 1017.
+        const looped_dir = adapterDir("TF_DS_LOOPED_DIR");
+        if (tiny_dir != null or max_dir != null or looped_dir != null) {
+            // These adapters were trained on 1214, not the shape-compatible 1017.
             const bundle = std.c.getenv("TF_DS_BUNDLE") orelse return error.WrongAdapterBase;
             if (!std.mem.eql(u8, std.mem.span(bundle), "787f1ff4cc06cd4bbb22dba594df097c4d64a37846880d5700a6f32acbb1cf0e"))
                 return error.WrongAdapterBase;
@@ -452,13 +472,42 @@ pub const Model = struct {
             m.recurrent_adapter = try lora.Adapter.initMax(gpa, io, d, m.kit, o.rank, dir, chunk_rows);
         }
         errdefer if (m.recurrent_adapter) |*adapter| adapter.deinit();
+        if (looped_dir) |dir| {
+            if (c.layers != 40 or c.hidden != 5120 or c.hc != 4 or c.candidate_source != 20) return error.UnsupportedAdapterPlan;
+            for (c.kv_sources.slice()) |li| if (li >= depth.first) return error.UnsupportedAdapterPlan;
+            for (c.dspark_taps.slice()) |li| if (li < depth.coda or li >= 40) return error.UnsupportedAdapterPlan;
+            m.looped_adapter = try lora.Adapter.initLooped(gpa, io, d, m.kit, o.rank, dir, chunk_rows);
+            if (std.c.getenv("TF_DS_LOOPED_MODE")) |v| {
+                const s = std.mem.span(v);
+                if (std.mem.eql(u8, s, "pg")) m.looped_mode = 0 else if (std.mem.eql(u8, s, "t2")) m.looped_mode = 1 else if (std.mem.eql(u8, s, "t1")) m.looped_mode = 2 else return error.BadSetting;
+            }
+            if (std.c.getenv("TF_DS_LOOPED_CD_OMEGA")) |v| {
+                m.looped_omega = std.fmt.parseFloat(f32, std.mem.span(v)) catch return error.BadSetting;
+                if (!(m.looped_omega >= 0 and m.looped_omega <= 2.0)) return error.BadSetting;
+            }
+            if (std.c.getenv("TF_DS_LOOPED_PREFILL")) |v| {
+                const s = std.mem.span(v);
+                if (std.mem.eql(u8, s, "loop")) m.looped_prefill_loop = true else if (std.mem.eql(u8, s, "t1")) m.looped_prefill_loop = false else return error.BadSetting;
+            }
+        }
+        errdefer if (m.looped_adapter) |*adapter| adapter.deinit();
         m.w = try weights.load(gpa, d, .{ .cache = .{ .file = m.cache_file, .index = &m.ix, .io = io } }, c.*, sp, o.drafts, if (edits) |*x| x else null);
         errdefer m.w.deinit();
         if (o.drafts and m.w.dspark == null) return error.NoDrafter;
         // The wider core includes all of TinyERC1's shared-expert strips.
         const widest = if (m.recurrent_adapter != null) &m.recurrent_adapter else &m.efficient;
+        var lora_ads: [2]*const lora.Adapter = undefined;
+        var n_ads: usize = 0;
         if (widest.*) |*adapter| {
-            try weights.loadLoraShared(&m.w, d, .{ .cache = .{ .file = m.cache_file, .index = &m.ix, .io = io } }, c.*, sp, adapter);
+            lora_ads[n_ads] = adapter;
+            n_ads += 1;
+        }
+        if (m.looped_adapter) |*adapter| {
+            lora_ads[n_ads] = adapter;
+            n_ads += 1;
+        }
+        if (n_ads > 0) {
+            try weights.loadLoraShared(&m.w, d, .{ .cache = .{ .file = m.cache_file, .index = &m.ix, .io = io } }, c.*, sp, lora_ads[0..n_ads]);
         }
 
         // the ranks' links (rank 0 listens: rank 1 retries its connect while rank 0 loads), then the collectives: a
@@ -649,7 +698,7 @@ pub const Model = struct {
             r.* = try m.arena.take(m.streams * m.eng.ringBytes());
             try gpu.fill8Async(d, m.stream.handle, r.*, 0, m.streams * m.eng.ringBytes());
         }
-        if (m.recurrent_adapter != null) {
+        if (m.recurrent_adapter != null or m.looped_adapter != null) {
             // Compressed KV is sourced before the repeated core. Only its
             // rolling window is private per visit, per layer and per slot.
             const rings = try a.dupe(u64, m.rings);
@@ -659,6 +708,18 @@ pub const Model = struct {
                 try gpu.fill8Async(d, m.stream.handle, r.*, 0, bytes);
             }
             m.eng.loop_rings = rings;
+        }
+        if (m.looped_adapter != null) {
+            const cap_rows = @max(chunk_rows, round.max_rows);
+            m.loop_mask_buf = try gpu.DeviceBuffer.alloc(d, cap_rows * @sizeOf(u32));
+            m.loop_ones_buf = try gpu.DeviceBuffer.alloc(d, cap_rows * @sizeOf(u32));
+            const ones = try a.alloc(u32, cap_rows);
+            @memset(ones, 1);
+            try m.loop_ones_buf.?.upload(0, std.mem.sliceAsBytes(ones));
+            m.eng.loop_mask = m.loop_mask_buf.?.ptr;
+            m.eng.loop_omega = m.looped_omega;
+            m.mirror_fn = try m.kit.function("loom.loop_swa_mirror", &.{});
+            m.mirror_pos_fn = try m.kit.function("loom.loop_swa_mirror_pos", &.{});
         }
         m.rd = try round.Round.init(&m.eng, &m.arena, a, m.context_cap); // buckets to the context
         m.amax = try m.arena.take(round.max_rows * 4);
@@ -675,6 +736,12 @@ pub const Model = struct {
                 m.recurrent_graphs.?.eager_every = m.graphs.?.eager_every;
                 m.t1_wide_graphs = round.Graphs.init(gpa);
                 m.t1_wide_graphs.?.eager_every = m.graphs.?.eager_every;
+            }
+            if (m.looped_adapter != null) {
+                m.looped_graphs = round.Graphs.init(gpa);
+                m.looped_graphs.?.eager_every = m.graphs.?.eager_every;
+                m.looped_t1_graphs = round.Graphs.init(gpa);
+                m.looped_t1_graphs.?.eager_every = m.graphs.?.eager_every;
             }
         }
         if (o.side) try m.rd.useSide(&m.eng);
@@ -800,6 +867,10 @@ pub const Model = struct {
         if (m.efficient_graphs) |*g| g.deinit();
         if (m.recurrent_graphs) |*g| g.deinit();
         if (m.t1_wide_graphs) |*g| g.deinit();
+        if (m.looped_graphs) |*g| g.deinit();
+        if (m.looped_t1_graphs) |*g| g.deinit();
+        if (m.loop_mask_buf) |*b| b.free();
+        if (m.loop_ones_buf) |*b| b.free();
         if (m.greedy_token) |*token| token.free();
         if (m.pgraphs) |*g| g.deinit();
         if (m.timer) |t| {
@@ -835,6 +906,7 @@ pub const Model = struct {
         m.w.deinit();
         if (m.efficient) |*adapter| adapter.deinit();
         if (m.recurrent_adapter) |*adapter| adapter.deinit();
+        if (m.looped_adapter) |*adapter| adapter.deinit();
         m.cache_file.close(m.io);
         m.ix.deinit();
         m.cache_dir.close(m.io);
@@ -863,7 +935,7 @@ pub const Model = struct {
         if (gpu.backend == .hip) {
             id.kit_abi = gpu.kit.abi_version;
             id.kit_sha256 = @import("loom.zig").identity(m.kit.manifest_sha256);
-            if (m.efficient != null or m.recurrent_adapter != null) {
+            if (m.efficient != null or m.recurrent_adapter != null or m.looped_adapter != null) {
                 var fingerprint = std.crypto.hash.sha2.Sha256.init(.{});
                 fingerprint.update(&id.kit_sha256);
                 if (m.efficient) |*adapter| {
@@ -872,6 +944,10 @@ pub const Model = struct {
                 }
                 if (m.recurrent_adapter) |*adapter| {
                     fingerprint.update("1214:wide-lora24-37:sched-t1-and-t2:cd-off:tp2:");
+                    fingerprint.update(&adapter.pin);
+                }
+                if (m.looped_adapter) |*adapter| {
+                    fingerprint.update("1214:slider-looped-7site-r24-coda40:tp2:");
                     fingerprint.update(&adapter.pin);
                 }
                 id.kit_sha256 = std.fmt.bytesToHex(fingerprint.finalResult(), .lower);
@@ -1170,7 +1246,8 @@ pub const Model = struct {
         return switch (profile) {
             0 => null,
             1 => if (m.efficient) |*adapter| adapter else error.ProfileUnavailable,
-            2, 3 => if (m.recurrent_adapter) |*adapter| adapter else error.ProfileUnavailable,
+            2 => if (m.recurrent_adapter) |*adapter| adapter else error.ProfileUnavailable,
+            3 => if (m.looped_adapter) |*adapter| adapter else error.ProfileUnavailable,
             else => error.UnknownProfile,
         };
     }
@@ -1180,7 +1257,7 @@ pub const Model = struct {
             0 => &m.graphs,
             1 => &m.efficient_graphs,
             2 => &m.t1_wide_graphs,
-            3 => &m.recurrent_graphs,
+            3 => &m.looped_graphs,
             else => return null,
         };
         return if (bank.*) |*g| g else null;
@@ -1188,12 +1265,19 @@ pub const Model = struct {
 
     fn bindLora(m: *Model, profile: u8) !void {
         m.eng.lora = try m.adapterFor(profile);
-        m.eng.lora_schedule = (profile == 3);
+        m.eng.lora_schedule = (profile == 3 and m.looped_mode != 2);
+        m.eng.looped_pg = (profile == 3 and m.looped_mode != 2 and m.eng.lora != null);
+        m.eng.lora_visit = 0;
+        m.eng.lora_row_mask = 0;
     }
 
     fn unbindLora(m: *Model) void {
         m.eng.lora = null;
         m.eng.lora_schedule = false;
+        m.eng.looped_pg = false;
+        m.eng.lora_visit = 0;
+        m.eng.lora_row_mask = 0;
+        m.prefill_mirror_rings = false;
     }
 
     fn visitPrompt(m: *Model, ch: *prompt.Chunk, visit: depth.Visit) !u64 {
@@ -1201,13 +1285,10 @@ pub const Model = struct {
             // Both the anchor and the first pass output include the preceding
             // MoE gather. The entry also restores the anchor's lagged HC pre.
             try prompt.engramPost(&m.eng, ch);
-            const workspace = &m.eng.lora.?.workspace.?;
-            if (visit.boundary == .save)
-                try workspace.save(m.eng.s, ch.h, ch.pre, ch.n)
-            else
-                try workspace.enter(m.eng.s, ch.h, ch.pre, ch.n);
+            try looped_rt.boundaryWork(m, ch, visit);
         }
         if (visit.repeat) return m.eng.loop_rings[visit.layer] + m.fill_slot * m.eng.ringBytes();
+        looped_rt.maybeMirrorPrompt(m, ch, visit.layer);
         return m.ring_view[visit.layer];
     }
 
@@ -1220,6 +1301,7 @@ pub const Model = struct {
         try m.bindLora(profile);
         defer m.unbindLora();
         if (n == 0 or n > chunk_rows or seq.len != start + n) return error.BadChunk;
+        try looped_rt.prefillSetup(m, profile, n);
         if (m.split_min > 0) {
             const s = splitAt(n, replay -| start, m.ch.cap, m.ch2.?.cap) orelse 0;
             if (s >= m.split_min or n > m.ch.cap) {
@@ -1292,6 +1374,7 @@ pub const Model = struct {
         const recurrent = e.lora != null and e.lora_schedule;
         for (0..try depth.stop(0, c.layers, recurrent)) |step| {
             const visit = depth.at(step, recurrent);
+            if (e.looped_pg) e.loopedVisitLora(visit.layer, visit.repeat, e.loop_mask);
             const li = visit.layer;
             const ring = try m.visitPrompt(ch, visit);
             if (li == c.layers / 2) {
@@ -1648,6 +1731,7 @@ pub const Model = struct {
         const recurrent = e.lora != null and e.lora_schedule;
         for (cut..try depth.stop(cut, c.layers, recurrent)) |step| {
             const visit = depth.at(step, recurrent);
+            if (e.looped_pg) e.loopedVisitLora(visit.layer, visit.repeat, e.loop_mask);
             const li = visit.layer;
             try m.paceSplit(li);
             const ring = try m.visitPrompt(ch, visit);
@@ -1739,7 +1823,7 @@ pub const Model = struct {
         const e = &m.eng;
         if (m.prof) try m.stream.synchronize(); // (the GPU idle, so the issue time shows whether the host keeps it fed)
         const t0 = m.now();
-        try round.forward(e, &m.rd, &m.ch, &m.caches, m.rings, if (m.eh) |*x| x else null, &.{}, rows, m.context_cap, null, m.graphsFor(profile));
+        try looped_rt.forwardVerify(m, rows, profile);
         if (m.prof) {
             m.t_enqueue = m.now() - t0;
             try m.stream.synchronize();
@@ -1906,6 +1990,7 @@ test "unloaded or unknown loop profiles never resolve to the stock model" {
     var m: Model = undefined;
     m.efficient = null;
     m.recurrent_adapter = null;
+    m.looped_adapter = null;
     try std.testing.expectError(error.ProfileUnavailable, m.adapterFor(3));
     try std.testing.expectError(error.ProfileUnavailable, m.adapterFor(2));
     try std.testing.expect(try m.adapterFor(0) == null);
@@ -1915,8 +2000,8 @@ test "unloaded or unknown loop profiles never resolve to the stock model" {
     defer m.graphs.?.deinit();
     m.efficient_graphs = round.Graphs.init(std.testing.allocator);
     defer m.efficient_graphs.?.deinit();
-    m.recurrent_graphs = round.Graphs.init(std.testing.allocator);
-    defer m.recurrent_graphs.?.deinit();
+    m.looped_graphs = round.Graphs.init(std.testing.allocator);
+    defer m.looped_graphs.?.deinit();
     m.t1_wide_graphs = round.Graphs.init(std.testing.allocator);
     defer m.t1_wide_graphs.?.deinit();
     m.graphsFor(3).?.captured = 9;
