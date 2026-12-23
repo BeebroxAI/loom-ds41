@@ -1,0 +1,106 @@
+{
+  "models": {
+    "ids": [
+      "dsv41-1214-loom-ab",
+      "dsv41-1214-loom-ab-efficient",
+      "dsv41-1214-loom-ab-wide-t1",
+      "dsv41-1214-loom-ab-looped"
+    ],
+    "max_404": true,
+    "ok": true
+  },
+  "think_graph_replay": {
+    "ok": true,
+    "runs": [
+      {
+        "status": 200,
+        "profile": "LOOPED",
+        "adapter": "slider-looped-1214-step180",
+        "graphs": {
+          "captured": 0,
+          "replayed": 123,
+          "eager": 0
+        },
+        "chars": 309
+      },
+      {
+        "status": 200,
+        "profile": "LOOPED",
+        "adapter": "slider-looped-1214-step180",
+        "graphs": {
+          "captured": 0,
+          "replayed": 123,
+          "eager": 0
+        },
+        "chars": 309
+      },
+      {
+        "status": 200,
+        "profile": "LOOPED",
+        "adapter": "slider-looped-1214-step180",
+        "graphs": {
+          "captured": 0,
+          "replayed": 123,
+          "eager": 0
+        },
+        "chars": 309
+      }
+    ]
+  },
+  "nonthink_l1_match": {
+    "match": 0,
+    "of": 6,
+    "expect_exact": false,
+    "ok": true,
+    "details": [
+      {
+        "match": false,
+        "l1_chars": 120,
+        "loop_chars": 132,
+        "l1_profile": "L1",
+        "loop_profile": "LOOPED"
+      },
+      {
+        "match": false,
+        "l1_chars": 39,
+        "loop_chars": 4,
+        "l1_profile": "L1",
+        "loop_profile": "LOOPED"
+      },
+      {
+        "match": false,
+        "l1_chars": 42,
+        "loop_chars": 46,
+        "l1_profile": "L1",
+        "loop_profile": "LOOPED"
+      },
+      {
+        "match": false,
+        "l1_chars": 306,
+        "loop_chars": 14,
+        "l1_profile": "L1",
+        "loop_profile": "LOOPED"
+      },
+      {
+        "match": false,
+        "l1_chars": 137,
+        "loop_chars": 65,
+        "l1_profile": "L1",
+        "loop_profile": "LOOPED"
+      },
+      {
+        "match": false,
+        "l1_chars": 351,
+        "loop_chars": 3,
+        "l1_profile": "L1",
+        "loop_profile": "LOOPED"
+      }
+    ]
+  },
+  "mixed_think_batch": {
+    "ok": true,
+    "all_ok": 8,
+    "of": 8
+  },
+  "verdict": "PASS"
+}

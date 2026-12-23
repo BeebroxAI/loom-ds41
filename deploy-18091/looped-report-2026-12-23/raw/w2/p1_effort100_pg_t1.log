@@ -1,0 +1,35 @@
+Measuring 20 s idle pair GPU power baseline...
+Mean idle pair GPU W = 26.57436745632511
+q0 dsv41-1214-loom-ab     p15          ok=1 wall=17.0s tok=1101 fin=stop J=4414.43 ttft_ms=361.79
+q0 dsv41-1214-loom-ab     p19          ok=1 wall=5.6s tok=383 fin=stop J=1573.52 ttft_ms=369.61
+q0 dsv41-1214-loom-ab     m05          ok=1 wall=3.6s tok=266 fin=stop J=968.74 ttft_ms=268.69
+q0 dsv41-1214-loom-ab     m15          ok=0 wall=2.6s tok=159 fin=stop J=700.44 ttft_ms=289.8
+q0 41-1214-loom-ab-looped p15          ok=0 wall=256.0s tok=16384 fin=length J=66743.27 ttft_ms=358.53
+q0 41-1214-loom-ab-looped p19          ok=1 wall=29.8s tok=985 fin=stop J=7694.2 ttft_ms=371.47
+q0 41-1214-loom-ab-looped m05          ok=1 wall=4.3s tok=224 fin=stop J=1100.62 ttft_ms=270.64
+q0 41-1214-loom-ab-looped m15          ok=1 wall=35.7s tok=1064 fin=stop J=9266.48 ttft_ms=289.12
+q1 41-1214-loom-ab-looped p12          ok=1 wall=17.0s tok=678 fin=stop J=4436.3 ttft_ms=331.7
+q1 41-1214-loom-ab-looped p02          ok=1 wall=5.7s tok=288 fin=stop J=1472.35 ttft_ms=348.47
+q1 41-1214-loom-ab-looped p07          ok=0 wall=19.2s tok=721 fin=stop J=4989.9 ttft_ms=323.86
+q1 41-1214-loom-ab-looped p03          ok=1 wall=10.5s tok=394 fin=stop J=2691.16 ttft_ms=379.66
+q1 dsv41-1214-loom-ab     p12          ok=1 wall=116.0s tok=7082 fin=stop J=30146.33 ttft_ms=333.14
+q1 dsv41-1214-loom-ab     p02          ok=1 wall=2.2s tok=134 fin=stop J=549.82 ttft_ms=380.03
+q1 dsv41-1214-loom-ab     p07          ok=1 wall=4.8s tok=360 fin=stop J=1268.34 ttft_ms=324.83
+q1 dsv41-1214-loom-ab     p03          ok=1 wall=2.9s tok=188 fin=stop J=745.21 ttft_ms=391.91
+q2 dsv41-1214-loom-ab     p14          ok=1 wall=11.8s tok=718 fin=stop J=3060.1 ttft_ms=368.91
+q2 dsv41-1214-loom-ab     p17          ok=1 wall=2.9s tok=200 fin=stop J=753.8 ttft_ms=315.49
+q2 dsv41-1214-loom-ab     p11          ok=1 wall=6.6s tok=421 fin=stop J=1722.1 ttft_ms=313.93
+q2 dsv41-1214-loom-ab     p06          ok=0 wall=3.4s tok=182 fin=stop J=867.39 ttft_ms=379.28
+q2 41-1214-loom-ab-looped p14          ok=1 wall=65.9s tok=2905 fin=stop J=17105.21 ttft_ms=302.74
+q2 41-1214-loom-ab-looped p17          ok=1 wall=6.0s tok=264 fin=stop J=1556.55 ttft_ms=294.6
+q2 41-1214-loom-ab-looped p11          ok=0 wall=302.4s tok=16384 fin=length J=78591.36 ttft_ms=311.37
+q2 41-1214-loom-ab-looped p06          ok=0 wall=154.3s tok=8387 fin=stop J=40018.21 ttft_ms=353.12
+q3 41-1214-loom-ab-looped p09          ok=1 wall=24.1s tok=854 fin=stop J=6202.89 ttft_ms=332.64
+q3 41-1214-loom-ab-looped p04          ok=0 wall=44.1s tok=1709 fin=stop J=11347.15 ttft_ms=357.75
+q3 41-1214-loom-ab-looped m16          ok=0 wall=32.8s tok=1682 fin=stop J=8434.79 ttft_ms=273.86
+q3 41-1214-loom-ab-looped p10          ok=1 wall=6.1s tok=210 fin=stop J=1554.25 ttft_ms=434.9
+q3 dsv41-1214-loom-ab     p09          ok=1 wall=9.4s tok=613 fin=stop J=2415.54 ttft_ms=328.02
+q3 dsv41-1214-loom-ab     p04          ok=0 wall=4.5s tok=294 fin=stop J=1150.02 ttft_ms=356.65
+q3 dsv41-1214-loom-ab     m16          ok=1 wall=2.6s tok=186 fin=stop J=621.99 ttft_ms=333.98
+q3 dsv41-1214-loom-ab     p10          ok=1 wall=3.1s tok=222 fin=stop J=786.03 ttft_ms=327.27
+SUMMARY: {"dsv41-1214-loom-ab": {"tasks": 16, "solved": 13, "success_rate": 0.8125, "cap_hit_rate": 0.0, "wall_s_per_solved": 15.31, "j_per_solved": 3980.3, "j_per_solved_idle_sub": 3573.6, "mean_ttft_ms": 340.2, "mean_tokens": 781.8, "ssd_flags": 5, "errors": 0}, "dsv41-1214-loom-ab-looped": {"tasks": 16, "solved": 10, "success_rate": 0.625, "cap_hit_rate": 0.125, "wall_s_per_solved": 101.38, "j_per_solved": 26320.5, "j_per_solved_idle_sub": 23626.3, "mean_ttft_ms": 333.4, "mean_tokens": 3320.8, "ssd_flags": 12, "errors": 0}}

@@ -1,0 +1,15 @@
+[12:32:47] SMU No response: strix4=0 strix3=0
+[12:32:50] Production stopped and verified gone.
+[12:32:51] Preflight dry-run passed.
+[12:32:51] === ARM PG_PFLOOP starting (mode=pg prefill=loop) ===
+[12:33:46] ARM PG_PFLOOP READY on loopback (["dsv41-1214-loom-ab","dsv41-1214-loom-ab-efficient","dsv41-1214-loom-ab-wide-t1","dsv41-1214-loom-ab-looped"])
+[12:36:57] PG_PFLOOP m1_gates verdict: GATE 1_models_spoof_unavailable: PASS;GATE 2_schedule_and_telemetry: PASS;GATE 3_stock_L1_token_parity: PASS;GATE 4_draft_vs_native_greedy_parity: PASS;GATE 5_graph_capture_and_L3_isolation: FAIL;OVERALL GATES: FAIL in 190.9s;
+[12:37:17] PG_PFLOOP extra checks: MODELS_CHECK: {'ids': ['dsv41-1214-loom-ab', 'dsv41-1214-loom-ab-efficient', 'dsv41-1214-loom-ab-wide-t1', 'dsv41-1214-loom-ab-looped'], 'max_404': True, 'ok': True} THINK_GRAPH_REPLAY: {"ok": true, "runs": [{"status": 200, "profile": "LOOPED", "adapter": "slider-looped-1214-step180", "graphs": {"captured": 0, "replayed": 123, "eager": 0}, "chars": 309}, {"status" NONTHINK_L1_MATCH: {"match": 0, "of": 6, "expect_exact": false, "ok": true, "details": [{"match": false, "l1_chars": 120, "loop_chars": 132, "l1_profile": "L1", "loop_profile": "LOOPED"}, {"match": fa MIXED_THINK_BATCH: {'ok': True, 'all_ok': 8, 'of': 8} EXTRA_CHECKS_VERDICT: PASS 
+[12:53:28] Arm1 think75 panel done: SUMMARY: {"dsv41-1214-loom-ab": {"tasks": 48, "solved": 45, "success_rate": 0.9375, "cap_hit_rate": 0.0, "wall_s_per_solved": 3.03, "j_per_solved": 776.7, "j_per_solved_idle_sub": 689.9, "mean_ttft_ms
+[12:55:29] Arm1 nonthink panel done
+[12:55:34] ARM PG_PFLOOP stopped and processes verified gone.
+[12:55:34] === ARM PG_PFT1 starting (mode=pg prefill=t1) ===
+[12:56:39] ARM PG_PFT1 FAILED readiness
+dsv41-loop-arm.service: Main process exited, code=exited, status=1/FAILURE
+dsv41-loop-arm.service: Failed with result 'exit-code'.
+[12:56:39] EXIT trap (PROD_STOPPED=1 rc=5): cleaning up and restoring...

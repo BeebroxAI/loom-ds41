@@ -1,0 +1,22 @@
+[13:06:05] Production stopped and verified gone.
+[13:06:06] Preflight dry-run passed.
+[13:06:06] === ARM PG_PFT1 (mode=pg prefill=t1) attempt 1 starting ===
+[13:07:01] ARM PG_PFT1 READY on loopback (["dsv41-1214-loom-ab","dsv41-1214-loom-ab-efficient","dsv41-1214-loom-ab-wide-t1","dsv41-1214-loom-ab-looped"])
+[13:07:01] PG_PFT1 m1_gates verdict: 
+[13:07:23] PG_PFT1 extra checks: MODELS_CHECK: {'ids': ['dsv41-1214-loom-ab', 'dsv41-1214-loom-ab-efficient', 'dsv41-1214-loom-ab-wide-t1', 'dsv41-1214-loom-ab-looped'], 'max_404': True, 'ok': True} THINK_GRAPH_REPLAY: {"ok": true, "runs": [{"status": 200, "profile": "LOOPED", "adapter": "slider-looped-1214-step180", "graphs": {"captured": 15, "replayed": 96, "eager": 0}, "chars": 302}, {"status" NONTHINK_L1_MATCH: {"match": 5, "of": 6, "expect_exact": true, "ok": false, "details": [{"match": false, "l1_chars": 120, "loop_chars": 138, "l1_profile": "L1", "loop_profile": "LOOPED"}, {"match": tr MIXED_THINK_BATCH: {'ok': True, 'all_ok': 8, 'of': 8} EXTRA_CHECKS_VERDICT: FAIL 
+[13:19:47] Arm2 think75 panel done: SUMMARY: {"dsv41-1214-loom-ab": {"tasks": 48, "solved": 45, "success_rate": 0.9375, "cap_hit_rate": 0.0, "wall_s_per_solved": 3.03, "j_per_solved": 778.3, "j_per_solved_idle_sub": 686.6, "mean_ttft_ms
+[13:21:50] Arm2 nonthink panel done.
+[13:42:29] Arm2 effort100 slice done.
+[13:42:35] ARM PG_PFT1 stopped and processes verified gone.
+[13:42:35] === ARM T1_SAME (mode=t1 prefill=t1) attempt 1 starting ===
+[13:43:42] ARM T1_SAME READY on loopback (["dsv41-1214-loom-ab","dsv41-1214-loom-ab-efficient","dsv41-1214-loom-ab-wide-t1","dsv41-1214-loom-ab-looped"])
+[13:44:53] Arm3 L1 parity: short_draft_07   match=True sha=7acef20cdaa10f1a ref=7acef20cdaa10f1a {"checked": 33, "mismatches": [], "verdict": "PASS"} 
+[13:49:56] Arm3 think75 panel done: SUMMARY: {"dsv41-1214-loom-ab": {"tasks": 48, "solved": 34, "success_rate": 0.7083, "cap_hit_rate": 0.0, "wall_s_per_solved": 3.02, "j_per_solved": 777.2, "j_per_solved_idle_sub": 691.2, "mean_ttft_ms
+[13:50:00] ARM T1_SAME stopped and processes verified gone.
+[13:50:00] All arms complete.
+[13:50:00] EXIT trap (PROD_STOPPED=1 rc=0): cleaning up and restoring production...
+[13:50:00] Production restore attempt 1...
+[13:59:12] Production attempt 1 did not become healthy; cleaning and retrying...
+[13:59:12] Production restore attempt 2...
+[14:08:23] Production attempt 2 did not become healthy; cleaning and retrying...
+[14:08:23] ERROR: production failed to become ready after 2 attempts!

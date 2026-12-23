@@ -1,0 +1,4 @@
+usage: m1_gates_looped.py [-h] [--url URL] --pre-l1 PRE_L1
+                          [--l1-script L1_SCRIPT] --out OUT
+                          [--rescore RESCORE]
+m1_gates_looped.py: error: the following arguments are required: --pre-l1
