@@ -1,0 +1,37 @@
+{
+  "M2_stock_PF_EIO": [
+    "{\"follow_refused\": \"ReadFailed\"}",
+    "warning: collectives: rank 0 rdma proxy exchange of gather 315 (prompt_engram layer 1, 6291456 bytes) after 2 ms: the peer closed its control socket (PeerLost)",
+    "{\"follow_refused\": \"CollectiveFailed\"}",
+    "{\"rank\": 1, \"follow\": \"CollectiveFailed\"}",
+    "error: dsv41: the TP pair failed (PeerLost); rank 0 exits",
+    "[tensorfold] ended cmpl-7cb0756b2707087b865bae758e709545 reason=error (PeerLost) prompt=6000 tokens=0 after=7.59s"
+  ],
+  "M2_stock_DEC_EIO": [
+    "{\"follow_refused\": \"ReadFailed\"}",
+    "warning: collectives: rank 0 rdma proxy exchange of gather 2144 (round_engram layer 1, 102400 bytes) after 30000 ms: no write from the peer within the progress deadline (Timeout)",
+    "error: dsv41: the TP pair failed (Timeout); rank 0 exits",
+    "[tensorfold] ended cmpl-cb42f7ec2f621bde0dc621de0477141c reason=error (Timeout) prompt=512 tokens=23 after=31.25s",
+    "[tensorfold] stream error: Timeout",
+    "{\"rank\": 1, \"follow\": \"PeerDown\"}"
+  ],
+  "FailFast_PF_EIO": [
+    "warning: dsv41 engram: local row read failed (ReadFailed); failing the TP pair (error.EngramFault)",
+    "{\"follow_refused\": \"EngramFault\"}",
+    "{\"rank\": 1, \"follow\": \"EngramFault\"}",
+    "dsv41: rank 1 stops: TP pair broken (EngramFault)",
+    "warning: collectives: rank 0 rdma proxy exchange of gather 604 (round_engram layer 1, 102400 bytes) after 123 ms: the peer closed its control socket (PeerLost)",
+    "error: dsv41: the TP pair failed (PeerLost); rank 0 exits",
+    "[tensorfold] ended cmpl-613657baaecedb3e7969692564d72b97 reason=error (PeerLost) prompt=6000 tokens=1 after=3.85s"
+  ],
+  "FailFast_DEC_EIO": [
+    "warning: dsv41 engram: local row read failed (ReadFailed); failing the TP pair (error.EngramFault)",
+    "{\"follow_refused\": \"EngramFault\"}",
+    "{\"rank\": 1, \"follow\": \"EngramFault\"}",
+    "dsv41: rank 1 stops: TP pair broken (EngramFault)",
+    "warning: collectives: rank 0 rdma proxy exchange of gather 2142 (round_attn layer 0, 20480 bytes) after 132 ms: the peer closed its control socket (PeerLost)",
+    "error: dsv41: the TP pair failed (PeerLost); rank 0 exits",
+    "[tensorfold] ended cmpl-20ba738094b7dc7436346ef3eff02121 reason=error (PeerLost) prompt=512 tokens=23 after=1.33s",
+    "[tensorfold] stream error: PeerLost"
+  ]
+}

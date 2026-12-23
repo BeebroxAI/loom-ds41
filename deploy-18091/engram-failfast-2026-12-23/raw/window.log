@@ -1,0 +1,27 @@
+[18:50:02] SMU No response: strix4=0 strix3=0
+[18:50:05] Production stopped and verified gone.
+=== M2_stock_PF_EIO ===
+M2_stock_PF_EIO attempt 1: systemd-run rc=0
+M2_stock_PF_EIO attempt 1: ready=True after 108.8s
+M2_stock_PF_EIO smoke={'ok': True, 'content': '132'} preload='LD_PRELOAD=/home/cylon_halo3_ai/loom/sched-20261220/m1/ff_inject/fault_pread.so'
+M2_stock_PF_EIO result: {"ready": true, "startup_s": 108.8, "pre_smoke": {"ok": true, "content": "132"}, "rank1_ld_preload_env": "LD_PRELOAD=/home/cylon_halo3_ai/loom/sched-20261220/m1/ff_inject/fault_pread.so", "t_fault": 1798051920.6058145, "http_ok": false, "http_status": 500, "http_err": "{\"error\": {\"message\": \"PeerLost\"}}", "http_content": "", "http_dt_s": 5.359, "r1_exit_dt_s": 3.764, "r0_exit_dt_s": 5.979, "procs_alive_after": [0, 0], "injected_count": 16}
+=== M2_stock_DEC_EIO ===
+M2_stock_DEC_EIO attempt 1: systemd-run rc=0
+M2_stock_DEC_EIO attempt 1: ready=True after 56.5s
+M2_stock_DEC_EIO smoke={'ok': True, 'content': '132'} preload='LD_PRELOAD=/home/cylon_halo3_ai/loom/sched-20261220/m1/ff_inject/fault_pread.so'
+M2_stock_DEC_EIO result: {"ready": true, "startup_s": 56.5, "pre_smoke": {"ok": true, "content": "132"}, "rank1_ld_preload_env": "LD_PRELOAD=/home/cylon_halo3_ai/loom/sched-20261220/m1/ff_inject/fault_pread.so", "http_ok": true, "http_status": 200, "http_err": "", "chunks_before": 0, "chunks_after": 24, "http_dt_s": 30.268, "r1_exit_dt_s": 30.963, "r0_exit_dt_s": 30.963, "procs_alive_after": [0, 0], "injected_count": 12}
+=== FailFast_PF_EIO ===
+FailFast_PF_EIO attempt 1: systemd-run rc=0
+FailFast_PF_EIO attempt 1: ready=True after 62.5s
+FailFast_PF_EIO smoke={'ok': True, 'content': '132'} preload='LD_PRELOAD=/home/cylon_halo3_ai/loom/sched-20261220/m1/ff_inject/fault_pread.so'
+FailFast_PF_EIO result: {"ready": true, "startup_s": 62.5, "pre_smoke": {"ok": true, "content": "132"}, "rank1_ld_preload_env": "LD_PRELOAD=/home/cylon_halo3_ai/loom/sched-20261220/m1/ff_inject/fault_pread.so", "t_fault": 1798052091.6628218, "http_ok": false, "http_status": 500, "http_err": "{\"error\": {\"message\": \"PeerLost\"}}", "http_content": "", "http_dt_s": 1.443, "r1_exit_dt_s": 1.543, "r0_exit_dt_s": 2.265, "procs_alive_after": [0, 0], "injected_count": 11}
+=== FailFast_DEC_EIO ===
+FailFast_DEC_EIO attempt 1: systemd-run rc=0
+FailFast_DEC_EIO attempt 1: ready=True after 48.5s
+FailFast_DEC_EIO smoke={'ok': True, 'content': '132'} preload='LD_PRELOAD=/home/cylon_halo3_ai/loom/sched-20261220/m1/ff_inject/fault_pread.so'
+FailFast_DEC_EIO result: {"ready": true, "startup_s": 48.5, "pre_smoke": {"ok": true, "content": "132"}, "rank1_ld_preload_env": "LD_PRELOAD=/home/cylon_halo3_ai/loom/sched-20261220/m1/ff_inject/fault_pread.so", "http_ok": true, "http_status": 200, "http_err": "", "chunks_before": 0, "chunks_after": 24, "http_dt_s": 0.358, "r1_exit_dt_s": 0.195, "r0_exit_dt_s": 0.935, "procs_alive_after": [0, 0], "injected_count": 12}
+ALL_FAULT_SCENARIOS_DONE
+[18:56:00] ff2 driver finished rc=0
+[18:56:00] EXIT trap (PROD_STOPPED=1 rc=0): cleaning up and restoring...
+[19:06:40] ERROR: production failed to become ready!
+[19:06:40] Window finished (rc=0). Dir: /home/cylon_halo4_ai/loom/sched-20261220/m1/ff2win-20261223T185002Z

@@ -1,0 +1,3 @@
+run 0: f16=55.6 TF/s (75.40ms) iu8=55.6 TOPS (75.46ms) iu4=110.8 TOPS (37.85ms)
+run 1: f16=55.5 TF/s (75.55ms) iu8=55.5 TOPS (75.51ms) iu4=110.7 TOPS (37.90ms)
+run 2: f16=55.5 TF/s (75.62ms) iu8=55.5 TOPS (75.63ms) iu4=110.4 TOPS (37.99ms)

@@ -1,0 +1,42 @@
+m=1024 k=5120 n=1280:
+  quant_x        0.1589 ms (  84.5 TF/s)
+  i8 128x128     0.9871 ms (  13.6 TF/s)
+  i8 128x64      0.9256 ms (  14.5 TF/s)
+  i8 64x64       0.7620 ms (  17.6 TF/s)
+  rel_L2_vs_dequantW = 0.64539%, cos = 0.999979
+m=2048 k=5120 n=1280:
+  quant_x        0.2645 ms ( 101.5 TF/s)
+  i8 128x128     1.9920 ms (  13.5 TF/s)
+  i8 128x64      1.8589 ms (  14.4 TF/s)
+  i8 64x64       1.4516 ms (  18.5 TF/s)
+  rel_L2_vs_dequantW = 0.66153%, cos = 0.999978
+m=1024 k=5120 n=512:
+  quant_x        0.1301 ms (  41.3 TF/s)
+  i8 128x128     0.4797 ms (  11.2 TF/s)
+  i8 128x64      0.4622 ms (  11.6 TF/s)
+  i8 64x64       0.4099 ms (  13.1 TF/s)
+  rel_L2_vs_dequantW = 0.64539%, cos = 0.999979
+m=1024 k=1280 n=16384:
+  quant_x        0.0214 ms (2007.6 TF/s)
+  i8 128x128     3.6244 ms (  11.9 TF/s)
+  i8 128x64      3.4375 ms (  12.5 TF/s)
+  i8 64x64       2.1950 ms (  19.6 TF/s)
+  rel_L2_vs_dequantW = 0.63446%, cos = 0.999980
+m=2048 k=1280 n=16384:
+  quant_x        0.0401 ms (2141.0 TF/s)
+  i8 128x128     7.1197 ms (  12.1 TF/s)
+  i8 128x64      6.7115 ms (  12.8 TF/s)
+  i8 64x64       4.3245 ms (  19.9 TF/s)
+  rel_L2_vs_dequantW = 0.65455%, cos = 0.999979
+m=1024 k=4096 n=4096:
+  quant_x        0.1326 ms ( 259.2 TF/s)
+  i8 128x128     3.0575 ms (  11.2 TF/s)
+  i8 128x64      2.8373 ms (  12.1 TF/s)
+  i8 64x64       1.8036 ms (  19.1 TF/s)
+  rel_L2_vs_dequantW = 0.64113%, cos = 0.999979
+m=1024 k=4096 n=5120:
+  quant_x        0.1325 ms ( 324.1 TF/s)
+  i8 128x128     4.6664 ms (   9.2 TF/s)
+  i8 128x64      4.5514 ms (   9.4 TF/s)
+  i8 64x64       2.2506 ms (  19.1 TF/s)
+  rel_L2_vs_dequantW = 0.64113%, cos = 0.999979

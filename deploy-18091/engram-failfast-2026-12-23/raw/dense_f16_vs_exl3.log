@@ -1,0 +1,40 @@
+k=5120 n=1280 m=1024:
+  dense_f16_mm     0.616 ms (21.8 TF/s)
+  exl3 m128        0.446 ms (30.1 TF/s)
+  exl3 m256        0.371 ms (36.2 TF/s)
+k=5120 n=1280 m=2048:
+  dense_f16_mm     0.980 ms (27.4 TF/s)
+  exl3 m128        0.947 ms (28.4 TF/s)
+  exl3 m256        0.726 ms (37.0 TF/s)
+k=5120 n=512 m=1024:
+  dense_f16_mm     0.258 ms (20.8 TF/s)
+  exl3 m128        0.257 ms (20.9 TF/s)
+  exl3 m256        0.218 ms (24.6 TF/s)
+k=5120 n=512 m=2048:
+  dense_f16_mm     0.511 ms (21.0 TF/s)
+  exl3 m128        0.458 ms (23.5 TF/s)
+  exl3 m256        0.386 ms (27.8 TF/s)
+k=1280 n=16384 m=1024:
+  dense_f16_mm     1.576 ms (27.3 TF/s)
+  exl3 m128        1.502 ms (28.6 TF/s)
+  exl3 m256        1.355 ms (31.7 TF/s)
+k=1280 n=16384 m=2048:
+  dense_f16_mm     3.803 ms (22.6 TF/s)
+  exl3 m128        2.932 ms (29.3 TF/s)
+  exl3 m256        2.618 ms (32.8 TF/s)
+k=4096 n=4096 m=1024:
+  dense_f16_mm     1.637 ms (21.0 TF/s)
+  exl3 m128        1.078 ms (31.9 TF/s)
+  exl3 m256        1.152 ms (29.8 TF/s)
+k=4096 n=4096 m=2048:
+  dense_f16_mm     2.947 ms (23.3 TF/s)
+  exl3 m128        2.512 ms (27.4 TF/s)
+  exl3 m256        2.523 ms (27.2 TF/s)
+k=4096 n=5120 m=1024:
+  dense_f16_mm     1.826 ms (23.5 TF/s)
+  exl3 m128        1.346 ms (31.9 TF/s)
+  exl3 m256        1.156 ms (37.2 TF/s)
+k=4096 n=5120 m=2048:
+  dense_f16_mm     3.501 ms (24.5 TF/s)
+  exl3 m128        3.080 ms (27.9 TF/s)
+  exl3 m256        3.819 ms (22.5 TF/s)
