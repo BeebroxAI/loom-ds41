@@ -78,3 +78,31 @@ Mean idle pair GPU draw measured in same window = **33.26 W** (`j_per_solved_idl
 Production was **fully restored** after every window by a `trap` (`restore-prod`): `:18091` serving with original binaries (`9a8ddc9a` / `e9dd581b`), original 3 model IDs, `warming=false`, and **0 `SMU: No response` kernel lines on both strix4 and strix3**.
 
 Promotion of M1 to production and running the full P1 (48-task) / longer economics screens are **next-step options requiring a separate operator window** — promotion instructions and Tier-1 (adapter-pin) / Tier-2 (binary) rollback are in the improvement log in `~/AI-Takeover_NC/strix1/DS41/DS41-Engine-Band-Map-and-Improvements-2026-12-23.md`.
+
+---
+
+## Promotion to production `:18091` (executed 2026-12-23, user-approved)
+
+- **Status:** M1 is **live in production** on `dsv41-1214-loom-ab.service` (`http://192.168.88.240:18091`) on both strix4 and strix3. Promotion performed by user instruction prior to running the multi-hour Stage A P1 economics screen (Stage A remains optional follow-up; Tier-1 pin rollback to TinyERC1 is ready if needed).
+- **Installed files on both `$ROOT` (`~/loom/deepseek-v4.1-flash-1214-18091`)** (atomic `mv` while engines stopped):
+  - `host/zig-out/native-hip/bin/tensorfold-native` SHA `2302399fc213247caecba05781452ca87f9592286e33a61ee32f589722a4ebfb`
+  - `host/zig-out/native-hip/bin/tf-dsv41-lanes` SHA `6effc76a5a6025e0b37a1bed35328ead8f76a7d2b8289f68b03ec8849a921337`
+  - `pair.sh` SHA `de70d6e8e7d0b74f15654659f77c56e3f93496731328fdd45bcb98a06790d3a3`
+  - `serve-1214.conf` unchanged SHA `209fb271e54f1b7e6f2fb38f811feed08cf761f59f8cb21d02d5b109f5cf3d3b`
+  - `adapters.sh`, `econ_eval.py` and the 7 modified `.zig` source files synced; `B.sha256` regenerated cleanly and verified with `sha256sum -c` on both nodes (pre-change `B.sha256` saved as `B.sha256.pre-m1` and in the rollback dir).
+- **Downtime & bring-up:** engines stopped and verified gone in 3 s; file install + `B.sha256` verify took 4 s; production restarted once and reached `warming=false` after **88 s** total from stop. Full post-start checks completed at ~150 s; Strix3 SMU watch through 250 s from start clean.
+- **Post-promotion verification on live `:18091`:**
+  - `/v1/models`: `["dsv41-1214-loom-ab", "dsv41-1214-loom-ab-efficient", "dsv41-1214-loom-ab-wide-t1", "dsv41-1214-loom-ab-max"]` (all 4 profiles live; `TF_DS_ENABLE_TINYERC1=1` and `TF_DS_ENABLE_LOOP_MAX=1` preserved from `.profiles` and unit env).
+  - L2 `-efficient` runs `adapter=tiny-erc3`, `profile="L2"`, 40 layers; L3 `-wide-t1` runs `adapter=mixture88-1214-step128-wide-t1`, 40 layers; L4 runs 52 layers. All 4 answered `'96'` to `12 * 8` (thinking on).
+  - **L1 stock token-hash parity on live production vs pre-upgrade capture: 33/33 match (`verdict: PASS`).**
+  - `0` `SMU: No response` lines on strix4 and strix3; systemd unit `active`.
+- **First promotion attempt note (transparency):** an initial script run (`01:04:26`) stopped production but its installer failed before writing any files because of `ssh strix4` self-SSH host-key rejection and a `$HOME` path expanded locally before SSHing to strix3. Rollback also aborted on `ssh strix4`; production was immediately restarted manually on original `9a8ddc9a`/`pair.sh` (`3bf1c517`) and verified healthy (~102 s interruption, zero files modified). The rewritten script removed self-SSH, added pre-stop staging checks and verified per-rank `$HOME` paths; its dry safety test confirmed the installer refuses to touch running engines.
+- **Rollback paths on both nodes:**
+  - Full pre-M1 rollback files: `~/loom/rollback-pre-tinyerc3-20261223/` (`bin/tensorfold-native` `9a8ddc9a…`, `bin/tf-dsv41-lanes` `e9dd581b…`, original `pair.sh` `3bf1c517…`, `B.sha256.live`).
+  - Tier-1 adapter-only rollback to old L2 pilot (keeps new binary and L3/L4): add systemd drop-in `~/.config/systemd/user/dsv41-1214-loom-ab.service.d/51-revert-l2.conf`:
+    ```ini
+    [Service]
+    Environment=TF_DS_L2_DIR=loom/deepseek-v4.1-flash-1214-18091/adapters/tiny-erc1
+    Environment=TF_DS_TINYERC_PIN=44c8253a6fef681b72994b029c0102c208524dc47ef2c04b71f7020b85ce8e47
+    ```
+    (`TF_DS_L2_DIR` relative paths resolve per-rank `$HOME` in `pair.sh`.) Then `systemctl --user daemon-reload` and one production restart (~90 s). Remove the drop-in to return to TinyERC3.
