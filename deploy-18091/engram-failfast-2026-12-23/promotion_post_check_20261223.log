@@ -1,0 +1,11 @@
+model_ids: ['dsv41-1214-loom-ab', 'dsv41-1214-loom-ab-efficient', 'dsv41-1214-loom-ab-wide-t1', 'dsv41-1214-loom-ab-max']
+dsv41-1214-loom-ab proposer= {'profile': 'L1', 'adapter': 'none', 'target_layers_per_round': 40} answer= '96'
+dsv41-1214-loom-ab-efficient proposer= {'profile': 'L2', 'adapter': 'tiny-erc3', 'target_layers_per_round': 40} answer= '96'
+dsv41-1214-loom-ab-wide-t1 proposer= {'profile': 'L3', 'adapter': 'mixture88-1214-step128-wide-t1', 'target_layers_per_round': 40} answer= '96'
+dsv41-1214-loom-ab-max proposer= {'profile': 'L4', 'adapter': 'mixture88-1214-step128-t2', 'target_layers_per_round': 52} answer= '96'
+L1 parity attempt 1 rc=0
+short_draft_05   match=True sha=d3d382b49eb1983f ref=d3d382b49eb1983f
+short_draft_06   match=True sha=29178141a6d92e20 ref=29178141a6d92e20
+short_draft_07   match=True sha=7acef20cdaa10f1a ref=7acef20cdaa10f1a
+{"checked": 33, "mismatches": [], "verdict": "PASS"}
+ALL FAILFAST POST-START CHECKS PASS
