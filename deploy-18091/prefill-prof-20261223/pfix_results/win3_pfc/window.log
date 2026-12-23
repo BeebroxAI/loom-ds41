@@ -1,0 +1,53 @@
+[08:14:49] pf_fix window start: /home/cylon_halo4_ai/loom/sched-20261220/m1/pfcwin-20261223T071449Z
+SMU No response: strix4=0 strix3=0
+[08:14:52] Production stopped and verified gone.
+[08:14:52] === ARM M2_base_c reads=protected wdirect=0 bdir= order=1,2,3,4 ===
+[08:15:35] ARM M2_base_c READY on loopback
+WARMUP done: short pre_s=4.092353323 full 64K ttft=56.196s pre_s=56.191858834 cached=0 ttft_tps=1166.2
+  RUN pos=0 idx=1 tok=65536 cached=0 ttft=36.830s (1779.4 tok/s) pre_s=36.8248773 pre_tps=1779.7
+  RUN pos=1 idx=2 tok=65536 cached=0 ttft=36.993s (1771.6 tok/s) pre_s=36.98502359 pre_tps=1772.0
+  RUN pos=2 idx=3 tok=65536 cached=0 ttft=36.667s (1787.3 tok/s) pre_s=36.659341485 pre_tps=1787.7
+  RUN pos=3 idx=4 tok=65536 cached=0 ttft=36.073s (1816.8 tok/s) pre_s=36.064973791 pre_tps=1817.2
+SUMMARY {"clean_n": 4, "median_ttft_s": 36.7482, "mean_ttft_s": 36.6404, "median_ttft_tps": 1783.4, "mean_ttft_tps": 1788.8, "median_prefill_s": 36.7421, "median_prefill_tps": 1783.7, "all_ttft_s": [36.83, 36.993, 36.667, 36.073], "all_cached": [0, 0, 0, 0], "warmup_64k_ttft_s": 56.196183147996635, "warmup_64k_ttft_tps": 1166.2}
+CONC_SUMMARY {"conc_prefill_s": 47.486, "conc_ttft_s": 47.542, "conc_cached": 0, "conc_prefill_tps": 1380.1, "decode_streams": [{"pre_chunks_s": 12.1, "during_chunks_s": 3.6, "overall_dec_tps": 16.7, "itl_pre": {"n": 13, "p50": 65.9, "p95": 78.0, "p99": 78.0}, "itl_during": {"n": 172, "p50": 63.7, "p95": 1221.6, "p99": 1356.7}}, {"pre_chunks_s": 5.7, "during_chunks_s": 2.9, "overall_dec_tps": 19.9, "itl_pre": {"n": 13, "p50": 65.9, "p95": 1461.1, "p99": 1461.1}, "itl_during": {"n": 139, "p50": 63.9, "p95": 1221.0, "p99": 1319.2}}]}
+/home/cylon_halo4_ai/loom/sched-20261220/m1/pf_fix3_window.sh: line 156: /home/cylon_halo4_ai/loom/sched-20261220/m1/pfcwin-20261223T071449Z/M2_base_c_journal.jsonl: No such file or directory
+[08:20:04] ARM M2_base_c done:  unit journal JSON lines saved.
+[08:20:04] === ARM PFC_joint_all reads=protected wdirect=0 bdir=loom/sched-20261220/bin-pfc order=6,7,8,9,10,11 ===
+[08:21:07] ARM PFC_joint_all READY on loopback
+WARMUP done: short pre_s=1.546608913 full 64K ttft=37.216s pre_s=37.210687479 cached=0 ttft_tps=1761.0
+  RUN pos=0 idx=6 tok=65536 cached=0 ttft=49.885s (1313.7 tok/s) pre_s=49.876905402 pre_tps=1314.0
+  RUN pos=1 idx=7 tok=65536 cached=0 ttft=37.944s (1727.2 tok/s) pre_s=37.939273611 pre_tps=1727.4
+  RUN pos=2 idx=8 tok=65536 cached=0 ttft=53.933s (1215.1 tok/s) pre_s=53.925312604 pre_tps=1215.3
+  RUN pos=3 idx=9 tok=65536 cached=0 ttft=37.882s (1730.0 tok/s) pre_s=37.876588524 pre_tps=1730.3
+  RUN pos=4 idx=10 tok=65536 cached=0 ttft=37.596s (1743.2 tok/s) pre_s=37.588965214 pre_tps=1743.5
+  RUN pos=5 idx=11 tok=65536 cached=0 ttft=38.063s (1721.8 tok/s) pre_s=38.055981731 pre_tps=1722.1
+SUMMARY {"clean_n": 6, "median_ttft_s": 38.0038, "mean_ttft_s": 42.5505, "median_ttft_tps": 1724.5, "mean_ttft_tps": 1575.2, "median_prefill_s": 37.9976, "median_prefill_tps": 1724.7, "all_ttft_s": [49.885, 37.944, 53.933, 37.882, 37.596, 38.063], "all_cached": [0, 0, 0, 0, 0, 0], "warmup_64k_ttft_s": 37.2155866389985, "warmup_64k_ttft_tps": 1761.0}
+short_draft_04   match=True sha=4d9d68bf25f2ff97 ref=4d9d68bf25f2ff97
+short_draft_05   match=True sha=d3d382b49eb1983f ref=d3d382b49eb1983f
+short_draft_06   match=True sha=29178141a6d92e20 ref=29178141a6d92e20
+short_draft_07   match=True sha=7acef20cdaa10f1a ref=7acef20cdaa10f1a
+{"checked": 33, "mismatches": [], "verdict": "PASS"}
+CONC_SUMMARY {"conc_prefill_s": 49.11, "conc_ttft_s": 49.244, "conc_cached": 0, "conc_prefill_tps": 1334.5, "decode_streams": [{"pre_chunks_s": 15.1, "during_chunks_s": 4.0, "overall_dec_tps": 16.7, "itl_pre": {"n": 16, "p50": 66.1, "p95": 74.8, "p99": 74.8}, "itl_during": {"n": 200, "p50": 63.3, "p95": 1257.2, "p99": 1364.8}}, {"pre_chunks_s": 6.9, "during_chunks_s": 2.8, "overall_dec_tps": 22.2, "itl_pre": {"n": 16, "p50": 66.0, "p95": 1479.7, "p99": 1479.7}, "itl_during": {"n": 136, "p50": 63.8, "p95": 1248.1, "p99": 1347.8}}]}
+/home/cylon_halo4_ai/loom/sched-20261220/m1/pf_fix3_window.sh: line 156: /home/cylon_halo4_ai/loom/sched-20261220/m1/pfcwin-20261223T071449Z/PFC_joint_all_journal.jsonl: No such file or directory
+[08:28:16] ARM PFC_joint_all done:  unit journal JSON lines saved.
+[08:28:16] === ARM M2_r1plainwc reads=protected wdirect=0 bdir= order=14,15,16,17,18,19 ===
+[08:29:09] ARM M2_r1plainwc READY on loopback
+WARMUP done: short pre_s=2.893062044 full 64K ttft=57.500s pre_s=57.49320377 cached=0 ttft_tps=1139.8
+  RUN pos=0 idx=14 tok=65536 cached=0 ttft=38.043s (1722.7 tok/s) pre_s=38.03761294 pre_tps=1722.9
+  RUN pos=1 idx=15 tok=65536 cached=0 ttft=37.188s (1762.3 tok/s) pre_s=37.183022459 pre_tps=1762.5
+  RUN pos=2 idx=16 tok=65536 cached=0 ttft=48.297s (1356.9 tok/s) pre_s=48.290624924 pre_tps=1357.1
+  RUN pos=3 idx=17 tok=65536 cached=0 ttft=36.105s (1815.2 tok/s) pre_s=36.100972678 pre_tps=1815.4
+  RUN pos=4 idx=18 tok=65536 cached=0 ttft=35.998s (1820.5 tok/s) pre_s=35.990980121 pre_tps=1820.9
+  RUN pos=5 idx=19 tok=65536 cached=0 ttft=36.029s (1819.0 tok/s) pre_s=36.021070912 pre_tps=1819.4
+SUMMARY {"clean_n": 6, "median_ttft_s": 36.6467, "mean_ttft_s": 38.61, "median_ttft_tps": 1788.7, "mean_ttft_tps": 1716.1, "median_prefill_s": 36.642, "median_prefill_tps": 1788.9, "all_ttft_s": [38.043, 37.188, 48.297, 36.105, 35.998, 36.029], "all_cached": [0, 0, 0, 0, 0, 0], "warmup_64k_ttft_s": 57.49998692000008, "warmup_64k_ttft_tps": 1139.8}
+short_draft_04   match=True sha=4d9d68bf25f2ff97 ref=4d9d68bf25f2ff97
+short_draft_05   match=True sha=d3d382b49eb1983f ref=d3d382b49eb1983f
+short_draft_06   match=True sha=29178141a6d92e20 ref=29178141a6d92e20
+short_draft_07   match=True sha=7acef20cdaa10f1a ref=7acef20cdaa10f1a
+{"checked": 33, "mismatches": [], "verdict": "PASS"}
+CONC_SUMMARY {"conc_prefill_s": 54.208, "conc_ttft_s": 54.274, "conc_cached": 0, "conc_prefill_tps": 1209.0, "decode_streams": [{"pre_chunks_s": 14.1, "during_chunks_s": 1.5, "overall_dec_tps": 13.7, "itl_pre": {"n": 14, "p50": 67.2, "p95": 107.6, "p99": 107.6}, "itl_during": {"n": 80, "p50": 85.4, "p95": 3239.3, "p99": 3468.3}}, {"pre_chunks_s": 6.3, "during_chunks_s": 1.4, "overall_dec_tps": 14.4, "itl_pre": {"n": 14, "p50": 67.3, "p95": 1501.3, "p99": 1501.3}, "itl_during": {"n": 80, "p50": 85.5, "p95": 3239.5, "p99": 3468.5}}]}
+/home/cylon_halo4_ai/loom/sched-20261220/m1/pf_fix3_window.sh: line 156: /home/cylon_halo4_ai/loom/sched-20261220/m1/pfcwin-20261223T071449Z/M2_r1plainwc_journal.jsonl: No such file or directory
+[08:36:27] ARM M2_r1plainwc done:  unit journal JSON lines saved.
+[08:36:27] All arms complete.
+[08:36:27] EXIT trap (rc=0 PROD_STOPPED=1)
+[08:37:30] Production restored healthy

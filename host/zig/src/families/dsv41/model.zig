@@ -52,7 +52,7 @@ const Rings2d = if (gpu.features.world4 and gpu.features.verbs_rdma) ring2d.Ring
 const HipKit = if (gpu.backend == .hip) *gpu.Kit else void;
 
 /// The served prompt chunk (TF_DS_PREFILL_CHUNK): a prompt runs in chunks that start at its multiples.
-pub const chunk_rows = 2 * coll.Coll.rank_rows;
+pub const chunk_rows = 2048;
 
 /// The version of lanes.zig's frames, rank 0 to rank 1 (the handshake compares it): 2 since fill_chunk carries rank 0's
 /// read-ahead plan; 3 since pass carries draft keys; 5 since a pass may pause; 6 fill_begin's pictures; 7 fill_resume.
@@ -1284,7 +1284,7 @@ pub const Model = struct {
             if (ahead == null) {
                 eh.ahead_start = start;
                 eh.ahead_n = n;
-                eh.ahead_ready[0].store(false, .monotonic); eh.ahead_ready[1].store(false, .monotonic);
+                eh.ahead_ready = .{ false, false };
                 eh.ahead_err = null;
                 ahead = std.Thread.spawn(.{}, prompt.engramReadAhead, .{ eh, c, seq, start, n, @as(usize, 0) }) catch null;
             }
@@ -1318,14 +1318,14 @@ pub const Model = struct {
                 const j = std.mem.indexOfScalar(u16, c.engram_layers.slice(), @intCast(li)).?;
                 const ne = @min(2, c.engram_layers.slice().len);
                 if (j + 1 < ne) {
-                    if (!eh.ahead_ready[j + 1].load(.acquire))
+                    if (!eh.ahead_ready[j + 1])
                         ahead = std.Thread.spawn(.{}, prompt.engramReadAhead, .{ eh, c, seq, start, n, j + 1 }) catch null;
                 } else if (n == chunk_rows and m.fill_seq.len > start + n and m.fill_seq.ptr == seq.ptr) {
                     // the next chunk's rows while this one's layers run
                     const nn = @min(chunk_rows, m.fill_seq.len - start - n);
                     eh.ahead_start = start + n;
                     eh.ahead_n = nn;
-                    eh.ahead_ready[0].store(false, .monotonic); eh.ahead_ready[1].store(false, .monotonic);
+                    eh.ahead_ready = .{ false, false };
                     eh.ahead_err = null;
                     m.ahead_planned = true;
                     m.ahead = std.Thread.spawn(.{}, prompt.engramReadAheadAll, .{ eh, c, m.fill_seq[0 .. start + n + nn], start + n, nn }) catch null;
@@ -1386,13 +1386,13 @@ pub const Model = struct {
         const j = std.mem.indexOfScalar(u16, c.engram_layers.slice(), @intCast(li)).?;
         const ne = @min(2, c.engram_layers.slice().len);
         if (j + 1 < ne) {
-            if (ahead.* == null and !eh.ahead_ready[j + 1].load(.acquire))
+            if (!eh.ahead_ready[j + 1])
                 ahead.* = std.Thread.spawn(.{}, prompt.engramReadAhead, .{ eh, c, seq, start, n, j + 1 }) catch null;
         } else if (n == chunk_rows and m.fill_seq.len > start + n and m.fill_seq.ptr == seq.ptr) {
             const nn = @min(chunk_rows, m.fill_seq.len - start - n);
             eh.ahead_start = start + n;
             eh.ahead_n = nn;
-            eh.ahead_ready[0].store(false, .monotonic); eh.ahead_ready[1].store(false, .monotonic);
+            eh.ahead_ready = .{ false, false };
             eh.ahead_err = null;
             m.ahead_planned = true;
             m.ahead = std.Thread.spawn(.{}, prompt.engramReadAheadAll, .{ eh, c, m.fill_seq[0 .. start + n + nn], start + n, nn }) catch null;
@@ -1448,7 +1448,7 @@ pub const Model = struct {
             if (ahead == null) {
                 eh.ahead_start = start;
                 eh.ahead_n = n;
-                eh.ahead_ready[0].store(false, .monotonic); eh.ahead_ready[1].store(false, .monotonic);
+                eh.ahead_ready = .{ false, false };
                 eh.ahead_err = null;
                 ahead = std.Thread.spawn(.{}, prompt.engramReadAhead, .{ eh, c, seq, start, n, @as(usize, 0) }) catch null;
             }
@@ -1486,18 +1486,8 @@ pub const Model = struct {
             // layer li itself
             fn rows(mm: *Model, eh: *prompt.EngramHost, ahead_: *?std.Thread, ch: *prompt.Chunk, li: usize, sq: []const i32, t: *u64, p: *?coll.Coll.Pending) !void {
                 const en = &mm.eng;
-                // Wait only for this Engram layer's rows, not for a background thread still reading a later layer:
-                // joining the whole thread at layer 0 stalls GPU stream submission until layer-14 reads also finish.
-                const l: usize = @intCast(std.mem.indexOfScalar(u16, en.c.engram_layers.slice(), @intCast(li)) orelse 0);
-                const covers = ahead_.* != null and l < 2 and eh.ahead_start <= ch.start and ch.start + ch.n <= eh.ahead_start + eh.ahead_n;
-                if (covers) {
-                    prompt.engramWaitAhead(eh, l);
-                    if (l == 1) {
-                        if (ahead_.*) |th| th.join();
-                        ahead_.* = null;
-                    }
-                } else {
-                    if (ahead_.*) |th| th.join();
+                if (ahead_.*) |th| {
+                    th.join();
                     ahead_.* = null;
                 }
                 if (eh.ahead_err) |err| return err;

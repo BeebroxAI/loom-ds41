@@ -1,0 +1,85 @@
+{
+  "summary": {
+    "clean_n": 4,
+    "median_ttft_s": 36.7482,
+    "mean_ttft_s": 36.6404,
+    "median_ttft_tps": 1783.4,
+    "mean_ttft_tps": 1788.8,
+    "median_prefill_s": 36.7421,
+    "median_prefill_tps": 1783.7,
+    "all_ttft_s": [
+      36.83,
+      36.993,
+      36.667,
+      36.073
+    ],
+    "all_cached": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "warmup_64k_ttft_s": 56.196183147996635,
+    "warmup_64k_ttft_tps": 1166.2
+  },
+  "runs": [
+    {
+      "prompt_tokens": 65536,
+      "cached_tokens": 0,
+      "ttft_s": 36.82956900199861,
+      "ttft_tps": 1779.4,
+      "total_s": 36.868245928999386,
+      "prefill_s": 36.8248773,
+      "prefill_tps": 1779.7,
+      "widths": [],
+      "requested_idx": 1,
+      "position": 0
+    },
+    {
+      "prompt_tokens": 65536,
+      "cached_tokens": 0,
+      "ttft_s": 36.99263307900037,
+      "ttft_tps": 1771.6,
+      "total_s": 37.029703015999985,
+      "prefill_s": 36.98502359,
+      "prefill_tps": 1772.0,
+      "widths": [],
+      "requested_idx": 2,
+      "position": 1
+    },
+    {
+      "prompt_tokens": 65536,
+      "cached_tokens": 0,
+      "ttft_s": 36.666840636000416,
+      "ttft_tps": 1787.3,
+      "total_s": 36.70358460300122,
+      "prefill_s": 36.659341485,
+      "prefill_tps": 1787.7,
+      "widths": [],
+      "requested_idx": 3,
+      "position": 2
+    },
+    {
+      "prompt_tokens": 65536,
+      "cached_tokens": 0,
+      "ttft_s": 36.072733640998194,
+      "ttft_tps": 1816.8,
+      "total_s": 36.10941794599785,
+      "prefill_s": 36.064973791,
+      "prefill_tps": 1817.2,
+      "widths": [],
+      "requested_idx": 4,
+      "position": 3
+    }
+  ],
+  "warmup_full": {
+    "prompt_tokens": 65536,
+    "cached_tokens": 0,
+    "ttft_s": 56.196183147996635,
+    "ttft_tps": 1166.2,
+    "total_s": 56.2390477739973,
+    "prefill_s": 56.191858834,
+    "prefill_tps": 1166.3,
+    "widths": []
+  }
+}

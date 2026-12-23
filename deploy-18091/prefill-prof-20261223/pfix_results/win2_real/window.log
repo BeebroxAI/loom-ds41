@@ -1,0 +1,237 @@
+[07:47:48] pf_fix window start: /home/cylon_halo4_ai/loom/sched-20261220/m1/pfix2win-20261223T064748Z
+SMU No response: strix4=0 strix3=0
+[07:47:51] Production stopped and verified gone.
+[07:47:51] === ARM M2_conc_base reads=protected wdirect=0 bdir= order=1,2,3,4,5 ===
+[07:48:58] ARM M2_conc_base READY on loopback
+WARMUP done: short pre_s=1.626506316 full 64K ttft=36.245s pre_s=36.240874994 cached=0 ttft_tps=1808.1
+  RUN pos=0 idx=1 tok=65536 cached=0 ttft=35.903s (1825.3 tok/s) pre_s=35.895769844 pre_tps=1825.7
+  RUN pos=1 idx=2 tok=65536 cached=0 ttft=41.524s (1578.3 tok/s) pre_s=41.516518467 pre_tps=1578.6
+  RUN pos=2 idx=3 tok=65536 cached=0 ttft=36.108s (1815.0 tok/s) pre_s=36.10121444 pre_tps=1815.3
+  RUN pos=3 idx=4 tok=65536 cached=0 ttft=36.376s (1801.6 tok/s) pre_s=36.368049676 pre_tps=1802.0
+  RUN pos=4 idx=5 tok=65536 cached=0 ttft=36.075s (1816.7 tok/s) pre_s=36.067805958 pre_tps=1817.0
+SUMMARY {"clean_n": 5, "median_ttft_s": 36.1083, "mean_ttft_s": 37.1972, "median_ttft_tps": 1815.0, "mean_ttft_tps": 1767.4, "median_prefill_s": 36.1012, "median_prefill_tps": 1815.3, "all_ttft_s": [35.903, 41.524, 36.108, 36.376, 36.075], "all_cached": [0, 0, 0, 0, 0], "warmup_64k_ttft_s": 36.245456000997365, "warmup_64k_ttft_tps": 1808.1}
+CONC_SUMMARY {"conc_prefill_s": 47.941, "conc_ttft_s": 48.014, "conc_cached": 0, "conc_prefill_tps": 1367.0, "decode_streams": [{"pre_chunks_s": 5.7, "during_chunks_s": 4.0, "overall_dec_tps": 16.9, "itl_pre": {"n": 13, "p50": 66.1, "p95": 1433.9, "p99": 1433.9}, "itl_during": {"n": 195, "p50": 63.3, "p95": 1196.1, "p99": 1352.8}}, {"pre_chunks_s": 11.6, "during_chunks_s": 2.9, "overall_dec_tps": 21.8, "itl_pre": {"n": 13, "p50": 66.0, "p95": 77.2, "p99": 77.2}, "itl_during": {"n": 139, "p50": 63.8, "p95": 1198.6, "p99": 1312.1}}]}
+[07:53:44] ARM M2_conc_base done: 0 unit journal JSON lines saved.
+[07:53:44] === ARM PFB_wdirect_prot reads=protected wdirect=1 bdir=loom/sched-20261220/bin-pfb2k order=7,8,9,10,11,12 ===
+[07:54:41] ARM PFB_wdirect_prot READY on loopback
+WARMUP done: short pre_s=1.483142001 full 64K ttft=34.890s pre_s=34.884303963 cached=0 ttft_tps=1878.4
+  RUN pos=0 idx=7 tok=65536 cached=0 ttft=47.271s (1386.4 tok/s) pre_s=47.263418166 pre_tps=1386.6
+  RUN pos=1 idx=8 tok=65536 cached=0 ttft=47.453s (1381.1 tok/s) pre_s=47.446805625 pre_tps=1381.3
+  RUN pos=2 idx=9 tok=65536 cached=0 ttft=46.756s (1401.7 tok/s) pre_s=46.751008529 pre_tps=1401.8
+  RUN pos=3 idx=10 tok=65536 cached=0 ttft=46.529s (1408.5 tok/s) pre_s=46.522848019 pre_tps=1408.7
+  RUN pos=4 idx=11 tok=65536 cached=0 ttft=35.497s (1846.2 tok/s) pre_s=35.489669783 pre_tps=1846.6
+  RUN pos=5 idx=12 tok=65536 cached=0 ttft=39.185s (1672.5 tok/s) pre_s=39.177793964 pre_tps=1672.8
+SUMMARY {"clean_n": 6, "median_ttft_s": 46.6425, "mean_ttft_s": 43.7819, "median_ttft_tps": 1405.1, "mean_ttft_tps": 1516.1, "median_prefill_s": 46.6369, "median_prefill_tps": 1405.2, "all_ttft_s": [47.271, 47.453, 46.756, 46.529, 35.497, 39.185], "all_cached": [0, 0, 0, 0, 0, 0], "warmup_64k_ttft_s": 34.88956561600207, "warmup_64k_ttft_tps": 1878.4}
+  File "/home/cylon_halo4_ai/loom/sched-20261220/m1/l1_parity_probes.py", line 179, in main
+    r = run_once(args.url, STOCK, p)
+  File "/home/cylon_halo4_ai/loom/sched-20261220/m1/l1_parity_probes.py", line 116, in run_once
+    raise RuntimeError(f'token_ids mismatch or missing: usage={usage.get("completion_tokens")} ids={len(ids) if ids else None}')
+RuntimeError: token_ids mismatch or missing: usage=None ids=None
+Exception in thread Thread-1 (run_dec):
+Exception in thread Thread-2 (run_dec):
+Traceback (most recent call last):
+Traceback (most recent call last):
+  File "/usr/lib64/python3.15/urllib/request.py", line 1335, in do_open
+    h.request(req.get_method(), req.selector, req.data, headers,
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+              encode_chunked=req.has_header('Transfer-encoding'))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.15/http/client.py", line 1398, in request
+    self._send_request(method, url, body, headers, encode_chunked)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.15/http/client.py", line 1444, in _send_request
+    self.endheaders(body, encode_chunked=encode_chunked)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.15/http/client.py", line 1393, in endheaders
+    self._send_output(message_body, encode_chunked=encode_chunked)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.15/urllib/request.py", line 1335, in do_open
+    h.request(req.get_method(), req.selector, req.data, headers,
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+              encode_chunked=req.has_header('Transfer-encoding'))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.15/http/client.py", line 1398, in request
+    self._send_request(method, url, body, headers, encode_chunked)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.15/http/client.py", line 1444, in _send_request
+    self.endheaders(body, encode_chunked=encode_chunked)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.15/http/client.py", line 1153, in _send_output
+    self.send(msg)
+    ~~~~~~~~~^^^^^
+  File "/usr/lib64/python3.15/http/client.py", line 1097, in send
+    self.connect()
+    ~~~~~~~~~~~~^^
+  File "/usr/lib64/python3.15/http/client.py", line 1063, in connect
+    self.sock = self._create_connection(
+                ~~~~~~~~~~~~~~~~~~~~~~~^
+        (self.host,self.port), self.timeout, self.source_address)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.15/socket.py", line 883, in create_connection
+    raise exceptions[0]
+  File "/usr/lib64/python3.15/socket.py", line 868, in create_connection
+    sock.connect(sa)
+    ~~~~~~~~~~~~^^^^
+ConnectionRefusedError: [Errno 111] Connection refused
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/usr/lib64/python3.15/http/client.py", line 1393, in endheaders
+    self._send_output(message_body, encode_chunked=encode_chunked)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.15/threading.py", line 1219, in _bootstrap_inner
+    self._context.run(self.run)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/usr/lib64/python3.15/threading.py", line 1161, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/cylon_halo4_ai/loom/sched-20261220/m1/conc_one.py", line 72, in run_dec
+    stream_req(args.url, {'model': args.model, 'prompt': ids, 'max_tokens': 900, 'temperature': 0, 'stream': True}, o)
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/cylon_halo4_ai/loom/sched-20261220/m1/conc_one.py", line 20, in stream_req
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.15/urllib/request.py", line 187, in urlopen
+    return opener.open(url, data, timeout)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.15/urllib/request.py", line 489, in open
+    response = self._open(req, data)
+  File "/usr/lib64/python3.15/urllib/request.py", line 506, in _open
+    result = self._call_chain(self.handle_open, protocol, protocol +
+                              '_open', req)
+  File "/usr/lib64/python3.15/urllib/request.py", line 466, in _call_chain
+    result = func(*args)
+  File "/usr/lib64/python3.15/urllib/request.py", line 1364, in http_open
+    return self.do_open(http.client.HTTPConnection, req)
+           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.15/urllib/request.py", line 1338, in do_open
+    raise URLError(err)
+urllib.error.URLError: <urlopen error [Errno 111] Connection refused>
+  File "/usr/lib64/python3.15/http/client.py", line 1153, in _send_output
+    self.send(msg)
+    ~~~~~~~~~^^^^^
+  File "/usr/lib64/python3.15/http/client.py", line 1097, in send
+    self.connect()
+    ~~~~~~~~~~~~^^
+  File "/usr/lib64/python3.15/http/client.py", line 1063, in connect
+    self.sock = self._create_connection(
+                ~~~~~~~~~~~~~~~~~~~~~~~^
+        (self.host,self.port), self.timeout, self.source_address)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.15/socket.py", line 883, in create_connection
+    raise exceptions[0]
+  File "/usr/lib64/python3.15/socket.py", line 868, in create_connection
+    sock.connect(sa)
+    ~~~~~~~~~~~~^^^^
+ConnectionRefusedError: [Errno 111] Connection refused
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/usr/lib64/python3.15/threading.py", line 1219, in _bootstrap_inner
+    self._context.run(self.run)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/usr/lib64/python3.15/threading.py", line 1161, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/cylon_halo4_ai/loom/sched-20261220/m1/conc_one.py", line 72, in run_dec
+    stream_req(args.url, {'model': args.model, 'prompt': ids, 'max_tokens': 900, 'temperature': 0, 'stream': True}, o)
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/cylon_halo4_ai/loom/sched-20261220/m1/conc_one.py", line 20, in stream_req
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.15/urllib/request.py", line 187, in urlopen
+    return opener.open(url, data, timeout)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.15/urllib/request.py", line 489, in open
+    response = self._open(req, data)
+  File "/usr/lib64/python3.15/urllib/request.py", line 506, in _open
+    result = self._call_chain(self.handle_open, protocol, protocol +
+                              '_open', req)
+  File "/usr/lib64/python3.15/urllib/request.py", line 466, in _call_chain
+    result = func(*args)
+  File "/usr/lib64/python3.15/urllib/request.py", line 1364, in http_open
+    return self.do_open(http.client.HTTPConnection, req)
+           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.15/urllib/request.py", line 1338, in do_open
+    raise URLError(err)
+urllib.error.URLError: <urlopen error [Errno 111] Connection refused>
+Traceback (most recent call last):
+  File "/usr/lib64/python3.15/urllib/request.py", line 1335, in do_open
+    h.request(req.get_method(), req.selector, req.data, headers,
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+              encode_chunked=req.has_header('Transfer-encoding'))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.15/http/client.py", line 1398, in request
+    self._send_request(method, url, body, headers, encode_chunked)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.15/http/client.py", line 1444, in _send_request
+    self.endheaders(body, encode_chunked=encode_chunked)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.15/http/client.py", line 1393, in endheaders
+    self._send_output(message_body, encode_chunked=encode_chunked)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.15/http/client.py", line 1153, in _send_output
+    self.send(msg)
+    ~~~~~~~~~^^^^^
+  File "/usr/lib64/python3.15/http/client.py", line 1097, in send
+    self.connect()
+    ~~~~~~~~~~~~^^
+  File "/usr/lib64/python3.15/http/client.py", line 1063, in connect
+    self.sock = self._create_connection(
+                ~~~~~~~~~~~~~~~~~~~~~~~^
+        (self.host,self.port), self.timeout, self.source_address)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.15/socket.py", line 883, in create_connection
+    raise exceptions[0]
+  File "/usr/lib64/python3.15/socket.py", line 868, in create_connection
+    sock.connect(sa)
+    ~~~~~~~~~~~~^^^^
+ConnectionRefusedError: [Errno 111] Connection refused
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/cylon_halo4_ai/loom/sched-20261220/m1/conc_one.py", line 116, in <module>
+    main()
+    ~~~~^^
+  File "/home/cylon_halo4_ai/loom/sched-20261220/m1/conc_one.py", line 80, in main
+    stream_req(args.url, {'model': args.model, 'prompt': P[args.prefill_idx], 'max_tokens': 4, 'temperature': 0, 'stream': True}, pre_o)
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/cylon_halo4_ai/loom/sched-20261220/m1/conc_one.py", line 20, in stream_req
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.15/urllib/request.py", line 187, in urlopen
+    return opener.open(url, data, timeout)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.15/urllib/request.py", line 489, in open
+    response = self._open(req, data)
+  File "/usr/lib64/python3.15/urllib/request.py", line 506, in _open
+    result = self._call_chain(self.handle_open, protocol, protocol +
+                              '_open', req)
+  File "/usr/lib64/python3.15/urllib/request.py", line 466, in _call_chain
+    result = func(*args)
+  File "/usr/lib64/python3.15/urllib/request.py", line 1364, in http_open
+    return self.do_open(http.client.HTTPConnection, req)
+           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.15/urllib/request.py", line 1338, in do_open
+    raise URLError(err)
+urllib.error.URLError: <urlopen error [Errno 111] Connection refused>
+conc_one rc=1
+[08:00:49] ARM PFB_wdirect_prot done: 0 unit journal JSON lines saved.
+[08:00:49] === ARM PFB_buf_prot reads=protected wdirect=0 bdir=loom/sched-20261220/bin-pfb2k order=14,15,16,17,18,19 ===
+[08:01:51] ARM PFB_buf_prot READY on loopback
+WARMUP done: short pre_s=1.436049024 full 64K ttft=48.422s pre_s=48.417129741 cached=0 ttft_tps=1353.4
+  RUN pos=0 idx=14 tok=65536 cached=0 ttft=35.627s (1839.5 tok/s) pre_s=35.622963456 pre_tps=1839.7
+  RUN pos=1 idx=15 tok=65536 cached=0 ttft=36.221s (1809.3 tok/s) pre_s=36.213321032 pre_tps=1809.7
+  RUN pos=2 idx=16 tok=65536 cached=0 ttft=37.014s (1770.6 tok/s) pre_s=37.0064336 pre_tps=1770.9
+  RUN pos=3 idx=17 tok=65536 cached=0 ttft=37.020s (1770.3 tok/s) pre_s=37.013110815 pre_tps=1770.6
+  RUN pos=4 idx=18 tok=65536 cached=0 ttft=37.728s (1737.1 tok/s) pre_s=37.720617362 pre_tps=1737.4
+  RUN pos=5 idx=19 tok=65536 cached=0 ttft=44.318s (1478.8 tok/s) pre_s=44.312427968 pre_tps=1479.0
+SUMMARY {"clean_n": 6, "median_ttft_s": 37.0173, "mean_ttft_s": 37.988, "median_ttft_tps": 1770.4, "mean_ttft_tps": 1734.3, "median_prefill_s": 37.0098, "median_prefill_tps": 1770.8, "all_ttft_s": [35.627, 36.221, 37.014, 37.02, 37.728, 44.318], "all_cached": [0, 0, 0, 0, 0, 0], "warmup_64k_ttft_s": 48.4220218929986, "warmup_64k_ttft_tps": 1353.4}
+CONC_SUMMARY {"conc_prefill_s": 47.857, "conc_ttft_s": 47.9, "conc_cached": 0, "conc_prefill_tps": 1369.4, "decode_streams": [{"pre_chunks_s": 6.0, "during_chunks_s": 3.8, "overall_dec_tps": 16.8, "itl_pre": {"n": 10, "p50": 66.6, "p95": 1415.0, "p99": 1415.0}, "itl_during": {"n": 187, "p50": 63.7, "p95": 1214.6, "p99": 1489.2}}, {"pre_chunks_s": 16.0, "during_chunks_s": 2.9, "overall_dec_tps": 21.1, "itl_pre": {"n": 10, "p50": 66.7, "p95": 75.1, "p99": 75.1}, "itl_during": {"n": 142, "p50": 64.3, "p95": 1214.7, "p99": 1286.8}}]}
+[08:07:32] ARM PFB_buf_prot done: 0 unit journal JSON lines saved.
+[08:07:32] All arms complete.
+[08:07:32] EXIT trap (rc=0 PROD_STOPPED=1)
+[08:08:33] Production restored healthy

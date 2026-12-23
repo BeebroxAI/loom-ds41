@@ -3659,7 +3659,7 @@ test "after a cut-in both ranks stand on the paused pass's slot, extent and ids 
         ln.wire.deinit(gpa);
         for (&ln.seqs) |*q| q.deinit(gpa);
     }
-    const buf = try gpa.alloc(u8, 4 << 20); // production Rank1 frame buffer scales with pool_cap (MiBs), not 64 KiB
+    const buf = try gpa.alloc(u8, 1 << 16);
     defer gpa.free(buf);
     var r1: Rank1 = .{ .m = &m1, .disk = &d1, .peer = .{ .fd = sv[1] }, .buf = buf };
     defer r1.deinit();
@@ -3781,7 +3781,7 @@ const ImageRig = struct {
         t.m0.fan = .{};
         t.m0.fan.links[0] = .{ .fd = t.sv[0] };
         t.ln = .{ .gpa = gpa, .m = &t.m0, .peer = t.m0.fan.links[0] };
-        t.buf = try gpa.alloc(u8, 4 << 20);
+        t.buf = try gpa.alloc(u8, 1 << 16);
         t.r1 = .{ .m = &t.m1, .disk = null, .peer = .{ .fd = t.sv[1] }, .buf = t.buf };
         t.long.images = &t.imgs;
         t.long.prompt_len = len;

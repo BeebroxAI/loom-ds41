@@ -1,0 +1,149 @@
+lint: 16 device source files, 0 unreviewed bit_cast uses
+test-dsv41-hip-host
++- run exe tf-hip-kit
+   +- run exe tf-hip-kit (dsv41-kit)
+      +- run /opt/rocm/bin/hipcc (aux_markov.hsaco) w
+clang++: warning: argument unused during compilation: '--hip-link' [-Wunused-command-line-argument]
+failed command: /opt/rocm/bin/hipcc --offload-arch=gfx1151 --offload-device-only --no-gpu-bundle-output -O3 -std=c++20 -fno-gpu-rdc -mno-wavefrontsize64 -ffp-contract=off -fno-fast-math -fdenormal-fp-math=ieee -D__HIP_PLATFORM_AMD__ --rocm-path=/opt/rocm --rocm-device-lib-path=/opt/rocm/lib/llvm/amdgcn/bitcode -I./zig/kernels/hip/dsv41 ./zig/kernels/hip/dsv41/aux_markov.hip -o ./.zig-cache/o/9f2ffcd00bad3723fdf9e74ba0c55a2c/aux_markov.hsaco
+
+test-dsv41-hip-host
++- run test
+   +- compile test debug native
+      +- WriteFile smoke.hsaco
+         +- run /opt/rocm/bin/hipcc (abi_echo.hsaco) w
+clang++: warning: argument unused during compilation: '--hip-link' [-Wunused-command-line-argument]
+failed command: /opt/rocm/bin/hipcc --offload-arch=gfx1151 --offload-device-only --no-gpu-bundle-output -O3 -std=c++20 -fno-gpu-rdc -mno-wavefrontsize64 -ffp-contract=off -fno-fast-math -fdenormal-fp-math=ieee -D__HIP_PLATFORM_AMD__ --rocm-path=/opt/rocm --rocm-device-lib-path=/opt/rocm/lib/llvm/amdgcn/bitcode -I./zig/kernels/hip/dsv41 ./zig/kernels/hip/dsv41/abi_echo.hip -o ./.zig-cache/o/b930b3b0ecbc87abc746e53aeebc2dde/abi_echo.hsaco
+
+test-dsv41-hip-host
++- run exe tf-hip-kit
+   +- run exe tf-hip-kit (dsv41-kit)
+      +- run /opt/rocm/bin/hipcc (glue.hsaco) w
+clang++: warning: argument unused during compilation: '--hip-link' [-Wunused-command-line-argument]
+failed command: /opt/rocm/bin/hipcc --offload-arch=gfx1151 --offload-device-only --no-gpu-bundle-output -O3 -std=c++20 -fno-gpu-rdc -mno-wavefrontsize64 -ffp-contract=off -fno-fast-math -fdenormal-fp-math=ieee -D__HIP_PLATFORM_AMD__ --rocm-path=/opt/rocm --rocm-device-lib-path=/opt/rocm/lib/llvm/amdgcn/bitcode -I./zig/kernels/hip/dsv41 ./zig/kernels/hip/dsv41/glue.hip -o ./.zig-cache/o/4bd0359befe649d043b3c7afc51ac9c6/glue.hsaco
+
+test-dsv41-hip-host
++- run test
+   +- compile test debug native
+      +- WriteFile smoke.hsaco
+         +- run /opt/rocm/bin/hipcc (smoke.hsaco) w
+clang++: warning: argument unused during compilation: '--hip-link' [-Wunused-command-line-argument]
+failed command: /opt/rocm/bin/hipcc --offload-arch=gfx1151 --offload-device-only --no-gpu-bundle-output -O3 -std=c++20 -fno-gpu-rdc -mno-wavefrontsize64 -ffp-contract=off -fno-fast-math -fdenormal-fp-math=ieee -D__HIP_PLATFORM_AMD__ --rocm-path=/opt/rocm --rocm-device-lib-path=/opt/rocm/lib/llvm/amdgcn/bitcode -I./zig/kernels/hip/dsv41 ./zig/kernels/hip/dsv41/smoke.hip -o ./.zig-cache/o/bc9aceb6ceae363979fcdb16265dd46b/smoke.hsaco
+
+test-dsv41-hip-host
++- run exe tf-hip-kit
+   +- run exe tf-hip-kit (dsv41-kit)
+      +- run /opt/rocm/bin/hipcc (aux_rope.hsaco) w
+clang++: warning: argument unused during compilation: '--hip-link' [-Wunused-command-line-argument]
+failed command: /opt/rocm/bin/hipcc --offload-arch=gfx1151 --offload-device-only --no-gpu-bundle-output -O3 -std=c++20 -fno-gpu-rdc -mno-wavefrontsize64 -ffp-contract=off -fno-fast-math -fdenormal-fp-math=ieee -D__HIP_PLATFORM_AMD__ --rocm-path=/opt/rocm --rocm-device-lib-path=/opt/rocm/lib/llvm/amdgcn/bitcode -I./zig/kernels/hip/dsv41 ./zig/kernels/hip/dsv41/aux_rope.hip -o ./.zig-cache/o/20a28d228c19f4cc935e0a32458ecfd2/aux_rope.hsaco
+
+test-dsv41-hip-host
++- run exe tf-hip-kit
+   +- run exe tf-hip-kit (dsv41-kit)
+      +- run /opt/rocm/bin/hipcc (aux_gate.hsaco) w
+clang++: warning: argument unused during compilation: '--hip-link' [-Wunused-command-line-argument]
+failed command: /opt/rocm/bin/hipcc --offload-arch=gfx1151 --offload-device-only --no-gpu-bundle-output -O3 -std=c++20 -fno-gpu-rdc -mno-wavefrontsize64 -ffp-contract=off -fno-fast-math -fdenormal-fp-math=ieee -D__HIP_PLATFORM_AMD__ --rocm-path=/opt/rocm --rocm-device-lib-path=/opt/rocm/lib/llvm/amdgcn/bitcode -I./zig/kernels/hip/dsv41 ./zig/kernels/hip/dsv41/aux_gate.hip -o ./.zig-cache/o/62b2e513b295db8a290ee9df83bc4029/aux_gate.hsaco
+
+test-dsv41-hip-host
++- run exe tf-hip-kit
+   +- run exe tf-hip-kit (dsv41-kit)
+      +- run /opt/rocm/bin/hipcc (coll.hsaco) w
+clang++: warning: argument unused during compilation: '--hip-link' [-Wunused-command-line-argument]
+failed command: /opt/rocm/bin/hipcc --offload-arch=gfx1151 --offload-device-only --no-gpu-bundle-output -O3 -std=c++20 -fno-gpu-rdc -mno-wavefrontsize64 -ffp-contract=off -fno-fast-math -fdenormal-fp-math=ieee -D__HIP_PLATFORM_AMD__ --rocm-path=/opt/rocm --rocm-device-lib-path=/opt/rocm/lib/llvm/amdgcn/bitcode -I./zig/kernels/hip/dsv41 ./zig/kernels/hip/dsv41/coll.hip -o ./.zig-cache/o/6d72616e37952a71a32109d7819276c8/coll.hsaco
+
+test-dsv41-hip-host
++- run exe tf-hip-kit
+   +- run exe tf-hip-kit (dsv41-kit)
+      +- run /opt/rocm/bin/hipcc (dense.hsaco) w
+clang++: warning: argument unused during compilation: '--hip-link' [-Wunused-command-line-argument]
+failed command: /opt/rocm/bin/hipcc --offload-arch=gfx1151 --offload-device-only --no-gpu-bundle-output -O3 -std=c++20 -fno-gpu-rdc -mno-wavefrontsize64 -ffp-contract=off -fno-fast-math -fdenormal-fp-math=ieee -D__HIP_PLATFORM_AMD__ --rocm-path=/opt/rocm --rocm-device-lib-path=/opt/rocm/lib/llvm/amdgcn/bitcode -I./zig/kernels/hip/dsv41 ./zig/kernels/hip/dsv41/dense.hip -o ./.zig-cache/o/123d20882a8bd450c5e370dea2e9afaa/dense.hsaco
+
+test-dsv41-hip-host
++- run exe tf-hip-kit
+   +- run exe tf-hip-kit (dsv41-kit)
+      +- run /opt/rocm/bin/hipcc (aux_attn.hsaco) w
+clang++: warning: argument unused during compilation: '--hip-link' [-Wunused-command-line-argument]
+failed command: /opt/rocm/bin/hipcc --offload-arch=gfx1151 --offload-device-only --no-gpu-bundle-output -O3 -std=c++20 -fno-gpu-rdc -mno-wavefrontsize64 -ffp-contract=off -fno-fast-math -fdenormal-fp-math=ieee -D__HIP_PLATFORM_AMD__ --rocm-path=/opt/rocm --rocm-device-lib-path=/opt/rocm/lib/llvm/amdgcn/bitcode -I./zig/kernels/hip/dsv41 ./zig/kernels/hip/dsv41/aux_attn.hip -o ./.zig-cache/o/b9d15c95996e8f92dc76be2691dcba59/aux_attn.hsaco
+
+test-dsv41-hip-host
++- run exe tf-hip-kit
+   +- run exe tf-hip-kit (dsv41-kit)
+      +- run /opt/rocm/bin/hipcc (aux_index.hsaco) w
+clang++: warning: argument unused during compilation: '--hip-link' [-Wunused-command-line-argument]
+failed command: /opt/rocm/bin/hipcc --offload-arch=gfx1151 --offload-device-only --no-gpu-bundle-output -O3 -std=c++20 -fno-gpu-rdc -mno-wavefrontsize64 -ffp-contract=off -fno-fast-math -fdenormal-fp-math=ieee -D__HIP_PLATFORM_AMD__ --rocm-path=/opt/rocm --rocm-device-lib-path=/opt/rocm/lib/llvm/amdgcn/bitcode -I./zig/kernels/hip/dsv41 ./zig/kernels/hip/dsv41/aux_index.hip -o ./.zig-cache/o/5f936dc9c06a4c7a0f73144b337da0b2/aux_index.hsaco
+
+test-dsv41-hip-host
++- run exe tf-hip-kit
+   +- run exe tf-hip-kit (dsv41-kit)
+      +- run /opt/rocm/bin/hipcc (vision.hsaco) w
+clang++: warning: argument unused during compilation: '--hip-link' [-Wunused-command-line-argument]
+failed command: /opt/rocm/bin/hipcc --offload-arch=gfx1151 --offload-device-only --no-gpu-bundle-output -O3 -std=c++20 -fno-gpu-rdc -mno-wavefrontsize64 -ffp-contract=off -fno-fast-math -fdenormal-fp-math=ieee -D__HIP_PLATFORM_AMD__ --rocm-path=/opt/rocm --rocm-device-lib-path=/opt/rocm/lib/llvm/amdgcn/bitcode -I./zig/kernels/hip/dsv41 ./zig/kernels/hip/dsv41/vision.hip -o ./.zig-cache/o/1f351c09fb430654aa8fb0c3e0343128/vision.hsaco
+
+test-dsv41-hip-host
++- run exe tf-hip-kit
+   +- run exe tf-hip-kit (dsv41-kit)
+      +- run /opt/rocm/bin/hipcc (aux_hc.hsaco) w
+clang++: warning: argument unused during compilation: '--hip-link' [-Wunused-command-line-argument]
+failed command: /opt/rocm/bin/hipcc --offload-arch=gfx1151 --offload-device-only --no-gpu-bundle-output -O3 -std=c++20 -fno-gpu-rdc -mno-wavefrontsize64 -ffp-contract=off -fno-fast-math -fdenormal-fp-math=ieee -D__HIP_PLATFORM_AMD__ --rocm-path=/opt/rocm --rocm-device-lib-path=/opt/rocm/lib/llvm/amdgcn/bitcode -I./zig/kernels/hip/dsv41 ./zig/kernels/hip/dsv41/aux_hc.hip -o ./.zig-cache/o/c6c8a8023491034461aad814ffabe814/aux_hc.hsaco
+
+test-dsv41-hip-host
++- run exe tf-hip-kit
+   +- run exe tf-hip-kit (dsv41-kit)
+      +- run /opt/rocm/bin/hipcc (aux.hsaco) w
+clang++: warning: argument unused during compilation: '--hip-link' [-Wunused-command-line-argument]
+failed command: /opt/rocm/bin/hipcc --offload-arch=gfx1151 --offload-device-only --no-gpu-bundle-output -O3 -std=c++20 -fno-gpu-rdc -mno-wavefrontsize64 -ffp-contract=off -fno-fast-math -fdenormal-fp-math=ieee -D__HIP_PLATFORM_AMD__ --rocm-path=/opt/rocm --rocm-device-lib-path=/opt/rocm/lib/llvm/amdgcn/bitcode -I./zig/kernels/hip/dsv41 ./zig/kernels/hip/dsv41/aux.hip -o ./.zig-cache/o/9fc98a6d75d9476f8378bed38f62ce3d/aux.hsaco
+
+test-dsv41-hip-host
++- run exe tf-hip-kit
+   +- run /opt/rocm/lib/llvm/bin/llvm-objdump
+      +- run /opt/rocm/bin/hipcc (aux_gate.hsaco) w
+clang++: warning: argument unused during compilation: '--hip-link' [-Wunused-command-line-argument]
+failed command: /opt/rocm/bin/hipcc --offload-arch=gfx1151 --offload-device-only --no-gpu-bundle-output -O3 -std=c++20 -fno-gpu-rdc -mno-wavefrontsize64 -ffp-contract=off -fno-fast-math -fdenormal-fp-math=ieee -D__HIP_PLATFORM_AMD__ --rocm-path=/opt/rocm --rocm-device-lib-path=/opt/rocm/lib/llvm/amdgcn/bitcode -I./zig/kernels/hip/dsv41 ./zig/kernels/hip/dsv41/aux_gate.hip -o ./.zig-cache/o/62b2e513b295db8a290ee9df83bc4029/aux_gate.hsaco
+
+test-dsv41-hip-host
++- run exe tf-hip-kit
+   +- run exe tf-hip-kit (dsv41-kit)
+      +- run /opt/rocm/bin/hipcc (exl3_pf.hsaco) w
+clang++: warning: argument unused during compilation: '--hip-link' [-Wunused-command-line-argument]
+failed command: /opt/rocm/bin/hipcc --offload-arch=gfx1151 --offload-device-only --no-gpu-bundle-output -O3 -std=c++20 -fno-gpu-rdc -mno-wavefrontsize64 -ffp-contract=off -fno-fast-math -fdenormal-fp-math=ieee -D__HIP_PLATFORM_AMD__ --rocm-path=/opt/rocm --rocm-device-lib-path=/opt/rocm/lib/llvm/amdgcn/bitcode -I./zig/kernels/hip/dsv41 ./zig/kernels/hip/dsv41/exl3_pf.hip -o ./.zig-cache/o/fc3a3f143ad16b443deb1b0dabba182e/exl3_pf.hsaco
+
+test-dsv41-hip-host
++- run test w
+[default] (warn): collectives: rank 0 wire header mismatch: this rank's seq 2 site 0/2 bytes 64 part 0/1, the peer's (rank 1) seq 2 site 0/3 bytes 64 part 0/1
+[default] (warn): collectives: rank 1 wire header mismatch: this rank's seq 2 site 0/3 bytes 64 part 0/1, the peer's (rank 0) seq 2 site 0/2 bytes 64 part 0/1
+[default] (warn): collectives: rank 1 wire header mismatch: this rank's seq 1 site 0/1 bytes 256 part 0/1, the peer's (rank 0) seq 1 site 0/1 bytes 128 part 0/1
+[default] (warn): collectives: rank 0 wire header mismatch: this rank's seq 1 site 0/1 bytes 128 part 0/1, the peer's (rank 1) seq 1 site 0/1 bytes 256 part 0/1
+[default] (warn): collectives: rank 0 wire header mismatch: this rank's seq 1 site 0/1 bytes 32 part 0/1, the peer's (rank 1) seq 1 site 0/1 bytes 32 part 0/1; magic, version or epoch differs
+[default] (warn): collectives: rank 1 wire header mismatch: this rank's seq 1 site 0/1 bytes 32 part 0/1, the peer's (rank 0) seq 1 site 0/1 bytes 32 part 0/1; magic, version or epoch differs
+[default] (warn): collectives handshake: this rank has b=2, the peer has b=3
+[default] (warn): collectives handshake: the peer has c=4, this rank has nothing
+[default] (warn): collectives handshake: this rank has gpu_wait_s=10, the peer has gpu_wait_s=60
+[default] (warn): collectives: rank 0 proxy cable 1 exchange of gather 14 (phase ? layer 7, 1000 bytes) after 500 ms: Timeout the peer did not arrive within the limit; peer not arrived
+[default] (warn): collectives: rank 0 proxy expected gather 1 in slot 1 and found gather 5
+[default] (warn): collectives: rank 0: a device wait gave up (past TF_COLL_GPU_WAIT_S, or a done past its gather) while the proxy was waiting for its GPU to stage gather 1: last staged 0 (phase ? layer 0, 0 bytes); slot 1 ready 0 done 0 consumed 0
+[default] (warn): collectives: rank 0 proxy cable 1 exchange of gather 1 (prompt_engram layer 3, 4096 bytes) after 500 ms: Timeout the peer did not arrive within the limit; peer not arrived
+[default] (warn): Engram: io_uring failed (IncompletePromptRead); retrying with buffered workers
+[default] (warn): rank cache: reading bytes 82097..1139673 whole failed (ReadFailed); their entries are read one by one
+{"follow_refused": "GpuFailed"}
+{"follow_refused": "CudaFailed"}
+{"follow_refused": "GpuFailed"}
+{"follow_refused": "MissingTritonVariant"}
+{"follow_refused": "OutOfDeviceMemory"}
+{"follow_refused": "DeviceFault"}
+failed command: ./.zig-cache/o/abb3bd66a9083e44c6534f9e0611afa6/test --cache-dir=./.zig-cache --seed=0xccc97415 --listen=-
+
+test-dsv41-hip-host
++- run exe tf-hip-kit
+   +- run exe tf-hip-kit (dsv41-kit)
+      +- run /opt/rocm/bin/hipcc (exl3.hsaco) w
+clang++: warning: argument unused during compilation: '--hip-link' [-Wunused-command-line-argument]
+failed command: /opt/rocm/bin/hipcc --offload-arch=gfx1151 --offload-device-only --no-gpu-bundle-output -O3 -std=c++20 -fno-gpu-rdc -mno-wavefrontsize64 -ffp-contract=off -fno-fast-math -fdenormal-fp-math=ieee -D__HIP_PLATFORM_AMD__ --rocm-path=/opt/rocm --rocm-device-lib-path=/opt/rocm/lib/llvm/amdgcn/bitcode -I./zig/kernels/hip/dsv41 ./zig/kernels/hip/dsv41/exl3.hip -o ./.zig-cache/o/2e86644ddb1dd15dc96bfec5ac9f791a/exl3.hsaco
+
+test-dsv41-hip-host
++- run exe tf-hip-kit
+   +- run exe tf-hip-kit (dsv41-kit) w
+kit dsv41: 13 objects, 114 kernels, manifest sha256 6cc31e7a130ebc52d5955c8dd69703345711efdebe43fb38fd1d05efe32e19e4
+failed command: ./.zig-cache/o/4b81cd56b2c6807e2c153b004c4f7815/tf-hip-kit scan --kit dsv41 --arch gfx1151 --required declared --registry ./zig/kernels/hip/dsv41/registry.json --hipcc-version-file ./.zig-cache/o/634dd7141cacf726093dd18640533d5d/stdout --flag --offload-device-only --flag --no-gpu-bundle-output --flag -O3 --flag -std=c++20 --flag -fno-gpu-rdc --flag -mno-wavefrontsize64 --flag -ffp-contract=off --flag -fno-fast-math --flag -fdenormal-fp-math=ieee --flag -D__HIP_PLATFORM_AMD__ --input registry.json=./zig/kernels/hip/dsv41/registry.json --input abi.h=./zig/kernels/hip/dsv41/abi.h --input glue.hip=./zig/kernels/hip/dsv41/glue.hip glue.hip=./.zig-cache/o/4bd0359befe649d043b3c7afc51ac9c6/glue.hsaco --input aux.hip=./zig/kernels/hip/dsv41/aux.hip aux.hip=./.zig-cache/o/9fc98a6d75d9476f8378bed38f62ce3d/aux.hsaco --input aux_attn.hip=./zig/kernels/hip/dsv41/aux_attn.hip aux_attn.hip=./.zig-cache/o/b9d15c95996e8f92dc76be2691dcba59/aux_attn.hsaco --input aux_index.hip=./zig/kernels/hip/dsv41/aux_index.hip aux_index.hip=./.zig-cache/o/5f936dc9c06a4c7a0f73144b337da0b2/aux_index.hsaco --input aux_hc.hip=./zig/kernels/hip/dsv41/aux_hc.hip aux_hc.hip=./.zig-cache/o/c6c8a8023491034461aad814ffabe814/aux_hc.hsaco --input exl3.hip=./zig/kernels/hip/dsv41/exl3.hip exl3.hip=./.zig-cache/o/2e86644ddb1dd15dc96bfec5ac9f791a/exl3.hsaco --input exl3_pf.hip=./zig/kernels/hip/dsv41/exl3_pf.hip exl3_pf.hip=./.zig-cache/o/fc3a3f143ad16b443deb1b0dabba182e/exl3_pf.hsaco --input coll.hip=./zig/kernels/hip/dsv41/coll.hip coll.hip=./.zig-cache/o/6d72616e37952a71a32109d7819276c8/coll.hsaco --input aux_gate.hip=./zig/kernels/hip/dsv41/aux_gate.hip aux_gate.hip=./.zig-cache/o/62b2e513b295db8a290ee9df83bc4029/aux_gate.hsaco --input aux_rope.hip=./zig/kernels/hip/dsv41/aux_rope.hip aux_rope.hip=./.zig-cache/o/20a28d228c19f4cc935e0a32458ecfd2/aux_rope.hsaco --input dense.hip=./zig/kernels/hip/dsv41/dense.hip dense.hip=./.zig-cache/o/123d20882a8bd450c5e370dea2e9afaa/dense.hsaco --input aux_markov.hip=./zig/kernels/hip/dsv41/aux_markov.hip aux_markov.hip=./.zig-cache/o/9f2ffcd00bad3723fdf9e74ba0c55a2c/aux_markov.hsaco --input vision.hip=./zig/kernels/hip/dsv41/vision.hip vision.hip=./.zig-cache/o/1f351c09fb430654aa8fb0c3e0343128/vision.hsaco --out ./.zig-cache/o/d0e127fb9d516c2ce021dd824b117f12/dsv41-kit
+
+kit dsv41 (gfx1151, ABI 1): 13 objects, 114 kernels, manifest sha256 6cc31e7a130ebc52d5955c8dd69703345711efdebe43fb38fd1d05efe32e19e4: ok
+isa-lint: 114 functions, 0 fp16 results of a mixed fma without allow_fma_mix
+RC=0

@@ -1523,7 +1523,7 @@ pub const EngramHost = struct {
     ahead_s: [2][]u8 = .{ &.{}, &.{} },
     ahead_rows: [2][]u16 = .{ &.{}, &.{} },
     ahead_flat: [2][]i64 = .{ &.{}, &.{} },
-    ahead_ready: [2]std.atomic.Value(bool) = .{ std.atomic.Value(bool).init(false), std.atomic.Value(bool).init(false) },
+    ahead_ready: [2]bool = .{ false, false },
     ahead_start: usize = 0,
     ahead_n: usize = 0,
     ahead_err: ?anyerror = null,
@@ -1575,24 +1575,17 @@ pub const EngramHost = struct {
 /// A prompt chunk's Engram layer j rows ahead of its layer, on a thread of the caller's while the GPU runs the layers
 /// before it: the n-grams hashed (j 0: every layer's at once), the rows read and decoded into ahead_rows[j], exactly
 /// as engramApply would at the layer. Errors land in ahead_err.
-pub fn engramWaitAhead(eh: *EngramHost, j: usize) void {
-    while (!eh.ahead_ready[j].load(.acquire)) std.Thread.yield() catch {};
-}
-
 pub fn engramReadAhead(eh: *EngramHost, c: *const Config, seq: []const i32, start: usize, n: usize, j: usize) void {
     engramAhead1(eh, c, seq, start, n, j) catch |err| {
         eh.ahead_err = err;
-        eh.ahead_ready[j].store(true, .release);
     };
 }
 
 /// The next chunk's rows of both Engram layers (fillChunk starts it once this chunk's last Engram layer is applied).
 pub fn engramReadAheadAll(eh: *EngramHost, c: *const Config, seq: []const i32, start: usize, n: usize) void {
-    const ne = @min(2, c.engram_layers.slice().len);
-    for (0..ne) |j| {
+    for (0..@min(2, c.engram_layers.slice().len)) |j| {
         engramAhead1(eh, c, seq, start, n, j) catch |err| {
             eh.ahead_err = err;
-            for (0..ne) |k| eh.ahead_ready[k].store(true, .release);
             return;
         };
     }
@@ -1609,9 +1602,9 @@ fn engramAhead1(eh: *EngramHost, c: *const Config, seq: []const i32, start: usiz
     }
     const m = n * k;
     // by AIO on the prompt's ring when it is open (the main thread reads by it only after joining this one)
-    if (eh.paio) |aio| try aioGather(aio, t, eh.ahead_flat[j][0..m], eh.ahead_w[j][0 .. m * t.row_w], eh.ahead_s[j][0 .. m * t.row_s]) else try eh.pool.gatherPrompt(t, eh.ahead_flat[j][0..m], eh.ahead_w[j][0 .. m * t.row_w], eh.ahead_s[j][0 .. m * t.row_s]);
+    if (eh.paio) |aio| try aioGather(aio, t, eh.ahead_flat[j][0..m], eh.ahead_w[j][0 .. m * t.row_w], eh.ahead_s[j][0 .. m * t.row_s]) else try eh.pool.gather(t, eh.ahead_flat[j][0..m], eh.ahead_w[j][0 .. m * t.row_w], eh.ahead_s[j][0 .. m * t.row_s]);
     engram.decodeRows(eh.ahead_w[j][0 .. m * t.row_w], eh.ahead_s[j][0 .. m * t.row_s], eh.ahead_rows[j][0 .. m * t.row_w], m, t.row_w, t.row_s, 8);
-    eh.ahead_ready[j].store(true, .release);
+    eh.ahead_ready[j] = true;
 }
 
 /// Layer li's Engram on the chunk (engram_apply, no image span), as _forward_k runs it before the attention mixes: a
@@ -1655,15 +1648,15 @@ pub fn engramRows(e: *const Engine, ch: *Chunk, eh: *EngramHost, li: usize, seq:
     var tq = if (prof) pstamp(e, eh) else 0;
     // the rows read ahead (fillChunk's thread) when they cover this chunk's, else read here
     var rows: []u16 = eh.rows;
-    if (l < 2 and eh.ahead_ready[l].load(.acquire) and eh.ahead_start <= ch.start and ch.start + n <= eh.ahead_start + eh.ahead_n) {
+    if (l < 2 and eh.ahead_ready[l] and eh.ahead_start <= ch.start and ch.start + n <= eh.ahead_start + eh.ahead_n) {
         rows = eh.ahead_rows[l][(ch.start - eh.ahead_start) * k * t.row_w ..];
-        if (ch.start + n == eh.ahead_start + eh.ahead_n) eh.ahead_ready[l].store(false, .monotonic);
+        if (ch.start + n == eh.ahead_start + eh.ahead_n) eh.ahead_ready[l] = false;
     } else {
         eh.hasher.hashes(seq, ch.start, n, eh.hashes[0 .. n * eh.hasher.layers * cols]);
         for (0..n) |r| {
             for (0..k) |j| eh.flat[r * k + j] = eh.hashes[(r * eh.hasher.layers + l) * cols + eh.lo + j];
         }
-        if (eh.paio) |aio| try aioGather(aio, t, eh.flat[0..m], eh.w[0 .. m * t.row_w], eh.s[0 .. m * t.row_s]) else try eh.pool.gatherPrompt(t, eh.flat[0..m], eh.w[0 .. m * t.row_w], eh.s[0 .. m * t.row_s]);
+        if (eh.paio) |aio| try aioGather(aio, t, eh.flat[0..m], eh.w[0 .. m * t.row_w], eh.s[0 .. m * t.row_s]) else try eh.pool.gather(t, eh.flat[0..m], eh.w[0 .. m * t.row_w], eh.s[0 .. m * t.row_s]);
         engram.decodeRows(eh.w[0 .. m * t.row_w], eh.s[0 .. m * t.row_s], eh.rows[0 .. m * t.row_w], m, t.row_w, t.row_s, 8); // the rows on 8 threads
     }
     if (m * t.row_w != n * ew.k) return error.EngramShape;

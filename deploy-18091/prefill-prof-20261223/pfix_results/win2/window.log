@@ -1,0 +1,44 @@
+[07:24:28] pf_fix window start: /home/cylon_halo4_ai/loom/sched-20261220/m1/pfixwin-20261223T062428Z
+SMU No response: strix4=0 strix3=0
+[07:24:31] Production stopped and verified gone.
+[07:24:31] === ARM M2_base reads=protected wdirect=0 bdir= order=1,2,3,4,5,6 ===
+[07:25:15] ARM M2_base READY on loopback
+WARMUP done: short pre_s=1.482966634 full 64K ttft=49.388s pre_s=49.382919423 cached=0 ttft_tps=1327.0
+  RUN pos=0 idx=1 tok=65536 cached=0 ttft=47.728s (1373.1 tok/s) pre_s=47.72349834 pre_tps=1373.2
+  RUN pos=1 idx=2 tok=65536 cached=0 ttft=35.306s (1856.2 tok/s) pre_s=35.301149546 pre_tps=1856.5
+  RUN pos=2 idx=3 tok=65536 cached=0 ttft=35.828s (1829.2 tok/s) pre_s=35.820609008 pre_tps=1829.6
+  RUN pos=3 idx=4 tok=65536 cached=0 ttft=35.717s (1834.8 tok/s) pre_s=35.710764488 pre_tps=1835.2
+  RUN pos=4 idx=5 tok=65536 cached=0 ttft=52.148s (1256.7 tok/s) pre_s=52.14003686 pre_tps=1256.9
+  RUN pos=5 idx=6 tok=65536 cached=0 ttft=35.537s (1844.2 tok/s) pre_s=35.531661655 pre_tps=1844.4
+SUMMARY {"clean_n": 6, "median_ttft_s": 35.7727, "mean_ttft_s": 40.3773, "median_ttft_tps": 1832.0, "mean_ttft_tps": 1665.7, "median_prefill_s": 35.7657, "median_prefill_tps": 1832.4, "all_ttft_s": [47.728, 35.306, 35.828, 35.717, 52.148, 35.537], "all_cached": [0, 0, 0, 0, 0, 0], "warmup_64k_ttft_s": 49.38786862100096, "warmup_64k_ttft_tps": 1327.0}
+[07:30:18] ARM M2_base done: 3 unit journal JSON lines saved.
+[07:30:18] === ARM PFA_wdirect_prot reads=protected wdirect=1 bdir=loom/sched-20261220/bin-pfa2k order=8,9,10,11,12,13 ===
+[07:31:38] ARM PFA_wdirect_prot READY on loopback
+WARMUP done: short pre_s=1.60576537 full 64K ttft=51.648s pre_s=51.642859272 cached=0 ttft_tps=1268.9
+  RUN pos=0 idx=8 tok=65536 cached=0 ttft=60.528s (1082.7 tok/s) pre_s=60.523074391 pre_tps=1082.8
+  RUN pos=1 idx=9 tok=65536 cached=0 ttft=50.481s (1298.2 tok/s) pre_s=50.476389458 pre_tps=1298.3
+  RUN pos=2 idx=10 tok=65536 cached=0 ttft=50.715s (1292.2 tok/s) pre_s=50.706452901 pre_tps=1292.5
+  RUN pos=3 idx=11 tok=65536 cached=0 ttft=67.765s (967.1 tok/s) pre_s=67.759912793 pre_tps=967.2
+  RUN pos=4 idx=12 tok=65536 cached=0 ttft=45.367s (1444.6 tok/s) pre_s=45.361664852 pre_tps=1444.7
+  RUN pos=5 idx=13 tok=65536 cached=0 ttft=37.417s (1751.5 tok/s) pre_s=37.409557853 pre_tps=1751.9
+SUMMARY {"clean_n": 6, "median_ttft_s": 50.5978, "mean_ttft_s": 52.0453, "median_ttft_tps": 1295.2, "mean_ttft_tps": 1306.1, "median_prefill_s": 50.5914, "median_prefill_tps": 1295.4, "all_ttft_s": [60.528, 50.481, 50.715, 67.765, 45.367, 37.417], "all_cached": [0, 0, 0, 0, 0, 0], "warmup_64k_ttft_s": 51.64771797499998, "warmup_64k_ttft_tps": 1268.9}
+short_draft_04   match=True sha=4d9d68bf25f2ff97 ref=4d9d68bf25f2ff97
+short_draft_05   match=True sha=d3d382b49eb1983f ref=d3d382b49eb1983f
+short_draft_06   match=True sha=29178141a6d92e20 ref=29178141a6d92e20
+short_draft_07   match=True sha=7acef20cdaa10f1a ref=7acef20cdaa10f1a
+{"checked": 33, "mismatches": [], "verdict": "PASS"}
+[07:39:03] ARM PFA_wdirect_prot done: 3 unit journal JSON lines saved.
+[07:39:03] === ARM PFA_wdirect_base reads=baseline wdirect=1 bdir=loom/sched-20261220/bin-pfa2k order=16,17,18,19,20,21 ===
+[07:39:52] ARM PFA_wdirect_base READY on loopback
+WARMUP done: short pre_s=1.497193575 full 64K ttft=38.552s pre_s=38.546857469 cached=0 ttft_tps=1699.9
+  RUN pos=0 idx=16 tok=65536 cached=0 ttft=49.289s (1329.6 tok/s) pre_s=49.281792248 pre_tps=1329.8
+  RUN pos=1 idx=17 tok=65536 cached=0 ttft=51.371s (1275.7 tok/s) pre_s=51.365812283 pre_tps=1275.9
+  RUN pos=2 idx=18 tok=65536 cached=0 ttft=50.228s (1304.8 tok/s) pre_s=50.223007843 pre_tps=1304.9
+  RUN pos=3 idx=19 tok=65536 cached=0 ttft=74.435s (880.4 tok/s) pre_s=74.427878549 pre_tps=880.5
+  RUN pos=4 idx=20 tok=65536 cached=0 ttft=40.102s (1634.2 tok/s) pre_s=40.060347118 pre_tps=1635.9
+  RUN pos=5 idx=21 tok=65536 cached=0 ttft=95.756s (684.4 tok/s) pre_s=95.748333101 pre_tps=684.5
+SUMMARY {"clean_n": 6, "median_ttft_s": 50.7996, "mean_ttft_s": 60.1968, "median_ttft_tps": 1290.3, "mean_ttft_tps": 1184.9, "median_prefill_s": 50.7944, "median_prefill_tps": 1290.4, "all_ttft_s": [49.289, 51.371, 50.228, 74.435, 40.102, 95.756], "all_cached": [0, 0, 0, 0, 0, 0], "warmup_64k_ttft_s": 38.55186695100019, "warmup_64k_ttft_tps": 1699.9}
+[07:46:42] ARM PFA_wdirect_base done: 3 unit journal JSON lines saved.
+[07:46:42] All arms complete.
+[07:46:42] EXIT trap (rc=0 PROD_STOPPED=1)
+[07:47:45] Production restored healthy

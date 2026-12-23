@@ -1,0 +1,136 @@
+[06:12:10] prof2 window start: /home/cylon_halo4_ai/loom/sched-20261220/m1/prof2win-20261223T051210Z
+SMU No response: strix4=0 strix3=0
+[06:12:13] Production stopped and verified gone.
+[06:12:13] === ARM M2_base reads=protected QD=0 base=0 mode=full ===
+[06:12:57] ARM M2_base READY on loopback
+[06:13:00] MARK cold_2048_0
+  COLD   2048 pi= 0: cached=0 pre_s=1.509340457 pre_tps=1356.9 ttft=1.515s ttft_tps=1352.0
+[06:13:01] MARK cold_2048_1
+  COLD   2048 pi= 1: cached=0 pre_s=1.529370975 pre_tps=1339.1 ttft=1.531s ttft_tps=1337.8
+[06:13:03] MARK cold_2048_2
+  COLD   2048 pi= 2: cached=0 pre_s=1.401840601 pre_tps=1460.9 ttft=1.404s ttft_tps=1458.9
+[06:13:05] MARK cold_8192_0
+  COLD   8192 pi= 3: cached=0 pre_s=4.647742905 pre_tps=1762.6 ttft=4.650s ttft_tps=1761.6
+[06:13:09] MARK cold_8192_1
+  COLD   8192 pi= 4: cached=0 pre_s=4.679765961 pre_tps=1750.5 ttft=4.726s ttft_tps=1733.3
+[06:13:14] MARK cold_8192_2
+  COLD   8192 pi= 5: cached=0 pre_s=4.5464646 pre_tps=1801.8 ttft=4.549s ttft_tps=1800.7
+[06:13:19] MARK cold_32768_0
+  COLD  32768 pi= 6: cached=0 pre_s=17.567314792 pre_tps=1865.3 ttft=17.573s ttft_tps=1864.7
+[06:13:37] MARK cold_32768_1
+  COLD  32768 pi= 7: cached=0 pre_s=26.613114129 pre_tps=1231.3 ttft=26.620s ttft_tps=1230.9
+[06:14:04] MARK cold_32768_2
+  COLD  32768 pi= 8: cached=0 pre_s=18.081276432 pre_tps=1812.3 ttft=18.086s ttft_tps=1811.8
+[06:14:22] MARK cold_65536_0
+  COLD  65536 pi= 9: cached=0 pre_s=36.993305439 pre_tps=1771.6 ttft=37.007s ttft_tps=1770.9
+[06:14:59] MARK cold_65536_1
+  COLD  65536 pi=10: cached=0 pre_s=42.640526582 pre_tps=1536.9 ttft=42.653s ttft_tps=1536.5
+[06:15:42] MARK cold_65536_2
+  COLD  65536 pi=11: cached=0 pre_s=43.77420883 pre_tps=1497.1 ttft=43.781s ttft_tps=1496.9
+[06:16:26] MARK cold_65536_3
+  COLD  65536 pi=12: cached=0 pre_s=36.717320856 pre_tps=1784.9 ttft=36.730s ttft_tps=1784.3
+[06:17:03] MARK decode_c1_dspark
+  DEC C1 dspark 2K: dec_tps=94.7 itl_p50=55.19 itl_p95=86.59
+[06:17:08] MARK decode_c1_nodraft
+  DEC C1 nodraft 2K: dec_tps=37.16 itl_p50=25.72 itl_p95=43.53
+[06:17:17] MARK decode_c1_64k_ctx
+  DEC C1 dspark 64K ctx: cached=63488 dec_tps=66.19 itl_p50=41.22 itl_p95=59.76
+[06:17:22] MARK decode_c4_dspark
+[06:17:42] MARK decode_c4_done
+  DEC C4: wall=20.28s agg_tps=63.13 per_stream=[19.3, 15.8, 23.0, 22.5] chunk_p95=[245.22, 142.28, 146.63, 146.69]
+[06:17:42] MARK decode_c4_nodraft
+  DEC C4 nodraft: per_stream dec_tps=[25.94, 25.41, 23.52, 32.61] sum=107.48 itl_p50=[34.14, 33.62, 33.77, 26.23]
+[06:18:13] MARK conc_start
+[06:18:21] MARK conc_prefill_begin
+[06:19:19] MARK conc_prefill_end
+[06:20:55] MARK conc_done
+[06:20:55] MARK c2_dspark_solo_start
+[06:21:02] MARK c2_dspark_solo_end
+  CONC cold 64K prefill during C2 decode: ttft=57.8563s pre_tps(pf_s)=1133.4 cached=0
+  CONC dec1: tps pre=17.99 dur=4.29 post8s=29.12; itl p50/p95/p99 pre=[33.56, 51.57, 60.85] dur=[33.41, 1216.29, 3645.62]
+  CONC dec2: tps pre=12.62 dur=2.88 post8s=19.38; itl p50/p95/p99 pre=[35.08, 85.16, 94.32] dur=[65.86, 1252.72, 3823.26]
+[06:21:09] ARM M2_base done: 7574 unit journal JSON lines saved.
+[06:21:09] === ARM M2_qd64 reads=protected QD=64 base=16 mode=pre ===
+[06:22:04] ARM M2_qd64 READY on loopback
+[06:22:06] MARK cold_2048_0
+  COLD   2048 pi= 0: cached=0 pre_s=1.713850961 pre_tps=1195.0 ttft=1.722s ttft_tps=1189.5
+[06:22:08] MARK cold_2048_1
+  COLD   2048 pi= 1: cached=0 pre_s=1.42964402 pre_tps=1432.5 ttft=1.431s ttft_tps=1430.7
+[06:22:10] MARK cold_2048_2
+  COLD   2048 pi= 2: cached=0 pre_s=1.466660164 pre_tps=1396.4 ttft=1.468s ttft_tps=1395.0
+[06:22:11] MARK cold_8192_0
+  COLD   8192 pi= 3: cached=0 pre_s=5.318730982 pre_tps=1540.2 ttft=5.321s ttft_tps=1539.5
+[06:22:17] MARK cold_8192_1
+  COLD   8192 pi= 4: cached=0 pre_s=5.032605238 pre_tps=1627.8 ttft=5.035s ttft_tps=1626.9
+[06:22:22] MARK cold_8192_2
+  COLD   8192 pi= 5: cached=0 pre_s=5.021143106 pre_tps=1631.5 ttft=5.024s ttft_tps=1630.7
+[06:22:27] MARK cold_32768_0
+  COLD  32768 pi= 6: cached=0 pre_s=19.070371468 pre_tps=1718.3 ttft=19.074s ttft_tps=1717.9
+[06:22:46] MARK cold_32768_1
+  COLD  32768 pi= 7: cached=0 pre_s=19.329715205 pre_tps=1695.2 ttft=19.334s ttft_tps=1694.9
+[06:23:06] MARK cold_32768_2
+  COLD  32768 pi= 8: cached=0 pre_s=19.044876818 pre_tps=1720.6 ttft=19.052s ttft_tps=1720.0
+[06:23:25] MARK cold_65536_0
+  COLD  65536 pi= 9: cached=0 pre_s=50.405209663 pre_tps=1300.2 ttft=50.418s ttft_tps=1299.9
+[06:24:16] MARK cold_65536_1
+  COLD  65536 pi=10: cached=0 pre_s=44.103410173 pre_tps=1486.0 ttft=44.152s ttft_tps=1484.3
+[06:25:00] MARK cold_65536_2
+  COLD  65536 pi=11: cached=0 pre_s=36.529254939 pre_tps=1794.1 ttft=36.544s ttft_tps=1793.3
+[06:25:43] ARM M2_qd64 done: 1448 unit journal JSON lines saved.
+[06:25:43] === ARM M2_base_reads reads=baseline QD=0 base=0 mode=pre ===
+[06:26:38] ARM M2_base_reads READY on loopback
+[06:26:40] MARK cold_2048_0
+  COLD   2048 pi= 0: cached=0 pre_s=1.505885171 pre_tps=1360.0 ttft=1.517s ttft_tps=1350.0
+[06:26:42] MARK cold_2048_1
+  COLD   2048 pi= 1: cached=0 pre_s=1.4048421 pre_tps=1457.8 ttft=1.406s ttft_tps=1456.2
+[06:26:43] MARK cold_2048_2
+  COLD   2048 pi= 2: cached=0 pre_s=1.406339233 pre_tps=1456.3 ttft=1.409s ttft_tps=1453.9
+[06:26:45] MARK cold_8192_0
+  COLD   8192 pi= 3: cached=0 pre_s=4.651406233 pre_tps=1761.2 ttft=4.654s ttft_tps=1760.2
+[06:26:50] MARK cold_8192_1
+  COLD   8192 pi= 4: cached=0 pre_s=4.655937279 pre_tps=1759.5 ttft=4.703s ttft_tps=1742.0
+[06:26:54] MARK cold_8192_2
+  COLD   8192 pi= 5: cached=0 pre_s=4.584464139 pre_tps=1786.9 ttft=4.587s ttft_tps=1786.0
+[06:26:59] MARK cold_32768_0
+  COLD  32768 pi= 6: cached=0 pre_s=18.514581749 pre_tps=1769.8 ttft=18.519s ttft_tps=1769.5
+[06:27:18] MARK cold_32768_1
+  COLD  32768 pi= 7: cached=0 pre_s=29.810047225 pre_tps=1099.2 ttft=29.815s ttft_tps=1099.1
+[06:27:48] MARK cold_32768_2
+  COLD  32768 pi= 8: cached=0 pre_s=17.454125913 pre_tps=1877.4 ttft=17.458s ttft_tps=1876.9
+[06:28:05] MARK cold_65536_0
+  COLD  65536 pi= 9: cached=0 pre_s=42.462743369 pre_tps=1543.4 ttft=42.476s ttft_tps=1542.9
+[06:28:48] MARK cold_65536_1
+  COLD  65536 pi=10: cached=0 pre_s=35.409811417 pre_tps=1850.8 ttft=35.422s ttft_tps=1850.1
+[06:29:24] MARK cold_65536_2
+  COLD  65536 pi=11: cached=0 pre_s=36.527422148 pre_tps=1794.2 ttft=36.539s ttft_tps=1793.6
+[06:30:07] ARM M2_base_reads done: 1371 unit journal JSON lines saved.
+[06:30:07] === ARM M2_base_reads_qd64 reads=baseline QD=64 base=16 mode=pre ===
+[06:31:28] ARM M2_base_reads_qd64 READY on loopback
+[06:31:30] MARK cold_2048_0
+  COLD   2048 pi= 0: cached=0 pre_s=2.102921769 pre_tps=973.9 ttft=2.116s ttft_tps=968.0
+[06:31:32] MARK cold_2048_1
+  COLD   2048 pi= 1: cached=0 pre_s=5.05162767 pre_tps=405.4 ttft=5.054s ttft_tps=405.2
+[06:31:38] MARK cold_2048_2
+  COLD   2048 pi= 2: cached=0 pre_s=5.60765923 pre_tps=365.2 ttft=5.609s ttft_tps=365.1
+[06:31:43] MARK cold_8192_0
+  COLD   8192 pi= 3: cached=0 pre_s=21.045858405 pre_tps=389.2 ttft=21.048s ttft_tps=389.2
+[06:32:05] MARK cold_8192_1
+  COLD   8192 pi= 4: cached=0 pre_s=19.705893883 pre_tps=415.7 ttft=19.709s ttft_tps=415.7
+[06:32:24] MARK cold_8192_2
+  COLD   8192 pi= 5: cached=0 pre_s=18.063167275 pre_tps=453.5 ttft=18.067s ttft_tps=453.4
+[06:32:43] MARK cold_32768_0
+  COLD  32768 pi= 6: cached=0 pre_s=48.692537903 pre_tps=673.0 ttft=48.697s ttft_tps=672.9
+[06:33:32] MARK cold_32768_1
+  COLD  32768 pi= 7: cached=0 pre_s=19.211006395 pre_tps=1705.7 ttft=19.215s ttft_tps=1705.4
+[06:33:51] MARK cold_32768_2
+  COLD  32768 pi= 8: cached=0 pre_s=36.231708539 pre_tps=904.4 ttft=36.236s ttft_tps=904.3
+[06:34:28] MARK cold_65536_0
+  COLD  65536 pi= 9: cached=0 pre_s=37.53246568 pre_tps=1746.1 ttft=37.540s ttft_tps=1745.8
+[06:35:05] MARK cold_65536_1
+  COLD  65536 pi=10: cached=0 pre_s=38.479925946 pre_tps=1703.1 ttft=38.534s ttft_tps=1700.7
+[06:35:44] MARK cold_65536_2
+  COLD  65536 pi=11: cached=0 pre_s=37.226852653 pre_tps=1760.4 ttft=37.240s ttft_tps=1759.8
+[06:36:28] ARM M2_base_reads_qd64 done: 1653 unit journal JSON lines saved.
+[06:36:28] All arms complete.
+[06:36:28] EXIT trap (rc=0 PROD_STOPPED=1)
+[06:37:42] Production restored healthy

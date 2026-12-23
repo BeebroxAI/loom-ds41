@@ -1,0 +1,12 @@
+[07:21:33] pf_fix window start: /home/cylon_halo4_ai/loom/sched-20261220/m1/pfixwin-20261223T062133Z
+SMU No response: strix4=0 strix3=0
+[07:21:36] Production stopped and verified gone.
+[07:21:36] === ARM M2_base reads=protected wdirect=0 bdir= order=1,2,3,4,5,6 ===
+ARM M2_base FAILED readiness
+[07:21:38] === ARM PFA_wdirect_prot reads=protected wdirect=1 bdir=loom/sched-20261220/bin-pfa2k order=8,9,10,11,12,13 ===
+ARM PFA_wdirect_prot FAILED readiness
+[07:21:41] === ARM PFA_wdirect_base reads=baseline wdirect=1 bdir=loom/sched-20261220/bin-pfa2k order=16,17,18,19,20,21 ===
+ARM PFA_wdirect_base FAILED readiness
+[07:21:43] All arms complete.
+[07:21:43] EXIT trap (rc=0 PROD_STOPPED=1)
+[07:22:48] Production restored healthy

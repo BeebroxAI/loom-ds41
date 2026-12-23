@@ -1,0 +1,104 @@
+[05:43:50] Profiling window start: /home/cylon_halo4_ai/loom/sched-20261220/m1/profwin-20261223T044350Z
+SMU No response: strix4=0 strix3=0
+[05:43:53] Production stopped cleanly; starting loopback arms.
+[05:43:53] === ARM A_m1 bin_dir=loom/rollback-pre-m2-20261223 ENGRAM_AIO=0 QD=0 base=0 full=1 ===
+[05:44:40] ARM A_m1 READY
+[05:44:42] MARK cold_2048_0
+  COLD   2048 pi= 0: cached=0 pre_s=1.780186041 pre_tps=1150.4 ttft=1.785s ttft_tps=1147.5
+[05:44:44] MARK cold_2048_1
+  COLD   2048 pi= 1: cached=0 pre_s=1.724271848 pre_tps=1187.7 ttft=1.726s ttft_tps=1186.4
+[05:44:46] MARK cold_2048_2
+  COLD   2048 pi= 2: cached=0 pre_s=1.569696759 pre_tps=1304.7 ttft=1.571s ttft_tps=1303.4
+[05:44:48] MARK cold_8192_0
+  COLD   8192 pi= 3: cached=0 pre_s=5.470953935 pre_tps=1497.4 ttft=5.473s ttft_tps=1496.9
+[05:44:54] MARK cold_8192_1
+  COLD   8192 pi= 4: cached=0 pre_s=5.406886198 pre_tps=1515.1 ttft=5.454s ttft_tps=1502.0
+[05:44:59] MARK cold_8192_2
+  COLD   8192 pi= 5: cached=0 pre_s=5.292655418 pre_tps=1547.8 ttft=5.295s ttft_tps=1547.0
+[05:45:05] MARK cold_32768_0
+  COLD  32768 pi= 6: cached=0 pre_s=20.509257053 pre_tps=1597.7 ttft=20.513s ttft_tps=1597.4
+[05:45:25] MARK cold_32768_1
+  COLD  32768 pi= 7: cached=0 pre_s=20.662188461 pre_tps=1585.9 ttft=20.671s ttft_tps=1585.2
+[05:45:46] MARK cold_32768_2
+  COLD  32768 pi= 8: cached=0 pre_s=20.702542308 pre_tps=1582.8 ttft=20.709s ttft_tps=1582.3
+[05:46:07] MARK cold_65536_0
+  COLD  65536 pi= 9: cached=0 pre_s=41.6265887 pre_tps=1574.4 ttft=41.640s ttft_tps=1573.9
+[05:46:49] MARK cold_65536_1
+  COLD  65536 pi=10: cached=0 pre_s=52.770005878 pre_tps=1241.9 ttft=52.783s ttft_tps=1241.6
+[05:47:42] MARK cold_65536_2
+  COLD  65536 pi=11: cached=0 pre_s=40.959791384 pre_tps=1600.0 ttft=40.972s ttft_tps=1599.5
+[05:48:23] MARK cold_65536_3
+  COLD  65536 pi=12: cached=0 pre_s=40.527284643 pre_tps=1617.1 ttft=40.538s ttft_tps=1616.6
+[05:49:04] MARK decode_c1_dspark
+  DEC C1 dspark 2K: dec_tps=89.56 itl_p50=54.94 itl_p95=66.42
+[05:49:10] MARK decode_c1_nodraft
+  DEC C1 nodraft 2K: dec_tps=37.26 itl_p50=25.78 itl_p95=28.72
+[05:49:18] MARK decode_c1_64k_ctx
+  DEC C1 dspark 64K ctx: cached=63488 dec_tps=69.5 itl_p50=41.1 itl_p95=50.92
+[05:49:23] MARK decode_c4_dspark
+[05:49:42] MARK decode_c4_done
+  DEC C4: wall=18.90s agg_tps=67.74 per_stream=[19.1, 16.9, 21.4, 23.4] chunk_p95=[197.78, 119.22, 123.94, 236.72]
+[05:49:42] MARK conc_start
+[05:49:50] MARK conc_prefill_begin
+[05:50:49] MARK conc_prefill_end
+[05:52:18] MARK conc_done
+[05:52:18] MARK c2_dspark_solo_start
+[05:52:25] MARK c2_dspark_solo_end
+  CONC cold 64K prefill during C2 decode: ttft=58.3846s pre_tps(pf_s)=1122.7 cached=0
+  CONC dec1: tps pre=17.75 dur=6.77 post8s=30.0; itl p50/p95/p99 pre=[33.6, 40.99, 51.48] dur=[33.48, 1288.78, 1802.87]
+  CONC dec2: tps pre=15.75 dur=6.08 post8s=27.0; itl p50/p95/p99 pre=[33.71, 67.52, 84.95] dur=[33.59, 1312.4, 1929.99]
+Unknown output format 'short-epoch'.
+[05:52:34] ARM A_m1 finished (0 total lines, 0 wide lines)
+[05:52:34] === ARM B_m2 bin_dir=loom/sched-20261220/bin-m2 ENGRAM_AIO=0 QD=0 base=16 full=1 ===
+ARM B_m2 failed readiness!
+Started dsv41-prof-arm.service - [systemd-run] /home/cylon_halo4_ai/loom/sched-20261220/m1/profwin-20261223T043950Z/pair-prof.sh --serve-compact.
+dsv41-prof-arm.service: Main process exited, code=exited, status=1/FAILURE
+dsv41-prof-arm.service: Failed with result 'exit-code'.
+Started dsv41-prof-arm.service - [systemd-run] /home/cylon_halo4_ai/loom/sched-20261220/m1/profwin-20261223T044350Z/pair-prof.sh --serve-compact.
+Stopping dsv41-prof-arm.service - [systemd-run] /home/cylon_halo4_ai/loom/sched-20261220/m1/profwin-20261223T044350Z/pair-prof.sh --serve-compact...
+Stopped dsv41-prof-arm.service - [systemd-run] /home/cylon_halo4_ai/loom/sched-20261220/m1/profwin-20261223T044350Z/pair-prof.sh --serve-compact.
+Started dsv41-prof-arm.service - [systemd-run] /home/cylon_halo4_ai/loom/sched-20261220/m1/profwin-20261223T044350Z/pair-prof.sh --serve-compact.
+dsv41-prof-arm.service: Main process exited, code=exited, status=1/FAILURE
+dsv41-prof-arm.service: Failed with result 'exit-code'.
+[05:57:36] === ARM C_m2_aio_qd64 bin_dir=loom/sched-20261220/bin-m2 ENGRAM_AIO=1 QD=64 base=16 full=0 ===
+[05:58:37] ARM C_m2_aio_qd64 READY
+[05:58:40] MARK cold_2048_0
+  COLD   2048 pi= 0: cached=0 pre_s=9.425817432 pre_tps=217.3 ttft=9.435s ttft_tps=217.1
+[05:58:49] MARK cold_2048_1
+  COLD   2048 pi= 1: cached=0 pre_s=5.109472548 pre_tps=400.8 ttft=5.111s ttft_tps=400.7
+[05:58:55] MARK cold_2048_2
+  COLD   2048 pi= 2: cached=0 pre_s=4.43936334 pre_tps=461.3 ttft=4.441s ttft_tps=461.2
+[05:58:59] MARK cold_8192_0
+  COLD   8192 pi= 3: cached=0 pre_s=11.532327042 pre_tps=710.4 ttft=11.534s ttft_tps=710.2
+[05:59:11] MARK cold_8192_1
+  COLD   8192 pi= 4: cached=0 pre_s=8.006359439 pre_tps=1023.2 ttft=8.008s ttft_tps=1022.9
+[05:59:19] MARK cold_8192_2
+  COLD   8192 pi= 5: cached=0 pre_s=6.968634668 pre_tps=1175.6 ttft=6.970s ttft_tps=1175.3
+[05:59:26] MARK cold_32768_0
+  COLD  32768 pi= 6: cached=0 pre_s=25.558717944 pre_tps=1282.1 ttft=25.563s ttft_tps=1281.9
+[05:59:52] MARK cold_32768_1
+  COLD  32768 pi= 7: cached=0 pre_s=40.444999639 pre_tps=810.2 ttft=40.449s ttft_tps=810.1
+[06:00:33] MARK cold_32768_2
+  COLD  32768 pi= 8: cached=0 pre_s=38.987802768 pre_tps=840.5 ttft=38.991s ttft_tps=840.4
+[06:01:12] MARK cold_65536_0
+  COLD  65536 pi= 9: cached=0 pre_s=77.809071494 pre_tps=842.3 ttft=77.815s ttft_tps=842.2
+[06:02:30] MARK cold_65536_1
+  COLD  65536 pi=10: cached=0 pre_s=72.834936349 pre_tps=899.8 ttft=72.883s ttft_tps=899.2
+[06:03:43] MARK cold_65536_2
+  COLD  65536 pi=11: cached=0 pre_s=74.302214342 pre_tps=882.0 ttft=74.308s ttft_tps=881.9
+Unknown output format 'short-epoch'.
+[06:05:06] ARM C_m2_aio_qd64 finished (0 total lines, 0 wide lines)
+[06:05:06] === ARM D_m2_eager_coll bin_dir=loom/sched-20261220/bin-m2 ENGRAM_AIO=0 QD=0 base=0 full=2 ===
+[06:06:11] ARM D_m2_eager_coll READY
+[06:06:14] MARK decode_c1_dspark
+  DEC C1 dspark 2K: dec_tps=100.86 itl_p50=54.27 itl_p95=55.96
+[06:06:19] MARK decode_c1_nodraft
+  DEC C1 nodraft 2K: dec_tps=38.49 itl_p50=25.94 itl_p95=26.14
+[06:06:27] MARK decode_c4_dspark
+[06:06:47] MARK decode_c4_done
+  DEC C4: wall=19.66s agg_tps=65.11 per_stream=[19.9, 16.3, 24.1, 23.1] chunk_p95=[219.93, 115.87, 116.67, 116.51]
+Unknown output format 'short-epoch'.
+[06:06:54] ARM D_m2_eager_coll finished (0 total lines, 0 wide lines)
+[06:06:54] All arms complete; exiting to restore production.
+[06:06:54] EXIT trap (rc=0 PROD_STOPPED=1): cleaning up...
+[06:07:54] Production restored and healthy on :18091
