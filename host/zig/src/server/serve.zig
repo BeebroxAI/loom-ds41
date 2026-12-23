@@ -79,6 +79,12 @@ fn env(s: Setup, name: []const u8) ?[]const u8 {
     return m.get(name);
 }
 
+/// L4 (`-max`) published when TF_DS_ENABLE_LOOP_MAX != "0" (absent preserves legacy wide-adapter runs).
+fn l4Enabled(s: Setup) bool {
+    const v = env(s, "TF_DS_ENABLE_LOOP_MAX") orelse return true;
+    return !std.mem.eql(u8, v, "0");
+}
+
 /// Serves until a stop signal; the process exit status.
 pub fn run(gpa: Allocator, io: std.Io, args: cli.Args, s: Setup) u8 {
     var arena: std.heap.ArenaAllocator = .init(gpa);
@@ -100,7 +106,7 @@ pub fn run(gpa: Allocator, io: std.Io, args: cli.Args, s: Setup) u8 {
     } else 0;
     const config: server_mod.Config = .{
         .served_name = s.served,
-        .model_ids = profiles.ids(a, s.served, args.alias, env(s, "TF_DS_TINYERC1"), env(s, "TF_DS_LOOP_MAX")) catch return 1,
+        .model_ids = profiles.ids(a, s.served, args.alias, env(s, "TF_DS_TINYERC1"), env(s, "TF_DS_LOOP_MAX"), l4Enabled(s)) catch return 1,
         .default_max_tokens = args.max_tokens,
         .max_images = args.vision_max_images,
         .image_memo = args.vision_image_memo,
