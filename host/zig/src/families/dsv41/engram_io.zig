@@ -95,6 +95,12 @@ pub const Table = struct {
     }
 };
 
+/// Prompt weight reads bypass page cache via O_DIRECT (keeping scale pages warm in RAM); TF_DS_PROMPT_WDIRECT=0 restores buffered reads.
+fn promptWDirectDefault() bool {
+    if (std.c.getenv("TF_DS_PROMPT_WDIRECT")) |v| return !std.mem.eql(u8, std.mem.span(v), "0");
+    return true;
+}
+
 pub const Tables = struct {
     gpa: std.mem.Allocator,
     fds: std.ArrayList(std.c.fd_t) = .empty,
@@ -160,6 +166,7 @@ pub const Tables = struct {
             try t.layers.put(gpa, kv.key_ptr.*, .{ .fd_w = w.fd, .base_w = w.base, .row_w = w.row, .fd_s = s.fd, .base_s = s.base, .row_s = s.row, .rows = w.rows, .fd_wd = w.dfd, .fd_sd = s.dfd });
         }
         if (@import("builtin").os.tag == .linux and t.layers.count() != 0) {
+            if (promptWDirectDefault()) return t;
             const value = std.c.getenv("TF_DS_WEIGHT_CACHE") orelse return t;
             if (std.mem.eql(u8, std.mem.span(value), "buffered")) {
                 // TP2: up to 24 rows/token across the two layers. A 128K
@@ -319,6 +326,7 @@ pub const Pool = struct {
     active: usize = 0,
     allocator: std.mem.Allocator,
     plan: PromptPlan = .{},
+    w_direct: bool = true,
     mode: enum { baseline, unique, protected } = .baseline,
     trace_rank: ?[]const u8 = null,
     // The submitting thread changes between read-ahead chunks. A ring
@@ -335,6 +343,7 @@ pub const Pool = struct {
         next: std.atomic.Value(usize) = .init(0),
         failed: std.atomic.Value(bool) = .init(false),
         direct: bool = false,
+        weights_direct: bool = false, // prompt: weights via O_DIRECT fd_wd, scales via buffered fd_s
         cache_weights: bool = false,
         large_prompt: bool,
         first: []const u32 = &.{},
@@ -350,7 +359,8 @@ pub const Pool = struct {
         const threads = try gpa.alloc(std.Thread, regular + extra);
         errdefer gpa.free(threads);
         const p = try gpa.create(Pool);
-        p.* = .{ .io = io, .threads = threads, .regular = regular, .allocator = gpa };
+        p.* = .{ .io = io, .threads = threads, .regular = regular, .allocator = gpa, .w_direct = promptWDirectDefault() };
+        if (p.w_direct) std.log.info("Engram: prompt weights via O_DIRECT with buffered cached scales (TF_DS_PROMPT_WDIRECT=0 to disable)", .{});
         if (std.c.getenv("TF_DS_PROMPT_READS")) |mode| {
             p.mode = std.meta.stringToEnum(@TypeOf(p.mode), std.mem.span(mode)) orelse {
                 gpa.destroy(p);
@@ -455,7 +465,12 @@ pub const Pool = struct {
             if (ok) {
                 const w = j.out_w[i * j.t.row_w ..][0..j.t.row_w];
                 const s = j.out_s[i * j.t.row_s ..][0..j.t.row_s];
-                if (prompt and j.cache_weights) {
+                if (prompt and j.weights_direct) {
+                    readDirect(j.t.fd_wd, &bounce, w, j.t.base_w + id * j.t.row_w) catch {
+                        j.failed.store(true, .monotonic);
+                        continue;
+                    };
+                } else if (prompt and j.cache_weights) {
                     const hit = j.t.promptWeight(id, w, j.protect) catch {
                         j.failed.store(true, .monotonic);
                         continue;
@@ -473,13 +488,19 @@ pub const Pool = struct {
 
     /// Rows `ids` of table `t` into out_w ([ids.len, row_w]) and out_s ([ids.len, row_s]); this thread reads too.
     pub fn gather(p: *Pool, t: Table, ids: []const i64, out_w: []u8, out_s: []u8) !void {
-        return p.run(t, ids, out_w, out_s, false);
+        return p.runOpts(t, ids, out_w, out_s, false, false);
+    }
+
+    /// Prompt rows: weights through O_DIRECT when available (leaves page cache to the scales), scales buffered.
+    pub fn gatherPrompt(p: *Pool, t: Table, ids: []const i64, out_w: []u8, out_s: []u8) !void {
+        const wd = p.w_direct and t.fd_wd >= 0 and t.row_w <= direct_row_max;
+        return p.runOpts(t, ids, out_w, out_s, false, wd);
     }
 
     /// gather through the tables' O_DIRECT descriptors (gather_rows2_direct_at), the buffered ones where there are none.
     pub fn gatherDirect(p: *Pool, t: Table, ids: []const i64, out_w: []u8, out_s: []u8) !void {
         if (t.row_w > direct_row_max or t.row_s > direct_row_max) return error.RowTooWide;
-        return p.run(t, ids, out_w, out_s, true);
+        return p.runOpts(t, ids, out_w, out_s, true, false);
     }
 
     // One SQE per actual read; user_data is twice the original output
@@ -559,7 +580,7 @@ pub const Pool = struct {
         p.mutex.unlock(p.io);
     }
 
-    fn run(p: *Pool, t: Table, ids: []const i64, out_w: []u8, out_s: []u8, direct: bool) !void {
+    fn runOpts(p: *Pool, t: Table, ids: []const i64, out_w: []u8, out_s: []u8, direct: bool, weights_direct: bool) !void {
         if (out_w.len != ids.len * t.row_w or out_s.len != ids.len * t.row_s) return error.BadSize;
         if (ids.len == 0) return;
         const large_prompt = !direct and ids.len >= 4096;
@@ -575,13 +596,14 @@ pub const Pool = struct {
             .out_w = out_w,
             .out_s = out_s,
             .direct = direct,
+            .weights_direct = weights_direct,
             .large_prompt = large_prompt,
-            .cache_weights = large_prompt and t.sets.len != 0,
+            .cache_weights = large_prompt and t.sets.len != 0 and !weights_direct,
             .first = if (count < ids.len) p.plan.first.items else &.{},
             .protect = p.mode == .protected,
         };
         var depth: usize = 0;
-        if (@import("builtin").os.tag == .linux and large_prompt) {
+        if (@import("builtin").os.tag == .linux and large_prompt and !weights_direct) {
             if (p.ring) |*r| {
                 depth = r.sq.sqes.len;
                 readPrompt(r, &job, count) catch |err| {

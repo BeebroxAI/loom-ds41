@@ -3037,7 +3037,7 @@ test "two full 512K sessions fit disjoint extents including verification headroo
 
 test "retained histories preserve their replay and output reservations (PR #10: eight 100K histories)" {
     var m: Model = undefined;
-    m.pool_cap = 2 << 20; // fits 8 x (100K + growth_rows reservation) even when chunk_rows = 4096 (64K growth)
+    m.pool_cap = 1 << 20;
     var ln: Lanes = .{ .gpa = std.testing.allocator, .m = &m, .peer = null };
     defer ln.snaps.deinit(std.testing.allocator);
     var snapshots: [8]Snap = undefined;

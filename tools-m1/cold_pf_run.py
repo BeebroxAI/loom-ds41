@@ -92,7 +92,7 @@ def main():
     order = [int(x) for x in args.order.split(',') if x.strip()]
     # pool of unused prompts for cache-contamination retries
     used = {args.warmup_idx} | set(order)
-    pool = [i for i in range(len(P)) if i not in used]
+    pool = [i for i in reversed(range(len(P))) if i not in used]
     for pos, idx in enumerate(order):
         r = one(args.url, P[idx])
         r['requested_idx'] = idx

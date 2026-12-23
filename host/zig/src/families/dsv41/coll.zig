@@ -102,7 +102,7 @@ pub const Coll = struct {
     /// Optional TP2 registered outputs: attention and MoE per half, two ranks per output.
     mapped_rows: u64 = 0,
     /// Rows of one prompt half chunk (chunk_rows / 2): fixes mapped zero-copy prompt gather geometry.
-    pub const rank_rows = 2048;
+    pub const rank_rows = 1024;
     pub const rank_bytes = rank_rows * 5120 * @sizeOf(f32);
     pub const prompt_bytes = 2 * 2 * 2 * rank_bytes;
     // Keep decode independent of the two prefill halves during cut-ins.

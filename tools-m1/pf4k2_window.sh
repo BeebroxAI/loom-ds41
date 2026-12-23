@@ -43,13 +43,18 @@ gone() {
     return 1
 }
 ready_url() {
-    local url=$1
+    local url=$1 check_unit=${2-}
     for _ in $(seq 150); do
         if curl -fs --max-time 2 "$url/health" 2>/dev/null | jq -e '.status == "ok" and .warming == false' >/dev/null 2>&1; then return 0; fi
+        if [[ -n $check_unit ]] && ! systemctl --user is-active --quiet "$check_unit"; then
+            # unit may still be activating between start transitions; only fail if it actually failed or exited inactive after attempt
+            if systemctl --user is-failed --quiet "$check_unit"; then return 1; fi
+        fi
         sleep 2
     done
     return 1
 }
+PROD_STOPPED=0
 smu_clean || { log "SMU not clean — aborting"; exit 3; }
 ready_url http://192.168.88.240:18091 || { log "Production not healthy before window — aborting"; exit 3; }
 
@@ -57,8 +62,13 @@ ready_url http://192.168.88.240:18091 || { log "Production not healthy before wi
 restore_prod() {
     local rc=$?
     trap - EXIT INT TERM
-    log "EXIT trap: stopping loopback candidates and restoring production..."
+    log "EXIT trap (PROD_STOPPED=$PROD_STOPPED): cleaning up and restoring if needed..."
     systemctl --user stop "${ARMUNIT}.service" >/dev/null 2>&1 || true
+    if [[ $PROD_STOPPED == 0 ]]; then
+        touch "$OUT/WINDOW_DONE"
+        log "Production was never stopped by this script; leaving it untouched."
+        exit $rc
+    fi
     gone || log "WARN: processes lingered after stop"
     [[ -e $D/profiles.pre-pf4k2 ]] && cp -p "$D/profiles.pre-pf4k2" "$PROF"
     systemctl --user start "$UNIT" >/dev/null 2>&1 || true
@@ -74,6 +84,13 @@ restore_prod() {
 }
 trap restore_prod EXIT INT TERM
 
+log "Running offline variable-binding preflight of pair-pf2.sh..."
+sed '/^exec /,$d' "$D/pair-pf2.sh" > "$OUT/.vars.sh"
+if ! bash -c 'set -euo pipefail; source "$1" --serve-compact; declare -p pf_slot_kib weight_cache_both engram_aio_val zip_clocks timeline_flag wide_t1 loop_max >/dev/null' _ "$OUT/.vars.sh"; then
+    log "Variable-binding preflight FAILED — aborting without stopping production"
+    exit 9
+fi
+PROD_STOPPED=1
 systemctl --user stop "$UNIT"
 gone || { log "Production processes did not exit cleanly"; exit 2; }
 
@@ -100,7 +117,7 @@ run_arm() {
         log "ARM $name systemd-run failed"
         return 1
     fi
-    if ready_url "$BASE"; then
+    if ready_url "$BASE" "${ARMUNIT}.service"; then
         log "ARM $name READY in $(( $(date +%s) - t0 ))s on loopback"
         python3 -u "$D/cold_pf_run.py" --url "$BASE" --prompts "$D/pf_prompts3.json" \
             --order "$order" --out "$OUT/${name}.json" > "$OUT/${name}.log" 2>&1
@@ -127,7 +144,7 @@ EOF
         echo "draft parity -> $(tail -1 "$OUT/${name}_draft_parity.log")" | tee -a "$OUT/window.log"
     else
         log "ARM $name FAILED readiness"
-        journalctl --user --no-pager -o cat --since "$t_start" | tail -40 | tee -a "$OUT/window.log"
+        journalctl --user -u "${ARMUNIT}.service" --no-pager -o cat --since "$t_start" | grep -v -E "Disconnected|disconnect|watchdog|rdma_delta" | tail -30 | tee -a "$OUT/window.log"
     fi
     systemctl --user stop "${ARMUNIT}.service" 2>/dev/null || true
     gone || log "WARN arm $name processes lingered"

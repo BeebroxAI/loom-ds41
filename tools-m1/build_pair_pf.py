@@ -36,6 +36,7 @@ reps = [
     ),
     (
         'mode=${1:---dry-run}',
+        'pf_slot_kib=${TF_DS_PF_SLOT_KIB-0}\n'
         'weight_cache_both=${TF_DS_WEIGHT_CACHE_BOTH-0}\n'
         'engram_aio_val=${TF_DS_PF_ENGRAM_AIO-0}\n'
         'zip_clocks=${TF_DS_ZIP_CLOCKS-1}\n'

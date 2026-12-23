@@ -97,12 +97,13 @@ for i, p in enumerate(paras):
     for mtc in rx.finditer(p):
         s = ''.join(byte_enc[b] for b in mtc.group(0).encode('utf-8'))
         ids.extend(bpe_piece(s))
-    if len(ids) > 900000:
+    if len(ids) > N_PROMPTS * L * 2:
         break
 uniq_ids = len(set(ids))
 print(f'Tokenized pool: {len(ids)} real BPE tokens from {len(piece_cache)} unique pieces, {uniq_ids} distinct vocab ids', flush=True)
 assert uniq_ids > 10000, f'too few distinct vocab ids ({uniq_ids}) — tokenizer split wrong'
-ids = ids[:880000]
+cap = N_PROMPTS * L * 2
+ids = ids[:max(cap, 880000)]
 
 BLK = 1024
 nblocks = len(ids) // BLK
