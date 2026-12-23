@@ -3037,7 +3037,7 @@ test "two full 512K sessions fit disjoint extents including verification headroo
 
 test "retained histories preserve their replay and output reservations (PR #10: eight 100K histories)" {
     var m: Model = undefined;
-    m.pool_cap = 1 << 20;
+    m.pool_cap = 2 << 20; // fits 8 x (100K + growth_rows reservation) even when chunk_rows = 4096 (64K growth)
     var ln: Lanes = .{ .gpa = std.testing.allocator, .m = &m, .peer = null };
     defer ln.snaps.deinit(std.testing.allocator);
     var snapshots: [8]Snap = undefined;
@@ -3659,7 +3659,7 @@ test "after a cut-in both ranks stand on the paused pass's slot, extent and ids 
         ln.wire.deinit(gpa);
         for (&ln.seqs) |*q| q.deinit(gpa);
     }
-    const buf = try gpa.alloc(u8, 1 << 16);
+    const buf = try gpa.alloc(u8, 4 << 20); // production Rank1 frame buffer scales with pool_cap (MiBs), not 64 KiB
     defer gpa.free(buf);
     var r1: Rank1 = .{ .m = &m1, .disk = &d1, .peer = .{ .fd = sv[1] }, .buf = buf };
     defer r1.deinit();
@@ -3781,7 +3781,7 @@ const ImageRig = struct {
         t.m0.fan = .{};
         t.m0.fan.links[0] = .{ .fd = t.sv[0] };
         t.ln = .{ .gpa = gpa, .m = &t.m0, .peer = t.m0.fan.links[0] };
-        t.buf = try gpa.alloc(u8, 1 << 16);
+        t.buf = try gpa.alloc(u8, 4 << 20);
         t.r1 = .{ .m = &t.m1, .disk = null, .peer = .{ .fd = t.sv[1] }, .buf = t.buf };
         t.long.images = &t.imgs;
         t.long.prompt_len = len;

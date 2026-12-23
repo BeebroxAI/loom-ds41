@@ -22,6 +22,10 @@ reps = [
         '    if [[ $RANK == 0 && $slice_rows != 0 ]]; then\n        SERVE_ENV+=(TF_DS_FILL_SLICE_ROWS="$slice_rows")',
     ),
     (
+        '    serve_load "$1"\n',
+        '    serve_load "$1"\n    if [[ $pf_slot_kib != 0 ]]; then COLL_SLOT_KIB=$pf_slot_kib; fi\n',
+    ),
+    (
         '    serve_env\n    SERVE_ENV+=(ROCM_PATH="$rocm"',
         '    ENGRAM_AIO=$engram_aio_val\n    serve_env\n    SERVE_ENV+=(ROCM_PATH="$rocm"',
     ),
@@ -44,7 +48,7 @@ for old, new in reps:
     s = s.replace(old, new, 1)
 
 old_dp = 'bin_dir max_tokens_cap)'
-new_dp = 'bin_dir max_tokens_cap weight_cache_both engram_aio_val zip_clocks timeline_flag)'
+new_dp = 'bin_dir max_tokens_cap pf_slot_kib weight_cache_both engram_aio_val zip_clocks timeline_flag)'
 assert s.count(old_dp) == 2, f'declare -p lists count={s.count(old_dp)}'
 s = s.replace(old_dp, new_dp)
 

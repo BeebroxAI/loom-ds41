@@ -13,6 +13,7 @@ import sys
 
 tok_path, corpus_path, out_path = sys.argv[1], sys.argv[2], sys.argv[3]
 N_PROMPTS = int(sys.argv[4]) if len(sys.argv) > 4 else 8
+SEED = int(sys.argv[5]) if len(sys.argv) > 5 else 20261223
 L = 65536
 
 d = json.load(open(tok_path))
@@ -90,7 +91,7 @@ text = open(corpus_path, errors='ignore').read()
 ids = []
 # tokenize paragraph chunks for speed
 paras = [p for p in text.split('\n') if p.strip()]
-rnd = random.Random(20261223)
+rnd = random.Random(SEED)
 rnd.shuffle(paras)
 for i, p in enumerate(paras):
     for mtc in rx.finditer(p):

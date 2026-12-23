@@ -70,9 +70,10 @@ prepare() {
     if [[ -n $tinyerc_pin ]]; then
         SERVE_ENV+=(TF_DS_TINYERC_PIN="$tinyerc_pin")
     fi
-    if [[ $loop_max == 1 ]]; then
+    if [[ $loop_max == 1 || $wide_t1 == 1 ]]; then
         SERVE_ENV+=(TF_DS_LOOP_MAX="$root/adapters/loop-1214")
     fi
+    SERVE_ENV+=(TF_DS_ENABLE_LOOP_MAX="$loop_max")
     SERVE_ENV+=(TF_DS_POLICY="$policy")
     SERVE_ENV+=(TF_DS_INDEX_TOPK="$index_topk" TF_DS_SPARSE_INDEX="$sparse_index")
     SERVE_ENV+=(TF_COLL_SLOTS=4)
@@ -204,6 +205,9 @@ max_tokens_cap=${TF_DS_MAX_TOKENS_CAP-8192}
 [[ $tinyerc1 == 0 || $tinyerc1 == 1 ]] || { echo 'TF_DS_ENABLE_TINYERC1 must be 0 or 1' >&2; exit 2; }
 loop_max=${TF_DS_ENABLE_LOOP_MAX-0}
 [[ $loop_max == 0 || $loop_max == 1 ]] || { echo 'TF_DS_ENABLE_LOOP_MAX must be 0 or 1' >&2; exit 2; }
+wide_t1=${TF_DS_ENABLE_WIDE_T1-}
+if [[ -z $wide_t1 ]]; then wide_t1=$loop_max; fi
+[[ $wide_t1 == 0 || $wide_t1 == 1 ]] || { echo 'TF_DS_ENABLE_WIDE_T1 must be 0 or 1' >&2; exit 2; }
 if [[ $dspark != 0 && $dspark != 1 ]]; then
     echo 'TF_DS_DSPARK must be 0 or 1' >&2
     exit 2

@@ -238,7 +238,15 @@ pub fn pfPlan(ex: weights.Experts, sc: Scratch, x: u64, x_stride: usize, pick: u
     const e: usize = ex.count;
     const slots = sc.slots;
     const p = r * slots;
-    const nm: usize = if (p >= 48 * e) 128 else 64; // 128 rows a job when the experts average 48 rows or more
+    const def_nm: usize = if (p >= 48 * e) 128 else 64; // 128 rows a job when the experts average 48 rows or more
+    const nm: usize = blk: {
+        if (std.c.getenv("TF_DS_PF_NM")) |v| {
+            const s = std.mem.span(v);
+            if (std.mem.eql(u8, s, "64")) break :blk 64;
+            if (std.mem.eql(u8, s, "128")) break :blk 128;
+        }
+        break :blk def_nm;
+    };
     const maxjobs = p / nm + e;
     var plan: PfPlan = .{
         .args = .{

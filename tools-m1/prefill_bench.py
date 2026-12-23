@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Cold prefill benchmark (prompt_tokens / TTFT and server prefill_seconds) on ~1K, ~8K, ~32K docs."""
+"""WARNING — CACHE-WARM TAIL BENCHMARK (NOT COLD PREFILL): this script warms ~1K, ~8K, ~32K slices of the SAME
+doc32k first, and `cache_prompt` is not honored by this server (prompt cache is unconditional). Later ~8K and ~32K
+runs resume from kept cached states, so prompt_tokens / prefill_seconds is inflated (10k-30k tok/s cached tails).
+For real cold 64K prefill (verified cached_tokens==0) use `cold_pf_run.py` + `make_pf_prompts.py`."""
 import argparse
 import json
 import statistics as st
@@ -43,8 +46,9 @@ def run_prefill(url, model, text, max_tokens=4, draft=True):
     end = time.monotonic() - t0
     pt = usage.get('prompt_tokens', 0)
     pre_s = tf.get('prefill_seconds')
+    cached = ((usage.get('prompt_tokens_details') or {}).get('cached_tokens')) or 0
     return dict(
-        prompt_tokens=pt, ttft_s=ttft, total_s=end, prefill_s=pre_s,
+        prompt_tokens=pt, cached_tokens=cached, ttft_s=ttft, total_s=end, prefill_s=pre_s,
         ttft_tps=round(pt / ttft, 1) if ttft else None,
         engine_prefill_tps=round(pt / pre_s, 1) if pre_s else None,
     )
