@@ -1,0 +1,57 @@
+[16:20:05] SMU No response: strix4=0 strix3=0
+[16:20:05] Production health before window check...
+[16:20:07] Production stopped and verified gone.
+[16:20:12] All 4 pair scripts passed --dry-run preflight.
+[16:20:12] ARM M2_base attempt 1 of 3
+[16:20:12] === ARM M2_base starting (bin= pair=pair-stock.sh order=1,2,3,4,5 cidx=28) ===
+[16:21:05] ARM M2_base READY on loopback
+WARMUP done: short pre_s=1.52256325 full 64K ttft=35.248s pre_s=35.243443602 cached=0 ttft_tps=1859.3
+  RUN pos=0 idx=1 tok=65536 cached=0 ttft=36.101s (1815.3 tok/s) pre_s=36.093352946 pre_tps=1815.7
+  RUN pos=1 idx=2 tok=65536 cached=0 ttft=49.249s (1330.7 tok/s) pre_s=49.241388593 pre_tps=1330.9
+  RUN pos=2 idx=3 tok=65536 cached=0 ttft=47.393s (1382.8 tok/s) pre_s=47.387274687 pre_tps=1383.0
+  RUN pos=3 idx=4 tok=65536 cached=0 ttft=47.845s (1369.7 tok/s) pre_s=47.838326059 pre_tps=1369.9
+  RUN pos=4 idx=5 tok=65536 cached=0 ttft=42.890s (1528.0 tok/s) pre_s=42.884356135 pre_tps=1528.2
+SUMMARY {"clean_n": 5, "median_ttft_s": 47.3927, "mean_ttft_s": 44.6956, "median_ttft_tps": 1382.8, "mean_ttft_tps": 1485.3, "median_prefill_s": 47.3873, "median_prefill_tps": 1383.0, "all_ttft_s": [36.101, 49.249, 47.393, 47.845, 42.89], "all_cached": [0, 0, 0, 0, 0], "warmup_64k_ttft_s": 35.24781465200067, "warmup_64k_ttft_tps": 1859.3}
+[16:26:38] L1 parity (M2_base): short_draft_07   match=True sha=7acef20cdaa10f1a ref=7acef20cdaa10f1a {"checked": 33, "mismatches": [], "verdict": "PASS"} 
+[16:27:30] Conc summary (M2_base): CONC_SUMMARY {"conc_prefill_s": 46.969, "conc_ttft_s": 46.988, "conc_cached": 0, "conc_prefill_tps": 1395.3, "decode_streams": [{"pre_chunks_s": 15.3, "during_chunks_s": 4.1, "overall_dec_tps": 17.3, "itl_pre": {"n": 17, "p50": 66.2, "p95": 79.7, "p99": 79.7}, "itl_during": {"n": 193, "p50": 63.1, "p95": 1184.7, "p99": 1304.4}}, {"pre_chunks_s": 7.2, "during_chunks_s": 2.9, "overall_dec_tps": 22.6
+[16:27:36] ARM M2_base complete.
+[16:27:36] ARM FADV_R attempt 1 of 3
+[16:27:36] === ARM FADV_R starting (bin=loom/sched-20261220/bin-concpf2 pair=pair-fadvr.sh order=6,7,8,9,10,11 cidx=29) ===
+[16:28:45] ARM FADV_R READY on loopback
+WARMUP done: short pre_s=1.84094388 full 64K ttft=41.513s pre_s=41.465188631 cached=0 ttft_tps=1578.7
+  RUN pos=0 idx=6 tok=65536 cached=0 ttft=36.700s (1785.7 tok/s) pre_s=36.695143246 pre_tps=1786.0
+  RUN pos=1 idx=7 tok=65536 cached=0 ttft=37.779s (1734.7 tok/s) pre_s=37.77198785 pre_tps=1735.0
+  RUN pos=2 idx=8 tok=65536 cached=0 ttft=35.273s (1857.9 tok/s) pre_s=35.265407705 pre_tps=1858.4
+  RUN pos=3 idx=9 tok=65536 cached=0 ttft=36.602s (1790.5 tok/s) pre_s=36.594402744 pre_tps=1790.9
+  RUN pos=4 idx=10 tok=65536 cached=0 ttft=41.958s (1561.9 tok/s) pre_s=41.95157163 pre_tps=1562.2
+  RUN pos=5 idx=11 tok=65536 cached=0 ttft=40.498s (1618.2 tok/s) pre_s=40.493136892 pre_tps=1618.4
+SUMMARY {"clean_n": 6, "median_ttft_s": 37.2396, "mean_ttft_s": 38.1351, "median_ttft_tps": 1760.2, "mean_ttft_tps": 1724.8, "median_prefill_s": 37.2336, "median_prefill_tps": 1760.5, "all_ttft_s": [36.7, 37.779, 35.273, 36.602, 41.958, 40.498], "all_cached": [0, 0, 0, 0, 0, 0], "warmup_64k_ttft_s": 41.513490842000465, "warmup_64k_ttft_tps": 1578.7}
+[16:34:27] L1 parity (FADV_R): short_draft_07   match=True sha=7acef20cdaa10f1a ref=7acef20cdaa10f1a {"checked": 33, "mismatches": [], "verdict": "PASS"} 
+[16:35:41] Conc summary (FADV_R): CONC_SUMMARY {"conc_prefill_s": 60.116, "conc_ttft_s": 60.136, "conc_cached": 0, "conc_prefill_tps": 1090.2, "decode_streams": [{"pre_chunks_s": 15.4, "during_chunks_s": 0.8, "overall_dec_tps": 12.3, "itl_pre": {"n": 18, "p50": 66.3, "p95": 75.8, "p99": 75.8}, "itl_during": {"n": 51, "p50": 1139.7, "p95": 3134.6, "p99": 3604.0}}, {"pre_chunks_s": 7.6, "during_chunks_s": 0.8, "overall_dec_tps": 12.
+[16:35:46] ARM FADV_R complete.
+[16:35:46] ARM DPOOL attempt 1 of 3
+[16:35:46] === ARM DPOOL starting (bin=loom/sched-20261220/bin-concpf2 pair=pair-dpool.sh order=12,13 cidx=30) ===
+[16:36:37] ARM DPOOL READY on loopback
+WARMUP done: short pre_s=1.524108622 full 64K ttft=35.961s pre_s=35.956499673 cached=0 ttft_tps=1822.4
+  RUN pos=0 idx=12 tok=65536 cached=0 ttft=47.290s (1385.8 tok/s) pre_s=47.282629272 pre_tps=1386.0
+  RUN pos=1 idx=13 tok=65536 cached=0 ttft=36.243s (1808.3 tok/s) pre_s=36.237106616 pre_tps=1808.5
+SUMMARY {"clean_n": 2, "median_ttft_s": 41.7664, "mean_ttft_s": 41.7664, "median_ttft_tps": 1597.0, "mean_ttft_tps": 1597.0, "median_prefill_s": 41.7599, "median_prefill_tps": 1597.3, "all_ttft_s": [47.29, 36.243], "all_cached": [0, 0], "warmup_64k_ttft_s": 35.96121984999627, "warmup_64k_ttft_tps": 1822.4}
+[16:39:51] L1 parity (DPOOL): short_draft_07   match=True sha=7acef20cdaa10f1a ref=7acef20cdaa10f1a {"checked": 33, "mismatches": [], "verdict": "PASS"} 
+[16:40:57] Conc summary (DPOOL): CONC_SUMMARY {"conc_prefill_s": 55.779, "conc_ttft_s": 55.817, "conc_cached": 0, "conc_prefill_tps": 1174.9, "decode_streams": [{"pre_chunks_s": 7.5, "during_chunks_s": 1.9, "overall_dec_tps": 13.8, "itl_pre": {"n": 17, "p50": 66.0, "p95": 1439.0, "p99": 1439.0}, "itl_during": {"n": 108, "p50": 64.7, "p95": 2897.7, "p99": 3269.5}}, {"pre_chunks_s": 15.6, "during_chunks_s": 1.9, "overall_dec_tps": 
+[16:41:02] ARM DPOOL complete.
+[16:41:02] ARM FULL_DPOOL attempt 1 of 3
+[16:41:02] === ARM FULL_DPOOL starting (bin=loom/sched-20261220/bin-concpf2 pair=pair-fulldpool.sh order=14,15 cidx=31) ===
+[16:42:03] ARM FULL_DPOOL READY on loopback
+WARMUP done: short pre_s=1.503856434 full 64K ttft=35.802s pre_s=35.796012196 cached=0 ttft_tps=1830.5
+  RUN pos=0 idx=14 tok=65536 cached=0 ttft=48.527s (1350.5 tok/s) pre_s=48.520242445 pre_tps=1350.7
+  RUN pos=1 idx=15 tok=65536 cached=0 ttft=48.457s (1352.5 tok/s) pre_s=48.448453884 pre_tps=1352.7
+SUMMARY {"clean_n": 2, "median_ttft_s": 48.4922, "mean_ttft_s": 48.4922, "median_ttft_tps": 1351.5, "mean_ttft_tps": 1351.5, "median_prefill_s": 48.4843, "median_prefill_tps": 1351.7, "all_ttft_s": [48.527, 48.457], "all_cached": [0, 0], "warmup_64k_ttft_s": 35.8018417409985, "warmup_64k_ttft_tps": 1830.5}
+[16:45:27] L1 parity (FULL_DPOOL): short_draft_07   match=True sha=7acef20cdaa10f1a ref=7acef20cdaa10f1a {"checked": 33, "mismatches": [], "verdict": "PASS"} 
+[16:46:21] Conc summary (FULL_DPOOL): CONC_SUMMARY {"conc_prefill_s": 47.796, "conc_ttft_s": 47.81, "conc_cached": 0, "conc_prefill_tps": 1371.2, "decode_streams": [{"pre_chunks_s": 7.5, "during_chunks_s": 3.7, "overall_dec_tps": 16.8, "itl_pre": {"n": 18, "p50": 66.6, "p95": 1432.5, "p99": 1432.5}, "itl_during": {"n": 181, "p50": 63.3, "p95": 1226.6, "p99": 1441.6}}, {"pre_chunks_s": 15.3, "during_chunks_s": 2.8, "overall_dec_tps": 2
+[16:46:26] ARM FULL_DPOOL complete.
+[16:46:26] All 4 arms complete — production restore runs via EXIT trap.
+[16:46:26] EXIT trap (PROD_STOPPED=1 rc=0): hardened cleanup and production restore...
+[16:47:48] Production restored and READY on :18091 (attempt 1)
+8449496b2db96f07ff680a882e69665b37f7410021e5ca0ea3fb6a28301b5078  tensorfold-native
+e9c53358980738092dd212fad89ed3be06230df29e92a38810c4389dd68d8545  tf-dsv41-lanes
+[16:47:48] Window finished (rc=0). Dir: /home/cylon_halo4_ai/loom/sched-20261220/m1/concpf2win-20261223T162004Z

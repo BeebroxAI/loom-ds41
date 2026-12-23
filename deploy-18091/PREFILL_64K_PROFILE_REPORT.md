@@ -482,3 +482,35 @@ The measured non-stall GPU budget on rank 0 (`zip_clocks`) is **~32–34 s of ph
 1. **MoE `moe_prod` ~13.1 s on clean runs** — `gu` at `nm=64` (`12.25 ms` per 2K rows = ~28 TF/s / ~139 GB/s effective trellis weight bandwidth) needs a faster trellis decode / WMMA pipeline (e.g. reducing per-job decode overhead, better `kloop` pipelining, or cross-prompt grouped expert batching so weights decode once per >128 rows). Increasing job size (`nm=128`) or chunk size (`4096`) alone did not deliver end-to-end.
 2. **Attention `attn` ~11.1 s on clean runs** — dominated by EXL3 `exl3.gemm` projections (`wq_a`, `wkv`, `wq_b`, `wo_a`/`wo_b` running at ~25–37 TF/s, ~9.1 ms per 2K layer-chunk): attention GEMM packing/fusion (`wq_a`+`wkv` single pass, `wo_a` packed across heads) and higher-throughput EXL3 `gemm` tiling are the direct lever (~1–1.6 s plausible target, to be microbenchmarked on strix1 first), not `sparse_attn` occupancy.
 3. **QLC Engram tail variance (`x_engram` 0.2 s clean vs 6–31 s slow)** — the single biggest source of run-to-run and concurrency ITL variance. P6 showed cross-rank Engram transfer (`x_engram`) is sensitive to transfer chunking/sizing and RDMA collective contention; decoupling or pipelining the cross-node Engram exchange (smaller fixed-size pipelined slices rather than one 2×-larger exchange per layer, or isolating Engram RDMA transfer from bulk `prompt_gather` collectives sharing the 4 RDMA slots) is worth investigating over more page-cache flag tweaks.
+
+---
+
+## 13. MiaAI-Lab 2× DGX Sparks pattern review and third host/kernel optimisation pass (2026-12-23)
+
+Full standalone assessment: `DS41-MiaAI-DGX-Sparks-Pattern-Assessment-2026-12-23.md` (and `deploy-18091/MIA_AI_DGX_SPARKS_PATTERN_ASSESSMENT.md` on the report branch). Implementation branch for non-promoted experiments: `agent/ds41-18091-concpf` (all flags default **off**, `test-dsv41-hip-host` RC=0).
+
+### 13.1 MiaAI-Lab compatibility verdict (short form)
+- The repo is a TensorFold CUDA fork sharing our engine's **Zig host lineage** (`lanes.zig`, `engram_io.zig`, `model.zig`, `prompt.zig`), so host I/O and scheduler patterns map cleanly in concept. Its kernels are CUDA `mma.sync` / Triton cubins.
+- Their headline **2,906.7 t/s at 64K** (22.79 s TTFT on 2× GB10) relies on **`PF_DENSE_FP8=1` on-the-fly EXL3→FP8 E4M3 `QMMA.16832` Blackwell FP8 tensor cores**. We verified via `llvm-mc` that **gfx1151 has no FP8 WMMA instructions** (`v_wmma_f32_16x16x32_fp8_*` invalid). Their FP8 kernels cannot run on Strix Halo.
+
+### 13.2 Strix 1 (`gfx1151`) microbenchmarks of FP16/WMMA equivalents — all negative
+- **Pre-decoded `W_q` fp16 + kit Triton `tri._gemm`** (translating FP8's "decode outside GEMM" to FP16 WMMA; even assuming `W_q` is pre-decoded at zero cost): `wq_a` 0.530 vs stock `exl3.gemm` **0.381 ms**, `wq_b` 2.470 vs **1.318 ms**, `wo_b` 1.720 vs **1.184 ms** (`cos=1.000000` numerics match). `tri._gemm` is 17–25 TF/s vs `exl3.gemm` 25–36 TF/s on gfx1151.
+- **`exl3.gemm` `BK`/`BM`/LDS occupancy variants** (all **bit-exact `diff=0`** because k-tile WMMA order is ascending): getting 3 blocks/WGP (LDS 18–22 KB, `BM=128`/`BK=1`) dropped `wq_a` from **36.8 → 24.9 TF/s** and `wo_b` from **37.0 → 26.5 TF/s**. `exl3.gemm` is bound by trellis decode + LDS traffic per row, not occupancy.
+- **MoE `gu` (`pfmoe::gu_body`, production `native_pf_gate4/6`) variants** (all bit-exact `xd diff=0` at `K2=6, r=2048`): stock **11.145 ms**, 8-slot weight ring 11.551 ms, L1/L2 cached loads vs `nontemporal` 11.214 ms, both 11.656 ms, `PF_GA_GU=1` global A with `PF_GAD=3` 13.503 ms. `gu` is locally optimal.
+
+### 13.3 Loopback A/B results (all L1 33/33 PASS; production M2 restored and verified on exact hashes `8449496b…` / `e9c53358…`)
+
+| Candidate (flag / mode) | Window | Solo cold 64K vs stock M2 | Concurrency (`conc_one`) vs stock M2 | Verdict |
+|---|---|---|---|---|
+| `P2+P3` `FULL_MIXED` + `NODRAIN` (full 2,048 mixed chunks + non-draining HIP-event slice budgets) | `concpfwin-…155957Z` | not the target (conc test) | Conc prefill **1,406 vs 1,396 t/s** (flat); decode ITL during p95 **3,361 vs 1,216 ms** | Rejected (ITL tail ~2.8× worse) |
+| `DPOOL` dedicated decode Engram pool (`TF_DS_ENGRAM_DECODE_POOL=1`) | `concpf2win-…162004Z` | 2 runs: 47.28, 36.24 s | Conc prefill **1,175 vs 1,395 t/s**; ITL p95 **2,898 vs 1,185 ms** | Rejected |
+| `FULL_DPOOL` (`FULL_MIXED` + `DPOOL`, `NODRAIN` off) | `concpf2win-…162004Z` | 2 runs: 48.52, 48.45 s | Conc prefill **1,371 vs 1,395 t/s** (flat); ITL p95 1,234 vs 1,185 ms | Rejected |
+| `FADV_RANDOM` (`POSIX_FADV_RANDOM` on Engram fds) — `ABBA` crossover on identical prompts | `fadvabba-…164925Z` | **Lost both paired cells:** prompts 6–9 median **39.98 vs 35.39 s** (M2); prompts 10–13 median **47.88 vs 36.28 s** (M2). Stock M2 ran 4/4 <36.5 s in both cells. | window 2 single conc run poor (1,090 t/s, ITL p50 1.14 s) | **Rejected** (window 2's solo median win was QLC time luck) |
+| Rank-1 `TF_DS_WEIGHT_CACHE=off` on stock binaries (`ABBA` crossover) | `r1wcabba-…171100Z` | **Sign flips between cells:** Cell A median **37.92 vs 40.44 s** (better), Cell B median **48.63 vs 47.04 s** (worse). Pooled mean **43.42 vs 43.10 s**, max 62.29 vs 57.94 s. Rank-1 `eg_rows` 12–25 s bursts still occur without `RowSet`. | paired cell: **1,331 vs 1,405 t/s**, ITL p95 1,281 vs 1,179 ms (worse) | **Rejected** |
+
+![Counterbalanced ABBA crossovers](figures-2026-12-23/fig_pf_host_pass_results.png)
+
+### 13.4 What this establishes about the 2,400 t/s path on gfx1151
+1. **GPU kernel compute floor is solid and local-optimum resistant to small kernel knobs:** `nonEG` (non-Engram phase sum) is **33.1–35.7 s** on every run across every host variant; clean wall is **~35.2–36.3 s (~1,807–1,862 t/s)**. Neither `exl3.gemm` occupancy/BK changes nor `gu` prefetch/cache-ring changes beat the kit kernels, and FP8 tensor cores do not exist on gfx1151.
+2. **Solo variance below clean runs is rank-1 QLC Engram `pread` bursts:** on slow runs rank 1 `eg_rows` jumps from ~1.2 s to **12–25 s** and rank 0 waits in `x_engram`. Those bursts persist with `RowSet` off, and are not helped by `POSIX_FADV_RANDOM` (which makes it worse — kernel readahead was helping). Addressing that tail requires reducing physical QLC random-read demand (e.g. higher-rank Engram scale/row locality or keeping hot scales out of eviction pressure without streaming weight pages through cache) or overlapping Engram collectives in finer slices — not host page-cache flags.
+3. **2,400 t/s (27.31 s) is still ~8 s (~22%) below clean GPU compute (~35.2–35.4 s).** With FP8 tensor cores unavailable on gfx1151 and `exl3.gemm`/`gu` locally tuned, closing that gap requires a fundamentally faster prefill arithmetic path (e.g. lower-precision weights only on an opt-in non-L1 profile, or a new decode-cheap weight format for prefill) rather than incremental WMMA tiling or host flags. No unverified promotion was made.

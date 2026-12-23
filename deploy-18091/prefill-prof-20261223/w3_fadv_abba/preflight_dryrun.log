@@ -1,0 +1,36 @@
+rdma check device: ok: rocep101s0
+rdma check port: ok: 4: ACTIVE, 5: LinkUp, 100 Gb/sec (4X EDR), pcie 16.0 GT/s PCIe x4
+rdma check gid: ok: gid 5 = 0000:0000:0000:0000:0000:ffff:0a0a:0a67 RoCE v2
+rdma check uverbs: ok: /dev/infiniband/uverbs0 writable
+rdma check memlock: ok: shell soft 18446744073709551615 >= 401 MiB
+rdma check on strix3: ok (rocep101s0)
+strix3 rank 1, RDMA enp101s0np0 gid 5, text_image, context 524288, pool 1048576, parallel 2, drafts=1:
+ /home/cylon_halo3_ai/loom/deepseek-v4.1-flash-1214-18091/host/zig-out/native-hip/bin/tf-dsv41-lanes /home/cylon_halo3_ai/models/tf-port/inputs-tp2-8aa45ea4/model /home/cylon_halo3_ai/models/tf-port/inputs-tp2-8aa45ea4/rank1/rank-cache 1 2 10.10.10.104 29743 /home/cylon_halo3_ai/models/tf-port/inputs-tp2-8aa45ea4/kit --pool 1048576 --context 524288 --streams 2 --round-rows 16 --drafts 1 --engram /home/cylon_halo3_ai/models/tf-port/1214/ds1214-engram-plain-040119 --token-map /home/cylon_halo3_ai/models/tf-port/inputs-tp2-8aa45ea4/dsv41_token_map.json --modalities text_image --hip-kit /home/cylon_halo3_ai/tfp-1214/deploy/0145d7f1e594/native-hip/share/tensorfold/hip/gfx1151/dsv41 --arena-gib 0 --graphs 1 --side 0 --aio 0 --prefetch 1 --round-ms 32.7\,39.7\,45.7\,51.1\,54.0\,55.8\,60.0\,64.0\,68.2\,72.0\,75.8\,79.2\,83.0\,86.8\,90.6\,94.4 --draft-ms 0 --image-tokens 32768
+strix3: build=b80ff6c7ce4365289e337018df0959a2eff18e8f851f0f8a922532aee913d82b MemAvailable=118GiB (need 100 + 8) free GTT=123GiB HIP limit=110GiB reserve=6GiB
+rdma check device: ok: rocep101s0
+rdma check port: ok: 4: ACTIVE, 5: LinkUp, 100 Gb/sec (4X EDR), pcie 16.0 GT/s PCIe x4
+rdma check gid: ok: gid 5 = 0000:0000:0000:0000:0000:ffff:0a0a:0a68 RoCE v2
+rdma check uverbs: ok: /dev/infiniband/uverbs0 writable
+rdma check memlock: ok: shell soft 18446744073709551615 >= 401 MiB
+rdma check on strix4: ok (rocep101s0)
+strix4 rank 0, RDMA enp101s0np0 gid 5, text_image, context 524288, pool 1048576, parallel 2, drafts=1:
+ /home/cylon_halo4_ai/loom/deepseek-v4.1-flash-1214-18091/host/zig-out/native-hip/bin/tensorfold-native serve /home/cylon_halo4_ai/models/tf-port/inputs-tp2-8aa45ea4/model --host 192.168.88.240 --port 18091 --name dsv41-1214-loom-ab --context 524288 --parallel 2 --max-tokens 32768 --temperature 0 --prompt-cache-gib 0.5 --no-update-check --no-thinking --loop-guard --vision-image-memo 64
+strix4: build=b80ff6c7ce4365289e337018df0959a2eff18e8f851f0f8a922532aee913d82b MemAvailable=117GiB (need 100 + 8) free GTT=123GiB HIP limit=110GiB reserve=6GiB
+rdma check device: ok: rocep101s0
+rdma check port: ok: 4: ACTIVE, 5: LinkUp, 100 Gb/sec (4X EDR), pcie 16.0 GT/s PCIe x4
+rdma check gid: ok: gid 5 = 0000:0000:0000:0000:0000:ffff:0a0a:0a67 RoCE v2
+rdma check uverbs: ok: /dev/infiniband/uverbs0 writable
+rdma check memlock: ok: shell soft 18446744073709551615 >= 401 MiB
+rdma check on strix3: ok (rocep101s0)
+strix3 rank 1, RDMA enp101s0np0 gid 5, text_image, context 524288, pool 1048576, parallel 2, drafts=1:
+ /home/cylon_halo3_ai/loom/sched-20261220/bin-concpf2/tf-dsv41-lanes /home/cylon_halo3_ai/models/tf-port/inputs-tp2-8aa45ea4/model /home/cylon_halo3_ai/models/tf-port/inputs-tp2-8aa45ea4/rank1/rank-cache 1 2 10.10.10.104 29743 /home/cylon_halo3_ai/models/tf-port/inputs-tp2-8aa45ea4/kit --pool 1048576 --context 524288 --streams 2 --round-rows 16 --drafts 1 --engram /home/cylon_halo3_ai/models/tf-port/1214/ds1214-engram-plain-040119 --token-map /home/cylon_halo3_ai/models/tf-port/inputs-tp2-8aa45ea4/dsv41_token_map.json --modalities text_image --hip-kit /home/cylon_halo3_ai/tfp-1214/deploy/0145d7f1e594/native-hip/share/tensorfold/hip/gfx1151/dsv41 --arena-gib 0 --graphs 1 --side 0 --aio 0 --prefetch 1 --round-ms 32.7\,39.7\,45.7\,51.1\,54.0\,55.8\,60.0\,64.0\,68.2\,72.0\,75.8\,79.2\,83.0\,86.8\,90.6\,94.4 --draft-ms 0 --image-tokens 32768
+strix3: build=2afc14f39480c27c2102fed25d3c21528cbb2f5e317e6a5e9a9bdb2df3ec639e MemAvailable=118GiB (need 100 + 8) free GTT=123GiB HIP limit=110GiB reserve=6GiB
+rdma check device: ok: rocep101s0
+rdma check port: ok: 4: ACTIVE, 5: LinkUp, 100 Gb/sec (4X EDR), pcie 16.0 GT/s PCIe x4
+rdma check gid: ok: gid 5 = 0000:0000:0000:0000:0000:ffff:0a0a:0a68 RoCE v2
+rdma check uverbs: ok: /dev/infiniband/uverbs0 writable
+rdma check memlock: ok: shell soft 18446744073709551615 >= 401 MiB
+rdma check on strix4: ok (rocep101s0)
+strix4 rank 0, RDMA enp101s0np0 gid 5, text_image, context 524288, pool 1048576, parallel 2, drafts=1:
+ /home/cylon_halo4_ai/loom/sched-20261220/bin-concpf2/tensorfold-native serve /home/cylon_halo4_ai/models/tf-port/inputs-tp2-8aa45ea4/model --host 192.168.88.240 --port 18091 --name dsv41-1214-loom-ab --context 524288 --parallel 2 --max-tokens 32768 --temperature 0 --prompt-cache-gib 0.5 --no-update-check --no-thinking --loop-guard --vision-image-memo 64
+strix4: build=2afc14f39480c27c2102fed25d3c21528cbb2f5e317e6a5e9a9bdb2df3ec639e MemAvailable=117GiB (need 100 + 8) free GTT=123GiB HIP limit=110GiB reserve=6GiB
