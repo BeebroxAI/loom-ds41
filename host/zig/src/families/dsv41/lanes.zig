@@ -904,15 +904,21 @@ pub const Lanes = struct {
     timeline: bool = false, // TF_DS_TIMELINE (rank 0): a stderr line a prompt slice and a decode round, with its clock
     slice_kept: bool = false, // TF_DS_FILL_SLICE_KEPT: passes that keep or resume states also read in mixed_rows
     mixed_rows: usize = model.chunk_rows,
+    mixed_full: bool = false, // TF_DS_FILL_FULL_MIXED=1: keep full chunk_rows joint chunks while decoders run
+    fill_nodrain: bool = false, // TF_DS_FILL_NODRAIN=1: check timed slice budgets via GPU events, no per-chunk drain
+    slice_evs: [16]gpu.Event = undefined,
+    slice_evs_init: bool = false,
 
     pub fn init(gpa: std.mem.Allocator, m: *Model) Lanes {
         var ln: Lanes = .{ .gpa = gpa, .m = m, .peer = if (m.world > 1) m.peer() else null };
         ln.trace_widths = std.c.getenv("TF_DS_TRACE_WIDTHS") != null;
         ln.timeline = if (std.c.getenv("TF_DS_TIMELINE")) |v| !std.mem.eql(u8, std.mem.span(v), "0") else false;
         ln.slice_kept = if (std.c.getenv("TF_DS_FILL_SLICE_KEPT")) |v| !std.mem.eql(u8, std.mem.span(v), "0") else false;
+        if (std.c.getenv("TF_DS_FILL_FULL_MIXED")) |v| ln.mixed_full = !std.mem.eql(u8, std.mem.span(v), "0");
+        if (std.c.getenv("TF_DS_FILL_NODRAIN")) |v| ln.fill_nodrain = !std.mem.eql(u8, std.mem.span(v), "0");
         if (std.c.getenv("TF_DS_FILL_SLICE_ROWS")) |v| {
             const rows = std.fmt.parseInt(usize, std.mem.span(v), 10) catch 0;
-            if (rows == 512 or rows == 1024) ln.mixed_rows = rows;
+            if (rows == 512 or rows == 1024 or rows == 2048) ln.mixed_rows = rows;
         }
         // the round costs by rows: ROUND_MS[min(rows, len) - 1] (the served table, or TF_DS_ROUND_MS)
         const t = m.round_ms;
@@ -934,6 +940,7 @@ pub const Lanes = struct {
         self.disk = null;
         self.streams.deinit(self.gpa);
         for (&self.seqs) |*q| q.deinit(self.gpa);
+        if (self.slice_evs_init) for (&self.slice_evs) |*e| e.deinit();
         self.wire.deinit(self.gpa);
     }
 
@@ -1273,7 +1280,7 @@ pub const Lanes = struct {
         // state unless TF_DS_FILL_SLICE_KEPT says its rows are the same.
         const fresh = s.reuse.hook == null and start == 0;
         const kept_ok = self.slice_kept and start % model.chunk_rows == 0;
-        if (nt != 0 and !cut and (fresh or kept_ok) and self.disk == null and s.images.len == 0) {
+        if (nt != 0 and !cut and (fresh or kept_ok) and self.disk == null and s.images.len == 0 and !self.mixed_full) {
             self.fill.?.slice_rows = self.mixed_rows;
         }
     }
@@ -1325,8 +1332,27 @@ pub const Lanes = struct {
         const len = f.len;
         const t0 = m.now();
         const timed = budget_ns != std.math.maxInt(u64);
+        const nodrain = timed and self.fill_nodrain and gpu.backend == .hip;
         const from = f.start;
         var queue_ns: u64 = 0;
+        var ev_head: usize = 0;
+        var ev_tail: usize = 0;
+        var ev_count: usize = 0;
+        var gpu_elapsed_ns: u64 = 0;
+        if (nodrain) {
+            if (!self.slice_evs_init) {
+                var made: usize = 0;
+                for (&self.slice_evs) |*e| {
+                    e.* = gpu.Event.init(m.ctx.d, true) catch |err| {
+                        for (self.slice_evs[0..made]) |*mde| mde.deinit();
+                        return err;
+                    };
+                    made += 1;
+                }
+                self.slice_evs_init = true;
+            }
+            try self.slice_evs[0].record(m.stream);
+        }
         while (f.start < len) {
             if (f.start > 0 and s.isCancelled()) return error.Cancelled;
             const cf = try self.chunkBegin();
@@ -1341,9 +1367,39 @@ pub const Lanes = struct {
             if (f.keyed) if (s.reuse.hook) |k| if (f.start < len and f.start <= f.replay and (f.start == f.last_end or markEnds(s.reuse.marks, f.start))) k.at(k.ptr, s, @intCast(f.start));
             if (f.start == len) break;
             // The budget is GPU time. The host queues a chunk well before the GPU has run it (three 2,048-row chunks
-            // in a second, 3.4 s of kernels), so the clock is read once the chunk's kernels are done.
-            if (timed) try m.stream.synchronize();
-            const pause = if (timed) m.now() - t0 >= budget_ns else pausable and s.wantsPause();
+            // in a second, 3.4 s of kernels), so the clock is read once the chunk's kernels are done (or, in nodrain
+            // mode, measured between GPU events without draining the in-flight pipeline).
+            var pause = false;
+            if (nodrain) {
+                // Reap the oldest completed chunk events (FIFO on m.stream).
+                while (ev_count > 0) {
+                    const idx = 1 + ev_head;
+                    const ev = self.slice_evs[idx];
+                    if (try ev.done()) {
+                        const ms = try gpu.Event.elapsedMs(self.slice_evs[0], ev);
+                        if (ms > 0) gpu_elapsed_ns = @intFromFloat(ms * 1e6);
+                        ev_head = (ev_head + 1) % 15;
+                        ev_count -= 1;
+                    } else break;
+                }
+                // Keep one free slot: only if 15 chunks are already queued and unfinished (GPU >15 chunks behind).
+                if (ev_count == 15) {
+                    const oldest = self.slice_evs[1 + ev_head];
+                    try oldest.synchronize();
+                    const ms = try gpu.Event.elapsedMs(self.slice_evs[0], oldest);
+                    if (ms > 0) gpu_elapsed_ns = @intFromFloat(ms * 1e6);
+                    ev_head = (ev_head + 1) % 15;
+                    ev_count -= 1;
+                }
+                const slot_idx = 1 + ev_tail;
+                try self.slice_evs[slot_idx].record(m.stream);
+                ev_tail = (ev_tail + 1) % 15;
+                ev_count += 1;
+                pause = gpu_elapsed_ns >= budget_ns or (pausable and s.wantsPause());
+            } else {
+                if (timed) try m.stream.synchronize();
+                pause = if (timed) m.now() - t0 >= budget_ns else pausable and s.wantsPause();
+            }
             if (pause) {
                 m.joinAhead(); // as rank 1 does at fill_pause: the next chunk reads its Engram rows (pre_read false)
                 try m.stream.synchronize(); // the slice's chunks done, so the round's measured time is the round's own
