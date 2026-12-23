@@ -1,0 +1,32 @@
+{
+ "M2_base_a": {
+  "n_full_chunks": 0,
+  "rows": null,
+  "median_ms_per_chunk": {},
+  "sum_ms_first6_per_run_s": []
+ },
+ "P6_only": {
+  "n_full_chunks": 0,
+  "rows": null,
+  "median_ms_per_chunk": {},
+  "sum_ms_first6_per_run_s": []
+ },
+ "P5_only": {
+  "n_full_chunks": 0,
+  "rows": null,
+  "median_ms_per_chunk": {},
+  "sum_ms_first6_per_run_s": []
+ },
+ "P6_P5": {
+  "n_full_chunks": 0,
+  "rows": null,
+  "median_ms_per_chunk": {},
+  "sum_ms_first6_per_run_s": []
+ },
+ "M2_base_b": {
+  "n_full_chunks": 0,
+  "rows": null,
+  "median_ms_per_chunk": {},
+  "sum_ms_first6_per_run_s": []
+ }
+}

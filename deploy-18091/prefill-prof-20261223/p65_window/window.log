@@ -1,0 +1,79 @@
+[08:57:17] SMU No response: strix4=0 strix3=0
+[08:57:20] Production stopped and verified gone.
+[08:57:22] Preflight dry-run passed for stock and override env.
+[08:57:22] === ARM M2_base_a starting (bin= kit= slot= order=1,2,3,4,5,6) ===
+[08:58:23] ARM M2_base_a READY on loopback
+WARMUP done: short pre_s=3.440027998 full 64K ttft=38.272s pre_s=38.267431923 cached=0 ttft_tps=1712.4
+  RUN pos=0 idx=1 tok=65536 cached=0 ttft=35.379s (1852.4 tok/s) pre_s=35.374409538 pre_tps=1852.6
+  RUN pos=1 idx=2 tok=65536 cached=0 ttft=36.416s (1799.6 tok/s) pre_s=36.407654063 pre_tps=1800.1
+  RUN pos=2 idx=3 tok=65536 cached=0 ttft=41.444s (1581.3 tok/s) pre_s=41.43584799 pre_tps=1581.6
+  RUN pos=3 idx=4 tok=65536 cached=0 ttft=36.841s (1778.9 tok/s) pre_s=36.83347159 pre_tps=1779.3
+  RUN pos=4 idx=5 tok=65536 cached=0 ttft=49.206s (1331.9 tok/s) pre_s=49.199646739 pre_tps=1332.0
+  RUN pos=5 idx=6 tok=65536 cached=0 ttft=50.921s (1287.0 tok/s) pre_s=50.917224892 pre_tps=1287.1
+SUMMARY {"clean_n": 6, "median_ttft_s": 39.1422, "mean_ttft_s": 41.7011, "median_ttft_tps": 1680.1, "mean_ttft_tps": 1605.2, "median_prefill_s": 39.1347, "median_prefill_tps": 1680.4, "all_ttft_s": [35.379, 36.416, 41.444, 36.841, 49.206, 50.921], "all_cached": [0, 0, 0, 0, 0, 0], "warmup_64k_ttft_s": 38.27246283099885, "warmup_64k_ttft_tps": 1712.4}
+[09:04:26] L1 parity: short_draft_07   match=True sha=7acef20cdaa10f1a ref=7acef20cdaa10f1a {"checked": 33, "mismatches": [], "verdict": "PASS"} 
+[09:04:53] Draft parity: DRAFT_PARITY 2/2
+[09:05:47] Conc summary: CONC_SUMMARY {"conc_prefill_s": 49.159, "conc_ttft_s": 49.187, "conc_cached": 0, "conc_prefill_tps": 1333.2, "decode_streams": [{"pre_chunks_s": 7.5, "during_chunks_s": 4.0, "overall_dec_tps": 16.7, "itl_pre": {"n": 18, "p50": 66.2, "p95": 1411.3, "p99": 1411.
+[09:05:52] ARM M2_base_a complete.
+[09:05:52] === ARM P6_only starting (bin=loom/sched-20261220/bin-p65 kit= slot=45056 order=8,9,10,11,12,13) ===
+[09:06:57] ARM P6_only READY on loopback
+WARMUP done: short pre_s=2.212012218 full 64K ttft=38.397s pre_s=38.39174191 cached=0 ttft_tps=1706.8
+  RUN pos=0 idx=8 tok=65536 cached=0 ttft=37.924s (1728.1 tok/s) pre_s=37.919553797 pre_tps=1728.3
+  RUN pos=1 idx=9 tok=65536 cached=0 ttft=64.412s (1017.4 tok/s) pre_s=64.407600815 pre_tps=1017.5
+  RUN pos=2 idx=10 tok=65536 cached=0 ttft=56.628s (1157.3 tok/s) pre_s=56.62180044 pre_tps=1157.4
+  RUN pos=3 idx=11 tok=65536 cached=0 ttft=56.657s (1156.7 tok/s) pre_s=56.651507869 pre_tps=1156.8
+  RUN pos=4 idx=12 tok=65536 cached=0 ttft=47.380s (1383.2 tok/s) pre_s=47.374295564 pre_tps=1383.4
+  RUN pos=5 idx=13 tok=65536 cached=0 ttft=67.422s (972.0 tok/s) pre_s=67.415812997 pre_tps=972.1
+SUMMARY {"clean_n": 6, "median_ttft_s": 56.6424, "mean_ttft_s": 55.0707, "median_ttft_tps": 1157.0, "mean_ttft_tps": 1235.8, "median_prefill_s": 56.6367, "median_prefill_tps": 1157.1, "all_ttft_s": [37.924, 64.412, 56.628, 56.657, 47.38, 67.422], "all_cached": [0, 0, 0, 0, 0, 0], "warmup_64k_ttft_s": 38.39711642399925, "warmup_64k_ttft_tps": 1706.8}
+[09:14:26] L1 parity: short_draft_07   match=True sha=7acef20cdaa10f1a ref=7acef20cdaa10f1a {"checked": 33, "mismatches": [], "verdict": "PASS"} 
+[09:14:59] Draft parity: DRAFT_PARITY 2/2
+[09:16:10] Conc summary: CONC_SUMMARY {"conc_prefill_s": 56.16, "conc_ttft_s": 56.261, "conc_cached": 0, "conc_prefill_tps": 1166.9, "decode_streams": [{"pre_chunks_s": 4.6, "during_chunks_s": 0.7, "overall_dec_tps": 12.6, "itl_pre": {"n": 9, "p50": 69.0, "p95": 1669.0, "p99": 1669.0}
+[09:16:16] ARM P6_only complete.
+[09:16:16] === ARM P5_only starting (bin= kit=/var/tmp/dsv41-p65-kit slot= order=15,16,17,18,19,20) ===
+[09:17:25] ARM P5_only READY on loopback
+WARMUP done: short pre_s=1.474300376 full 64K ttft=42.723s pre_s=42.718767725 cached=0 ttft_tps=1534.0
+  RUN pos=0 idx=15 tok=65536 cached=0 ttft=41.943s (1562.5 tok/s) pre_s=41.937035142 pre_tps=1562.7
+  RUN pos=1 idx=16 tok=65536 cached=0 ttft=49.137s (1333.7 tok/s) pre_s=49.130294144 pre_tps=1333.9
+  RUN pos=2 idx=17 tok=65536 cached=0 ttft=36.519s (1794.6 tok/s) pre_s=36.510915665 pre_tps=1795.0
+  RUN pos=3 idx=18 tok=65536 cached=0 ttft=35.861s (1827.5 tok/s) pre_s=35.854299638 pre_tps=1827.8
+  RUN pos=4 idx=19 tok=65536 cached=0 ttft=35.600s (1840.9 tok/s) pre_s=35.592539388 pre_tps=1841.3
+  RUN pos=5 idx=20 tok=65536 cached=0 ttft=36.053s (1817.7 tok/s) pre_s=36.008719322 pre_tps=1820.0
+SUMMARY {"clean_n": 6, "median_ttft_s": 36.2863, "mean_ttft_s": 39.1856, "median_ttft_tps": 1806.2, "mean_ttft_tps": 1696.2, "median_prefill_s": 36.2598, "median_prefill_tps": 1807.5, "all_ttft_s": [41.943, 49.137, 36.519, 35.861, 35.6, 36.053], "all_cached": [0, 0, 0, 0, 0, 0], "warmup_64k_ttft_s": 42.72340063299998, "warmup_64k_ttft_tps": 1534.0}
+[09:23:14] L1 parity: short_draft_07   match=True sha=7acef20cdaa10f1a ref=7acef20cdaa10f1a {"checked": 33, "mismatches": [], "verdict": "PASS"} 
+[09:23:40] Draft parity: DRAFT_PARITY 2/2
+[09:24:41] Conc summary: CONC_SUMMARY {"conc_prefill_s": 49.035, "conc_ttft_s": 50.133, "conc_cached": 0, "conc_prefill_tps": 1336.5, "decode_streams": [{"pre_chunks_s": 0.7, "during_chunks_s": 2.2, "overall_dec_tps": 14.9, "itl_pre": {}, "itl_during": {"n": 113, "p50": 64.8, "p95": 1
+[09:24:46] ARM P5_only complete.
+[09:24:46] === ARM P6_P5 starting (bin=loom/sched-20261220/bin-p65 kit=/var/tmp/dsv41-p65-kit slot=45056 order=22,23,24,25,26,27) ===
+[09:26:03] ARM P6_P5 READY on loopback
+WARMUP done: short pre_s=2.016174647 full 64K ttft=51.399s pre_s=51.392972767 cached=0 ttft_tps=1275.1
+  RUN pos=0 idx=22 tok=65536 cached=0 ttft=58.522s (1119.9 tok/s) pre_s=58.515951138 pre_tps=1120.0
+  RUN pos=1 idx=23 tok=65536 cached=0 ttft=39.423s (1662.4 tok/s) pre_s=39.380028204 pre_tps=1664.2
+  RUN pos=2 idx=24 tok=65536 cached=0 ttft=55.667s (1177.3 tok/s) pre_s=55.66205079 pre_tps=1177.4
+  RUN pos=3 idx=25 tok=65536 cached=0 ttft=67.979s (964.1 tok/s) pre_s=67.975140917 pre_tps=964.1
+  RUN pos=4 idx=26 tok=65536 cached=0 ttft=48.498s (1351.3 tok/s) pre_s=48.456388133 pre_tps=1352.5
+  RUN pos=5 idx=27 tok=65536 cached=0 ttft=37.883s (1729.9 tok/s) pre_s=37.878373937 pre_tps=1730.2
+SUMMARY {"clean_n": 6, "median_ttft_s": 52.0827, "mean_ttft_s": 51.3287, "median_ttft_tps": 1264.3, "mean_ttft_tps": 1334.1, "median_prefill_s": 52.0592, "median_prefill_tps": 1264.9, "all_ttft_s": [58.522, 39.423, 55.667, 67.979, 48.498, 37.883], "all_cached": [0, 0, 0, 0, 0, 0], "warmup_64k_ttft_s": 51.398640591, "warmup_64k_ttft_tps": 1275.1}
+[09:33:24] L1 parity: short_draft_07   match=True sha=7acef20cdaa10f1a ref=7acef20cdaa10f1a {"checked": 33, "mismatches": [], "verdict": "PASS"} 
+[09:33:57] Draft parity: DRAFT_PARITY 2/2
+[09:35:00] Conc summary: CONC_SUMMARY {"conc_prefill_s": 58.567, "conc_ttft_s": 58.631, "conc_cached": 0, "conc_prefill_tps": 1119.0, "decode_streams": [{"pre_chunks_s": 4.3, "during_chunks_s": 3.4, "overall_dec_tps": 14.1, "itl_pre": {"n": 8, "p50": 72.9, "p95": 1680.0, "p99": 1680.0
+[09:35:06] ARM P6_P5 complete.
+[09:35:06] === ARM M2_base_b starting (bin= kit= slot= order=1,2,3,4,5,6) ===
+[09:36:00] ARM M2_base_b READY on loopback
+WARMUP done: short pre_s=1.510743466 full 64K ttft=47.513s pre_s=47.508649516 cached=0 ttft_tps=1379.3
+  RUN pos=0 idx=1 tok=65536 cached=0 ttft=37.546s (1745.5 tok/s) pre_s=37.538918588 pre_tps=1745.8
+  RUN pos=1 idx=2 tok=65536 cached=0 ttft=37.246s (1759.5 tok/s) pre_s=37.238963532 pre_tps=1759.9
+  RUN pos=2 idx=3 tok=65536 cached=0 ttft=47.797s (1371.1 tok/s) pre_s=47.790076473 pre_tps=1371.3
+  RUN pos=3 idx=4 tok=65536 cached=0 ttft=47.525s (1379.0 tok/s) pre_s=47.517643608 pre_tps=1379.2
+  RUN pos=4 idx=5 tok=65536 cached=0 ttft=45.945s (1426.4 tok/s) pre_s=45.937161998 pre_tps=1426.6
+  RUN pos=5 idx=6 tok=65536 cached=0 ttft=37.114s (1765.8 tok/s) pre_s=37.109289606 pre_tps=1766.0
+SUMMARY {"clean_n": 6, "median_ttft_s": 41.7453, "mean_ttft_s": 42.1955, "median_ttft_tps": 1586.0, "mean_ttft_tps": 1574.6, "median_prefill_s": 41.738, "median_prefill_tps": 1586.2, "all_ttft_s": [37.546, 37.246, 47.797, 47.525, 45.945, 37.114], "all_cached": [0, 0, 0, 0, 0, 0], "warmup_64k_ttft_s": 47.51338690099874, "warmup_64k_ttft_tps": 1379.3}
+[09:42:13] L1 parity: short_draft_07   match=True sha=7acef20cdaa10f1a ref=7acef20cdaa10f1a {"checked": 33, "mismatches": [], "verdict": "PASS"} 
+[09:42:39] Draft parity: DRAFT_PARITY 2/2
+[09:43:43] Conc summary: CONC_SUMMARY {"conc_prefill_s": 54.055, "conc_ttft_s": 54.117, "conc_cached": 0, "conc_prefill_tps": 1212.4, "decode_streams": [{"pre_chunks_s": 7.5, "during_chunks_s": 1.9, "overall_dec_tps": 14.1, "itl_pre": {"n": 18, "p50": 66.3, "p95": 1411.5, "p99": 1411.
+[09:43:48] ARM M2_base_b complete.
+[09:43:48] All arms complete.
+[09:43:48] EXIT trap (PROD_STOPPED=1 rc=0): cleaning up and restoring...
+[09:45:00] Production restored and READY on :18091
+8449496b2db96f07ff680a882e69665b37f7410021e5ca0ea3fb6a28301b5078  tensorfold-native
+e9c53358980738092dd212fad89ed3be06230df29e92a38810c4389dd68d8545  tf-dsv41-lanes
+[09:45:00] Window finished (rc=0). Dir: /home/cylon_halo4_ai/loom/sched-20261220/m1/p65win-20261223T085717Z

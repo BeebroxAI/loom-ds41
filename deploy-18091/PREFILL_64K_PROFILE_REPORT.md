@@ -18,6 +18,7 @@
    - **(a) Engram NVMe read variance (+5–7 s on half of prompts).** Non-Engram GPU work is **remarkably constant across solo runs: 34.47–34.57 s** on rank 1 and **33.94–35.00 s** on rank 0. Engram phases swing from **1.70 s → 9.19 s** per rank (`eg_rows` `0.58 → 7.91 s` on rank 0 and `x_engram` `1.02 → 7.22 s` on rank 1 — one rank stalls on QLC NVMe reads and the other rank stalls in the cross-node Engram exchange). This is what separates **36.7 s (1,785 t/s)** from **43.8 s (1,497 t/s)**.
    - **(b) A hard ~34 s GPU-compute floor.** Even with Engram reads completely free, current GPU compute alone sits at **~34.3–34.8 s (~1,880–1,910 tok/s)** — short of 27.3 s (2,400 t/s). Getting to 2,400 tok/s requires **both** eliminating Engram stalls **and** cutting ~7 s of GPU kernel time.
    - **First-wave host/overlap fixes were tested and honestly rejected (§10–§11):** prompt O_DIRECT weights (1,295 / 1,405 t/s), per-layer read-ahead flag-wait (1,771 t/s buffered vs 1,815 t/s window baseline), MoE joint-all shared expert (1,725 vs 1,784 t/s, L1 33/33 PASS), and rank-1 plain weight cache (solo flat at 1,789 t/s, concurrency dropped to 1,209 t/s with ITL p95 3,239 ms) all failed to beat M2 baselines. All reverted; production stayed untouched on M2 throughout. Window-to-window clean M2 cold 64K medians were **1,784–1,832 tok/s** (36.7–36.1 s), with individual runs up to **1,856 tok/s** and occasional QLC Engram stall runs down to **1,215–1,257 tok/s**.
+   - **Second-wave kernel/chunk candidates P6 and P5 also tested and not promoted (§12):** P6 (`chunk_rows=4096` with `nm=64` and widened bit-exact native `place`) cut `moe_prod` by ~1.4 s per 64K as predicted on strix1, but regressed loopback cold 64K to **1,157 t/s median** (cleanest run 1,728 t/s) and decode ITL p95 under concurrency to **8,663 ms** because larger chunks lose TP collective overlap and suffer 10–31 s `x_engram` stalls. P5 (LDS-union `sparse_attn`, 2 blocks/WGP, **bit-exact** on all shapes) only sped up `sparse_attn` by ~1–4% on strix1 and was neutral within noise on loopback clean runs (1,824 vs 1,800 t/s clean median). Production remains on promoted M2.
 4. **Engram I/O starvation is not raw SSD bandwidth — it is page-cache / QLC / software-cache behaviour:**
    - Storage is a **Kingston OM8TAP4 PCIe 4 NVMe (QLC flash, DRAM-less)** behind **LUKS** (`nvme0n1p3`), temps cool (composite ~30 °C, NAND ~77–80 °C, no thermal throttle).
    - Live prefill extracts only **17K–32K physical IOPS (~90–187 MB/s)** with `ms_reading/reads` latency of **1.28–1.59 ms** (and **4.2–6.1 ms** on strix4 during slow runs) at 100% disk busy, while **~45K additional `pread` syscalls/s hit page cache** (`syscr` ~60–68K/s vs physical IOPS ~23K/s). CPU demand is only **~1.4–2.1 cores total**.
@@ -332,6 +333,8 @@ That means bridging to **2,400 tok/s (27.31 s)** must cut **~7.2 s of real GPU k
 
 Honest bottom line after this pass: **the remaining prefill deficit is now squarely a GPU-kernel efficiency problem (~34.5 s compute floor vs 27.3 s target), not just Engram cache tuning.** Engram I/O still causes intermittent +6–10 s outliers (~1,200–1,500 t/s runs) that host-side cache tweaks so far only partially tamed; addressing those requires either bounded-QD background reads that fit inside overlap without page-cache churn or a small (a few GB) pinned hot-row buffer for Engram's most frequent n-gram hash buckets (n-gram hash skew is real — `protected` dedup saw 18–20% duplicate row IDs per gather on rank 0, suggesting hot buckets).
 
+> **Update (2026-12-23 — measured results in §12):** the P5 (`sparseAttn` LDS occupancy) and P6 (`chunk_rows=4096` with `nm=64` pinned) rows in this table and §9.1 have now been implemented and A/B tested on loopback. **Neither delivered:** P6 regressed cold 64K to 1,157 t/s median (and decode ITL p95 to 8,663 ms under concurrency); P5 was bit-exact but only ~1–4% faster in kernel microbench and within noise end-to-end. Neither was promoted. The projections above for Milestone A/B from those two knobs are superseded by §12.
+
 ---
 
 ## 10. Prefill fix candidates implemented and tested (final record)
@@ -387,6 +390,95 @@ All rejected prototype changes (O_DIRECT prompt weights, atomic `ahead_ready` fl
 
 ![Prefill fix A/B results](figures-2026-12-23/fig_pf_fix_ab_results.png)
 
-**Summary of this fix pass:** production remains cleanly on promoted M2 (no regression installed, no binary promoted). We proved on measured data that (a) prompt O_DIRECT weights and rank-1 weight-cache removal are counterproductive on this QLC NVMe under concurrency, (b) read-ahead thread-join latency is a symptom rather than root cause, (c) `SharedJobs` overlap scheduling already earns its complexity, and (d) with non-Engram GPU compute constant at ~34.5 s, breaking through ~1,880 tok/s toward 2,400 tok/s requires the kernel-level changes in P5 (sparse attention LDS occupancy), P6 (`chunk_rows=4096` with `nm=64` pinned — untested on pair yet), and P7 (attention GEMM fusion/overlap), microbenchmarked on strix1 GPU first.
+**Summary of this fix pass:** production remains cleanly on promoted M2 (no regression installed, no binary promoted). We proved on measured data that (a) prompt O_DIRECT weights and rank-1 weight-cache removal are counterproductive on this QLC NVMe under concurrency, (b) read-ahead thread-join latency is a symptom rather than root cause, (c) `SharedJobs` overlap scheduling already earns its complexity, and (d) with non-Engram GPU compute constant at ~34.5 s, breaking through ~1,880 tok/s toward 2,400 tok/s requires the kernel-level changes in MoE trellis decode and attention EXL3 GEMM fusion/throughput (P5 `sparse_attn` occupancy and P6 chunk size have since been tested in §12 and did not deliver — see §12.5).
 
-**Suggested next concrete step if continuing immediately:** test **P6 (`chunk_rows=4096` with `nm` pinned to 64, `coll.rank_rows=2048` so zero-copy mapped gathers stay enabled)** and **P2 (`TF_DS_FILL_SLICE_ROWS=0` pure env for concurrent prefill)** — the latter needs **no rebuild** and can be tested on promoted M2 binaries in a single ~12-minute loopback window. Neither is promoted automatically without passing L1 parity, concurrency gates, and a clear measured win over baseline.
+---
+
+## 12. P6 (`chunk_rows=4096`, `nm=64`) and P5 (LDS-union `sparseAttn`) — strix1 microbenchmarks and loopback A/B (2026-12-23)
+
+Both were implemented, microbenchmarked on strix1's GPU (`gfx1151`) first, unit-tested on strix1 CPU (`test-dsv41-hip-host` **RC=0**), and then A/B tested on loopback (`strix4:18143` + `strix3`) in a single clean window (`p65win-20261223T085717Z`). **Neither was promoted.** Production `:18091` stayed on promoted M2 (`tensorfold-native 8449496b…`, `tf-dsv41-lanes e9c53358…`) and was verified healthy (`status: ok`, `warming: false`, hashes re-verified after window restore).
+
+### 12.1 Code and isolation
+
+- Candidate code is preserved on branch **`agent/ds41-18091-p65-lab`**, commit **`ffdfc69101d0f592f70da5f03e1043b4126b2cf8`**, pushed and verified with identical SHA on **GitLab** and **GitHub** (local branch `p65-lab` in worktree `/home/cylon_halo1_ai/loom/worktrees/p65`). It is explicitly a non-promoted lab branch. The report branch `agent/ds41-18091-prefill-opt` keeps stock promoted M2 `host/` source unchanged.
+- **P6 candidate binaries** (`tensorfold-native 6180e87b…`, `tf-dsv41-lanes a4211da1…`, ReleaseSafe):
+  - `coll.rank_rows = 2048` (`rank_bytes` = 40 MiB), `model.chunk_rows = 2 * coll.Coll.rank_rows = 4096` (`65536`-token prompt → **16 full 4,096-row chunks**, split into two 2,048-row halves by `splitAt`; `cap == rank_rows` so zero-copy mapped gathers in `Chunk.initSplit` stay enabled).
+  - P6 arms ran with `COLL_SLOT_KIB=45056` (`45,056 KiB` slots) so `slot_bytes >= wireLen(rank_bytes)` and `direct_rows=1` direct mapped RDMA staging stays active (journal confirmed `slots of 45056 KiB`).
+  - `pfPlan` `nm` pinned to **64** (`plan.nm = 0`, `maxjobs = p/64 + 385`), which also keeps `exl3_experts.overlapJobs` `SharedJobs` overlap enabled (it returns `null` for `nm=128`).
+  - **Critical correctness discovery (`native_pf_place` ballot limit):** stock `native_pf_place` in `kernels/prefill.hip` packs hit ballots into a single `uint64_t hits` with `groups = (limit+255)/256` — sized for **`limit <= 16,384` picks**. At `r_joint = 4096` (`p = r_joint * 7 = 28,672` picks) `groups = 113`, so `1 << j` for `j >= 64` overflows the 64-bit shift and would silently corrupt expert routing if one only raised `promptProducts`'s `16,384` native guard. We extended `native_pf_place` to use two scalar `uint64_t` masks (`hits0`, `hits1` — no stack arrays) supporting `limit <= 32,768`, and raised the `promptProducts` native guard to `<= 32,768` (keeping `nm == 0` `d/i` shape checks).
+  - Verified on strix1 GPU: full `count → place_w → rot → native gate → down → combine` output is **bit-exact (`relL2 = 0`, `maxdiff = 0`)** against `kit place → rot → kit gu64 → kit down → combine` on random routing with non-zero weights at `r = 100, 2048, 3000 and 4096` (and `native_pf_place_w` itself is 3× faster than kit `place`: 0.06 ms vs 0.19 ms at `r=4096`).
+  - Note: a `03:45` test of `bin-pf4k2` earlier that day had logged `zip_clocks` `"rows": 2048` — its binary had `model.chunk_rows=2048` with mismatched `rank_rows`/`SLOT_KIB`, so that run never tested real 4,096-row chunks. This §12 run is the first clean `chunk_rows=4096` test.
+- **P5 candidate kernel (`aux.sparse_attn` LDS union):**
+  - `aux_attn.hip`: `kc[16][520]` (16,640 B) and `kt[512][16]` (16,384 B) overlap in a `union` — they are never read simultaneously. Per chunk: read transpose source into registers + compute `S` WMMA partials and store `sp` → `lds_sync` → write `kt` from registers into the union storage + run exact softmax → `lds_sync` → exact PV WMMA → `lds_sync` → `stage(it+1)` next keys into `kc` → `lds_sync`. WMMA inputs and softmax reduction order are unchanged.
+  - Static LDS **42,752 → 26,368 B**, occupancy **1 → 2 blocks/WGP** (8 → 16 waves/WGP), VGPRs `215 → 237`, local memory `12 B` unchanged.
+  - Verified **bit-exact (`mismatches = 0`)** on all 10 test shapes (prompt FP4/bf16/ring/window-only/333-row partial tail with invalid `-1` picks, and decode `sp=8` `pm`/`pl`/`po` partial buffers byte-identical), including testing the **exact shipped `.hsaco` object** (`0e645406…`) loaded via `hipModuleLoad` against stock kit object `ab07cbdc…`.
+  - Loopback deployment used a **surgical overlay on a copy of stock kit** (`/var/tmp/dsv41-p65-kit` on both strix4 and strix3, not touched in production `$KIT`): only the `aux.sparse_attn` kernel entry's `object` (plus `lds_static=26368`, `vgpr=237`) changed and the new object added; all 316 stock kernel entries (including all `tri.*` Triton kernels) and `args`/`kernarg_size`/`block` ABI preserved. Manifest SHA-256 `7d791619b30f9376eef5050b3ebbc7b5ad51408e393c245fa5c11bd4190ba1e6` on both hosts.
+
+### 12.2 Strix1 microbenchmark results
+
+**P6 MoE expert products (r_joint = 4096 tokens across the two halves vs 2 × r_joint = 2048 production calls, kit + embedded decode.hsaco kernels on strix1 GPU):**
+
+| Kernel configuration per 4,096 tokens | `gu` ms | `down` ms | `rot` ms | Products (`count+place+rot+gu+down`) ms | + combine ms | Note |
+|---|---:|---:|---:|---:|---:|---|
+| A: Current M2 prod — 2 × (`r=2048`, `nm=64` native) | 12.25×2 | 6.80×2 | 2.04×2 | **42.27** (k6 pure) | 45.21 | Uses `native.place` + native gate |
+| B: `r=4096, nm=64` stock guard (`p>16384` → kit place/kit `gu64`) | 23.63 | 12.35 | 4.32 | **40.50** | 43.45 | `nm=64` overlap kept, but kit `gu` slower |
+| **C2: `r=4096, nm=64` widened native `place_w` + native gate** | **20.94** | **12.10** | **4.41** | **37.53** (k6 pure) / **37.37** (k5) | **40.47 / 40.30** | **−11.3% products vs A** (k6), also mixed k5+k6 −13% |
+| D: `r=4096, nm=128` default stock rule (kit `gu128`) | 25.21 | 11.76 | 4.30 | **41.48** | 44.42 | Also disables `overlapJobs` (`plan.nm=1`) |
+
+Caveat on C2 `gu` at `r=4096`: `PF_GATE` native gate hardcodes `H=5120, I=1152` and uses `gu_body<6,64>` — in a second standalone harness `gu_nat` measured 22.87 ms vs kit `24.35 ms`, still faster than kit `gu`. Microbench alone predicted P6's MoE `moe_prod` should improve by ~1.3–1.5 s per 64K.
+
+**P5 `sparse_attn` (`n_idx=512`, `win=128`, FP4 compressed keys, `flags=14`):**
+
+- Correctness: **100% bit-exact** on all 10 shapes (`ALL_EXACT=1`).
+- Timing on strix1: `rows=1024` stock **1.88–1.90 ms** vs union **1.85–1.89 ms** (~1%); `rows=2048` stock **3.77 ms** vs union **3.61 ms** (~2.6–4.6%). Decode (`rows<=16, sp=8`) essentially unchanged (~0–4%, within noise).
+- Ablation timings on stock (`rows=1024`): skipping loop `stage`+global key `load` saved ~0.30 ms; skipping FP4 decode ALU alone saved ~0.14 ms; skipping S WMMA saved ~0.46 ms; skipping PV WMMA (which also frees `kt` and raises occupancy to 2) saved ~0.57 ms. Padding `kt` row stride (20/24) made timings much worse. Increasing occupancy alone from 1→2 blocks/WGP via LDS union gave only ~1–4% because **the kernel is limited by serialized barrier/LDS round-trip dependency across its 40 sequential key chunks per workgroup**, not LDS capacity. The earlier estimate of ~1 s saved per 64K from 2 blocks/WGP was too optimistic.
+
+### 12.3 Loopback A/B results (window `p65win-20261223T085717Z`)
+
+2×2 factorial plus early and late M2 baselines. Every arm: fresh loopback restart (`interactive=0`, port `18143`, `LOOP_MAX=1`, `TINYERC1=1`, `DSPARK=1`, `protected` Engram reads, `TF_DS_FILL_SLICE_ROWS=1024`, `TF_DS_WEIGHT_CACHE=buffered` on rank 1), 1 warmup 64K + **6 timed cold 64K runs** (`cached_tokens = 0` on every listed run), L1 33-probe token-hash parity, 16K draft-vs-native parity (`DRAFT_PARITY 2/2`), and 1 concurrency run (cold 64K prompt while 2 decode streams run).
+
+| Arm | Solo 64K all-6 median tok/s (s) | Solo range tok/s | Solo runs < 40 s (clean runs) median tok/s (s) | Concurrency prefill tok/s (s) | Decode ITL p95 during conc (ms) | L1 33-probe parity | Draft parity | Verdict |
+|---|---:|---:|---:|---:|---:|---|---|---|
+| `M2_base_a` (M2 prod) | **1,680** (39.13 s) | 1,286–1,853 | **1,800** (36.41 s) [n=3] | **1,333** (49.16 s) | 1,205 | 33/33 PASS | 2/2 | Baseline A |
+| `P6_only` (4K chunk, nm64) | **1,157** (56.64 s) | 967–1,729 | 1,728 (37.92 s) [**n=1**] | **1,167** (56.16 s) | **8,663** | 33/33 PASS | 2/2 | **Rejected (−31% vs base A; bad ITL)** |
+| `P5_only` (LDS sparse_attn) | **1,808** (36.26 s) | 1,334–1,841 | **1,824** (35.93 s) [n=4] | **1,336** (49.03 s) | 1,282 | 33/33 PASS | 2/2 | Neutral / within noise — not promoted |
+| `P6_P5` (combined) | **1,264** (52.08 s) | 965–1,730 | 1,697 (39.38 s) [n=2] | **1,119** (58.57 s) | 2,432 | 33/33 PASS | 2/2 | Rejected (dragged down by P6) |
+| `M2_base_b` (M2 prod late) | **1,586** (41.74 s) | 1,372–1,763 | **1,760** (37.24 s) [n=3] | **1,212** (54.05 s) | 2,142 | 33/33 PASS | 2/2 | Baseline B (QLC drift worse late) |
+
+Individual solo `prefill_s` values (s):
+- `M2_base_a`: `35.37, 36.41, 41.44, 36.83, 49.20, 50.92`
+- `P6_only`: `37.92, 64.41, 56.62, 56.65, 47.37, 67.42`
+- `P5_only`: `41.94, 49.13, 36.51, 35.85, 35.59, 36.01`
+- `P6_P5`: `58.52, 39.38, 55.66, 67.98, 48.46, 37.88`
+- `M2_base_b`: `37.54, 37.24, 47.79, 47.52, 45.94, 37.11`
+
+![P5 and P6 loopback A/B results](figures-2026-12-23/fig_pf_p5_p6_results.png)
+
+### 12.4 Why the numbers moved — rank-0 `zip_clocks` phase attribution
+
+Extracting rank-0 `zipped` phase sums per 64K run from unit journals (`user_journal.jsonl`) and matching them to `cold.json` `prefill_s`:
+
+- **P6's MoE win is real but smaller than everything it costs:**
+  - `moe_prod` drops from **12.8–13.3 s → 11.4–11.9 s** (−1.4 s) and `moe_whole` from **~2.35 s → ~1.88 s** (−0.5 s) — matching the microbench direction.
+  - But `x_attn` jumps from **0.2–0.4 s → 1.3–1.4 s** (+1.1 s) and `x_moe` from **0.5–0.9 s → 1.8–2.2 s** (+1.4 s), and `attn` rises ~0.5–0.8 s: larger 4,096-row chunks and 2,048-row attention halves overlap the TP collective gathers worse (the `fillSplit` `front` / `segment` collective overlap schedule and collective slot budgets were tuned around 1,024-row halves).
+  - Even on P6's cleanest run (`37.92 s`, `eg_rows=0.77 s`, `x_engram=1.43 s`) its phase total is ~2.4 s heavier than M2's clean runs (`~33.1–33.6 s` vs P6 `~35.5 s`).
+- **P6 massively amplifies Engram `x_engram` stalls:**
+  - On M2 clean runs `x_engram` is **0.14–0.86 s** and `eg_rows` ~0.5 s. On M2 slow runs `x_engram` is **6.9–15.9 s** (`eg_rows` up to 6.8 s).
+  - On **5 of 6 P6 runs**, cross-rank `x_engram` (rank 0 waiting on rank 1's Engram rows exchange) blows up to **10.6–31.1 s** (`P6_only` runs 1,2,3,5: `18.65, 18.97, 11.08, 31.05 s`). Each 4,096-row chunk does half as many, twice-as-large Engram layer-14 transfers (`prompt_engram` gather of 2× tokens) and doubles Engram bytes in flight at once — hitting cross-node RDMA / QLC gather stalls far harder and giving fewer overlap opportunities. Under concurrency this also produces **8,663 ms decode ITL p95** (decode starved behind multi-second Engram / collective stalls on 4K frames).
+- **P5 is bit-exact and neutral on engine phases:**
+  - P5's 4 clean runs have `attn` **11.01–11.71 s** (mean 11.24 s) vs M2_base_a's 3 clean runs **10.85–11.32 s** (mean 11.08 s) — the 1–4% isolated `sparse_attn` kernel saving does not measurably move the ~11 s `attn` phase (which is dominated by `exl3.gemm` EXL3 projections and other attention mixes, and within noise for a ~0.1 s kernel delta).
+  - P5's higher all-6 median (1,808 vs 1,680 / 1,586) is **not attributable to P5**: P5's output bits are identical to stock and its clean-run phase totals (33.26–34.18 s) are indistinguishable from M2's clean runs (33.10–35.15 s). P5 simply drew 4 non-stall prompts out of 6 whereas the two M2 baselines drew 3/6 and 3/6 (M2 itself swung from 1,680 → 1,586 median within the hour). Concurrency is flat (`1,336 vs 1,333 t/s`, `49.03 vs 49.16 s`).
+- **Operational note (honest log):** the first attempt to run this window collided with a still-finishing earlier chained window unit (`dsv41-pfc-win.service`) that restarted production `:18091` during our loopback run, causing TP handshake `FrameTooLong` conflicts; a later `systemd-run --collect` + `KillMode=mixed` outer wrapper also caused nested scope units to exit early. Both issues were diagnosed cleanly (all leftover processes/jobs cleared on both hosts, GPU lock and SMU status verified clean), outer units switched to proven `KillMode=control-group` without `--collect`, and `dsv41-p65-win.service` then ran the full 5-arm sequence and production restore to `rc=0`. Production was never left unrestored after cleanup.
+
+### 12.5 Bottom line for the 2,400 tok/s goal after two full fix waves
+
+Across both waves (7 distinct candidates tested on loopback, all L1 bit-exact or 33/33 hash-passing except the separate upstream `statusFn` crash noted in §11), **no prefill fix has yet beaten clean promoted M2 on clean runs (~35.3–36.8 s = ~1,780–1,855 tok/s)**:
+
+- Engram host cache tweaks (O_DIRECT weights, rank-1 `RowSet` removal, flag-wait) and MoE shared-expert launch merging all regressed or were flat (§11).
+- Bigger chunks with native `nm=64` MoE (`P6`) cut MoE `gu`/`moe_prod` time by ~1.4 s per 64K as microbenchmarked, **but lost more than that on cross-rank collective overlap and created massive `x_engram` stalls** — rejected.
+- `sparseAttn` LDS occupancy (`P5`) is proven bit-exact at 2 blocks/WGP, **but `sparse_attn` is barrier/LDS-latency-chain bound, not occupancy bound** — kernel gain ~1–4%, engine gain within noise.
+
+The measured non-stall GPU budget on rank 0 (`zip_clocks`) is **~32–34 s of phase time + ~2–3 s of un-overlapped gap/wait → ~35.4–36.8 s wall (~1,780–1,855 t/s)**, against **27.31 s (2,400 t/s)**. The remaining large blocks that must actually be attacked by kernel/fusion work (rather than cache flags, chunk size or occupancy) are:
+1. **MoE `moe_prod` ~13.1 s on clean runs** — `gu` at `nm=64` (`12.25 ms` per 2K rows = ~28 TF/s / ~139 GB/s effective trellis weight bandwidth) needs a faster trellis decode / WMMA pipeline (e.g. reducing per-job decode overhead, better `kloop` pipelining, or cross-prompt grouped expert batching so weights decode once per >128 rows). Increasing job size (`nm=128`) or chunk size (`4096`) alone did not deliver end-to-end.
+2. **Attention `attn` ~11.1 s on clean runs** — dominated by EXL3 `exl3.gemm` projections (`wq_a`, `wkv`, `wq_b`, `wo_a`/`wo_b` running at ~25–37 TF/s, ~9.1 ms per 2K layer-chunk): attention GEMM packing/fusion (`wq_a`+`wkv` single pass, `wo_a` packed across heads) and higher-throughput EXL3 `gemm` tiling are the direct lever (~1–1.6 s plausible target, to be microbenchmarked on strix1 first), not `sparse_attn` occupancy.
+3. **QLC Engram tail variance (`x_engram` 0.2 s clean vs 6–31 s slow)** — the single biggest source of run-to-run and concurrency ITL variance. P6 showed cross-rank Engram transfer (`x_engram`) is sensitive to transfer chunking/sizing and RDMA collective contention; decoupling or pipelining the cross-node Engram exchange (smaller fixed-size pipelined slices rather than one 2×-larger exchange per layer, or isolating Engram RDMA transfer from bulk `prompt_gather` collectives sharing the 4 RDMA slots) is worth investigating over more page-cache flag tweaks.
