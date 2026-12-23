@@ -1,0 +1,62 @@
+[17:11:00] SMU No response: strix4=0 strix3=0
+[17:11:01] Production stopped and verified gone.
+87:    if [[ $RANK == 1 ]]; then SERVE_ENV+=(TF_DS_WEIGHT_CACHE=off); fi
+[17:11:04] Both pair scripts passed --dry-run preflight (stock binaries only).
+[17:11:04] ARM M2_A attempt 1 of 3
+[17:11:04] === ARM M2_A starting (pair=pair-stock.sh order=6,7,8,9,10 widx=0 checks=1 cidx=28) ===
+[17:12:41] ARM M2_A READY on loopback
+WARMUP done: short pre_s=4.591582322 full 64K ttft=39.581s pre_s=39.576417742 cached=0 ttft_tps=1655.7
+  RUN pos=0 idx=6 tok=65536 cached=0 ttft=35.326s (1855.2 tok/s) pre_s=35.318143735 pre_tps=1855.6
+  RUN pos=1 idx=7 tok=65536 cached=0 ttft=35.370s (1852.9 tok/s) pre_s=35.362900836 pre_tps=1853.2
+  RUN pos=2 idx=8 tok=65536 cached=0 ttft=47.430s (1381.7 tok/s) pre_s=47.423308829 pre_tps=1381.9
+  RUN pos=3 idx=9 tok=65536 cached=0 ttft=40.445s (1620.4 tok/s) pre_s=40.438655167 pre_tps=1620.6
+  RUN pos=4 idx=10 tok=65536 cached=0 ttft=47.260s (1386.7 tok/s) pre_s=47.251783892 pre_tps=1387.0
+SUMMARY {"clean_n": 5, "median_ttft_s": 40.4454, "mean_ttft_s": 41.1663, "median_ttft_tps": 1620.4, "mean_ttft_tps": 1619.4, "median_prefill_s": 40.4387, "median_prefill_tps": 1620.6, "all_ttft_s": [35.326, 35.37, 47.43, 40.445, 47.26], "all_cached": [0, 0, 0, 0, 0], "warmup_64k_ttft_s": 39.58128952799598, "warmup_64k_ttft_tps": 1655.7}
+[17:18:04] L1 parity (M2_A): {"checked": 33, "mismatches": [], "verdict": "PASS"}
+[17:18:56] Conc summary (M2_A): CONC_SUMMARY {"conc_prefill_s": 46.656, "conc_ttft_s": 46.685, "conc_cached": 0, "conc_prefill_tps": 1404.7, "decode_streams": [{"pre_chunks_s": 7.5, "during_chunks_s": 4.0, "overall_dec_tps": 17.4, "itl_pre": {"n": 18, "p50": 66.5, "p95": 1429.8, "p99": 1429.8}, "itl_during": {"n": 191, "p50": 63.3, "p95": 1179.0, "p99": 1368.0}}, {"pre_chunks_s": 15.4, "during_chunks_s": 2.9, "overall_dec_tps": 
+[17:19:02] ARM M2_A complete.
+[17:19:02] ARM R1OFF_A attempt 1 of 3
+[17:19:02] === ARM R1OFF_A starting (pair=pair-r1off.sh order=6,7,8,9,10 widx=23 checks=1 cidx=29) ===
+[17:19:57] ARM R1OFF_A READY on loopback
+WARMUP done: short pre_s=1.858818257 full 64K ttft=35.669s pre_s=35.618006192 cached=0 ttft_tps=1837.3
+  RUN pos=0 idx=6 tok=65536 cached=0 ttft=37.927s (1728.0 tok/s) pre_s=37.919595689 pre_tps=1728.3
+  RUN pos=1 idx=7 tok=65536 cached=0 ttft=36.684s (1786.5 tok/s) pre_s=36.67802038 pre_tps=1786.8
+  RUN pos=2 idx=8 tok=65536 cached=0 ttft=36.974s (1772.5 tok/s) pre_s=36.966722353 pre_tps=1772.8
+  RUN pos=3 idx=9 tok=65536 cached=0 ttft=38.265s (1712.7 tok/s) pre_s=38.260420535 pre_tps=1712.9
+  RUN pos=4 idx=10 tok=65536 cached=0 ttft=42.815s (1530.7 tok/s) pre_s=42.808189515 pre_tps=1530.9
+SUMMARY {"clean_n": 5, "median_ttft_s": 37.9267, "mean_ttft_s": 38.533, "median_ttft_tps": 1728.0, "mean_ttft_tps": 1706.1, "median_prefill_s": 37.9196, "median_prefill_tps": 1728.3, "all_ttft_s": [37.927, 36.684, 36.974, 38.265, 42.815], "all_cached": [0, 0, 0, 0, 0], "warmup_64k_ttft_s": 35.66902745099651, "warmup_64k_ttft_tps": 1837.3}
+[17:24:58] L1 parity (R1OFF_A): {"checked": 33, "mismatches": [], "verdict": "PASS"}
+[17:25:53] Conc summary (R1OFF_A): CONC_SUMMARY {"conc_prefill_s": 49.243, "conc_ttft_s": 49.292, "conc_cached": 0, "conc_prefill_tps": 1330.9, "decode_streams": [{"pre_chunks_s": 7.6, "during_chunks_s": 3.6, "overall_dec_tps": 16.4, "itl_pre": {"n": 17, "p50": 66.4, "p95": 1447.3, "p99": 1447.3}, "itl_during": {"n": 180, "p50": 63.8, "p95": 1281.4, "p99": 1461.4}}, {"pre_chunks_s": 15.7, "during_chunks_s": 2.7, "overall_dec_tps": 
+[17:25:59] ARM R1OFF_A complete.
+[17:25:59] ARM R1OFF_B attempt 1 of 3
+[17:25:59] === ARM R1OFF_B starting (pair=pair-r1off.sh order=11,12,13,14,15 widx=24 checks=0 cidx=0) ===
+[17:26:56] ARM R1OFF_B READY on loopback
+WARMUP done: short pre_s=1.552742634 full 64K ttft=46.303s pre_s=46.298839823 cached=0 ttft_tps=1415.4
+  RUN pos=0 idx=11 tok=65536 cached=0 ttft=38.070s (1721.5 tok/s) pre_s=38.064639103 pre_tps=1721.7
+  RUN pos=1 idx=12 tok=65536 cached=0 ttft=48.631s (1347.6 tok/s) pre_s=48.626063465 pre_tps=1347.8
+  RUN pos=2 idx=13 tok=65536 cached=0 ttft=62.293s (1052.1 tok/s) pre_s=62.286697259 pre_tps=1052.2
+  RUN pos=3 idx=14 tok=65536 cached=0 ttft=42.146s (1555.0 tok/s) pre_s=42.141521182 pre_tps=1555.1
+  RUN pos=4 idx=15 tok=65536 cached=0 ttft=50.467s (1298.6 tok/s) pre_s=50.459249467 pre_tps=1298.8
+SUMMARY {"clean_n": 5, "median_ttft_s": 48.6311, "mean_ttft_s": 48.3215, "median_ttft_tps": 1347.6, "mean_ttft_tps": 1394.9, "median_prefill_s": 48.6261, "median_prefill_tps": 1347.8, "all_ttft_s": [38.07, 48.631, 62.293, 42.146, 50.467], "all_cached": [0, 0, 0, 0, 0], "warmup_64k_ttft_s": 46.30271166499733, "warmup_64k_ttft_tps": 1415.4}
+[17:31:51] ARM R1OFF_B complete.
+[17:31:51] ARM M2_B attempt 1 of 3
+[17:31:51] === ARM M2_B starting (pair=pair-stock.sh order=11,12,13,14,15 widx=25 checks=0 cidx=0) ===
+[17:32:40] WARN: M2_B failed readiness on this attempt
+[17:32:42] ARM M2_B attempt 1 failed — retrying after clean stop
+[17:32:50] ARM M2_B attempt 2 of 3
+[17:32:50] === ARM M2_B starting (pair=pair-stock.sh order=11,12,13,14,15 widx=25 checks=0 cidx=0) ===
+[17:34:24] ARM M2_B READY on loopback
+WARMUP done: short pre_s=4.047651028 full 64K ttft=65.389s pre_s=65.38438963 cached=0 ttft_tps=1002.2
+  RUN pos=0 idx=11 tok=65536 cached=0 ttft=47.041s (1393.2 tok/s) pre_s=47.036239183 pre_tps=1393.3
+  RUN pos=1 idx=12 tok=65536 cached=0 ttft=36.159s (1812.4 tok/s) pre_s=36.151856947 pre_tps=1812.8
+  RUN pos=2 idx=13 tok=65536 cached=0 ttft=36.862s (1777.9 tok/s) pre_s=36.85485353 pre_tps=1778.2
+  RUN pos=3 idx=14 tok=65536 cached=0 ttft=57.944s (1131.0 tok/s) pre_s=57.935955849 pre_tps=1131.2
+  RUN pos=4 idx=15 tok=65536 cached=0 ttft=47.199s (1388.5 tok/s) pre_s=47.194523586 pre_tps=1388.6
+SUMMARY {"clean_n": 5, "median_ttft_s": 47.0413, "mean_ttft_s": 45.0411, "median_ttft_tps": 1393.2, "mean_ttft_tps": 1500.6, "median_prefill_s": 47.0362, "median_prefill_tps": 1393.3, "all_ttft_s": [47.041, 36.159, 36.862, 57.944, 47.199], "all_cached": [0, 0, 0, 0, 0], "warmup_64k_ttft_s": 65.3893389809964, "warmup_64k_ttft_tps": 1002.2}
+[17:39:24] ARM M2_B complete.
+[17:39:24] All 4 ABBA arms complete — restoring production via EXIT trap.
+[17:39:24] EXIT trap (PROD_STOPPED=1 rc=0): hardened cleanup and production restore...
+[17:40:30] Production restored and READY on :18091 (attempt 1)
+8449496b2db96f07ff680a882e69665b37f7410021e5ca0ea3fb6a28301b5078  tensorfold-native
+e9c53358980738092dd212fad89ed3be06230df29e92a38810c4389dd68d8545  tf-dsv41-lanes
+[17:40:30] Window finished (rc=0). Dir: /home/cylon_halo4_ai/loom/sched-20261220/m1/r1wcabba-20261223T171100Z

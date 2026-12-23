@@ -1,0 +1,99 @@
+{
+  "summary": {
+    "clean_n": 5,
+    "median_ttft_s": 47.3927,
+    "mean_ttft_s": 44.6956,
+    "median_ttft_tps": 1382.8,
+    "mean_ttft_tps": 1485.3,
+    "median_prefill_s": 47.3873,
+    "median_prefill_tps": 1383.0,
+    "all_ttft_s": [
+      36.101,
+      49.249,
+      47.393,
+      47.845,
+      42.89
+    ],
+    "all_cached": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "warmup_64k_ttft_s": 35.24781465200067,
+    "warmup_64k_ttft_tps": 1859.3
+  },
+  "runs": [
+    {
+      "prompt_tokens": 65536,
+      "cached_tokens": 0,
+      "ttft_s": 36.10104005000176,
+      "ttft_tps": 1815.3,
+      "total_s": 36.14002710599743,
+      "prefill_s": 36.093352946,
+      "prefill_tps": 1815.7,
+      "widths": [],
+      "requested_idx": 1,
+      "position": 0
+    },
+    {
+      "prompt_tokens": 65536,
+      "cached_tokens": 0,
+      "ttft_s": 49.24890350500209,
+      "ttft_tps": 1330.7,
+      "total_s": 49.28549697199924,
+      "prefill_s": 49.241388593,
+      "prefill_tps": 1330.9,
+      "widths": [],
+      "requested_idx": 2,
+      "position": 1
+    },
+    {
+      "prompt_tokens": 65536,
+      "cached_tokens": 0,
+      "ttft_s": 47.392739572998835,
+      "ttft_tps": 1382.8,
+      "total_s": 47.42948336099653,
+      "prefill_s": 47.387274687,
+      "prefill_tps": 1383.0,
+      "widths": [],
+      "requested_idx": 3,
+      "position": 2
+    },
+    {
+      "prompt_tokens": 65536,
+      "cached_tokens": 0,
+      "ttft_s": 47.8452333049936,
+      "ttft_tps": 1369.7,
+      "total_s": 47.88225084799342,
+      "prefill_s": 47.838326059,
+      "prefill_tps": 1369.9,
+      "widths": [],
+      "requested_idx": 4,
+      "position": 3
+    },
+    {
+      "prompt_tokens": 65536,
+      "cached_tokens": 0,
+      "ttft_s": 42.889974739002355,
+      "ttft_tps": 1528.0,
+      "total_s": 42.9523286659969,
+      "prefill_s": 42.884356135,
+      "prefill_tps": 1528.2,
+      "widths": [],
+      "requested_idx": 5,
+      "position": 4
+    }
+  ],
+  "warmup_full": {
+    "prompt_tokens": 65536,
+    "cached_tokens": 0,
+    "ttft_s": 35.24781465200067,
+    "ttft_tps": 1859.3,
+    "total_s": 35.2982245029998,
+    "prefill_s": 35.243443602,
+    "prefill_tps": 1859.5,
+    "widths": []
+  }
+}
