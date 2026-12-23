@@ -135,4 +135,6 @@ else
     log "M2 candidate loopback FAILED readiness"
     journalctl --user --no-pager -o cat --since "-5 min" | grep -E "pair-m1|error|Error|died" | tail -30
 fi
+systemctl --user stop dsv41-m2-cand.service 2>/dev/null || true
+log "Phase 2 candidate stopped; running exit trap to restore production..."
 touch "$OUT/WINDOW_DONE"
