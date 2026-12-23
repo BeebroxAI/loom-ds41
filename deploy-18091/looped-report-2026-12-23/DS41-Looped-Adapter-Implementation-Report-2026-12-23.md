@@ -5,12 +5,11 @@
 **Engine branch:** `agent/ds41-18091-looped` (`a8a007290f6db89dc36842abe31dbec661df1d0b`, pushed to GitLab & GitHub) — isolated worktree `/home/cylon_halo1_ai/loom/worktrees/looped`. Production M2 binaries are unchanged.
 **Window data:** Arm 1 from `loopwin-20261223T123247Z`; Arms 2 & 3 and effort-100 slice from `loopwin2-20261223T130602Z`.
 
-> ### Operational status — strix3 GPU firmware hang & required reboot (production currently DOWN)
-> During Arm 3 at **13:49:18 UTC**, **strix3's GPU SMU stopped answering** (`SMU: No response msg_reg: f`, GPU hang during decode, then `amdgpu_dm_idle_worker` `dcn35_smu_exit_low_power_state` warnings). Production M2 is TP2 and requires both nodes. Its pair preflight explicitly refuses to load GPU on a boot containing `SMU: No response` (`reboot before loading`), so automatic production restore attempts could not start on strix3 until strix3 is rebooted.
+> ### Operational status (RESOLVED) — strix3 rebooted, SMU clean, production M2 recovered and serving
+> During Arm 3 at **13:49:18 UTC**, **strix3's GPU SMU stopped answering** (`SMU: No response msg_reg: f`, GPU hang during decode, then `amdgpu_dm_idle_worker` `dcn35_smu_exit_low_power_state` warnings). Pair preflight correctly refused to reload GPU until a reboot.
 >
-> - **I could not reboot strix3 automatically:** `sudo` and polkit (`org.freedesktop.login1.reboot`) both require an interactive admin password, and root SSH is disabled.
-> - **An automatic recovery unit is running on strix4** (`dsv41-auto-restore.service`, script `~/loom/sched-20261220/m1/auto_restore_after_reboot.sh`, log `~/loom/sched-20261220/m1/auto_restore_after_smureboot.log`). As soon as strix3 is rebooted, it waits for strix3 ssh and a clean SMU kernel log, then starts and health-checks `dsv41-1214-loom-ab.service` (production M2) on `:18091`.
-> - **To recover production immediately:** run `sudo reboot` on **strix3** (not strix4). Production M2 will come back automatically within ~2–4 minutes on `:18091`.
+> - **Resolution (verified 2026-12-23 ~16:00–16:57 UTC):** strix3 was rebooted (kernel log shows `SMU is initialized successfully!`, 0 `SMU: No response` since boot). The temporary auto-restore watcher on strix4 brought production M2 (`dsv41-1214-loom-ab.service`, stock hashes `8449496b…` / `e9c53358…`) back up automatically and was then removed cleanly.
+> - Production M2 on `:18091` is healthy and verified serving real requests (smoke tests passed). All Arm 3 rows after 13:49:18 UTC below are still excluded as SMU-crash artifacts.
 
 ---
 
