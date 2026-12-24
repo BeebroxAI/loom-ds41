@@ -1,0 +1,64 @@
+Third-Party Notices and License Scope
+=====================================
+
+Repository license
+------------------
+
+Beebrox AI's original code, scripts, runtime launcher, deployment tooling,
+benchmarks and documentation in this repository are released under the MIT
+License (see `LICENSE`).
+
+Third-party code and model artifacts included in or referenced by this
+repository retain their own licenses. In particular:
+
+1. TensorFold — father of this engine
+   - Upstream: https://github.com/ashhart/TensorFold
+     Copyright 2026 TensorFold contributors. Licensed under the Apache License,
+     Version 2.0 from 0.6.0 onward; releases up to 0.5.0 were MIT-licensed and
+     code written before 0.6.0 keeps its MIT notice.
+   - TensorFold / StrixFold files carried in the engine branch
+     (`agent/ds41-18091-engram-failfast`, tag `1214-18091-prod-failfast-20261223`)
+     keep their upstream `host/LICENSE`, `host/NOTICE`, `host/THIRD_PARTY_NOTICES.md`
+     and `host/LICENSES/` files, which govern those files.
+   - `loom-rdma/1.0.0/` carries its own Apache-2.0 `LICENSE` file, which governs
+     that transport source.
+
+2. BertholomusAI (Albert Lee) — dsv41 TensorFold fork
+   - https://github.com/bertholomus (TensorFold 1.0.2 upstream commit f8fe17d fork,
+     Copyright 2026): added the DeepSeek-V4.1-Flash `dsv41` model family on
+     TensorFold's native Zig engine. Licensed under Apache-2.0.
+
+3. StrixFold — Strix Halo lineage of TensorFold
+   - https://github.com/Shoestring-dev/Strixfold
+
+4. MiaAI-Lab / MiaAI — father of the EXL3 weights and DGX Spark recipe
+   - https://huggingface.co/Mia-AiLab and https://github.com/MiaAI-Lab
+   - MiaAI's MIT-licensed library/kernel code inside the TensorFold lineage is
+     covered by `host/LICENSES/MiaAI-Lab-MIT.txt` on the engine branch.
+   - The EXL3 checkpoint `Mia-AiLab/DeepSeek-V4.1-Flash-1214-EXL3-v3-2.9bpw`
+     (revision `8aa45ea4118eefed38765e226634c1ea4e34279a`) is published under the
+     MIT license. It supplies the EXL3 v3 2.9 bpw (2.92 bpw average) weights,
+     calibration, and the two external Engram table shards
+     (`model-00047-of-00048.safetensors`, `model-00048-of-00048.safetensors`).
+   - MiaAI's DGX Spark recipe and reference implementation:
+     https://github.com/MiaAI-Lab/DeepSeek-V4.1-Flash-1214-2x-DGX-Sparks
+     (many of our host I/O and scheduling patterns were studied against its
+     patch series).
+
+5. ExLlamaV3 / turboderp — original EXL3 format
+   - https://github.com/turboderp-org/exllamav3
+
+6. DeepSeek AI — base model
+   - https://huggingface.co/deepseek-ai (`DeepSeek-V4.1-Flash-1214`), MIT.
+
+7. AMD Loom / ROCm — GPU runtime and Loom HIP infrastructure
+   - https://github.com/ROCm/hrx-system
+   - ROCm components (HIP, hipBLAS/hipBLASLt, ROCr, Comgr) used by the runtime or
+     included in the optional prebuilt bundle are governed by AMD's ROCm license
+     terms.
+
+8. Adapter checkpoints fetched by `deploy/1214-18091-production/adapters.sh`
+   - `JordiHugging/DeepSeek-V4.1-Flash-1214-TinyERC3` (TinyERC3)
+   - `JordiHugging/spark-ds41f-loop-adapter` (tiny-erc1)
+   - `mixture88/DeepSeek-V4.1-Flash-1214-Loop` (loop-1214)
+   Each adapter repository's own license applies to its weights.
