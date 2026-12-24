@@ -142,6 +142,6 @@ Sampling follows the base model's recommendation: `temperature 1.0`, `top_p 1.0`
 - Base model: [DeepSeek AI](https://huggingface.co/deepseek-ai) — [`deepseek-ai/DeepSeek-V4.1-Flash-1214`](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214)
 - EXL3 format and engine: [turboderp](https://github.com/turboderp-org) — [ExLlamaV3](https://github.com/turboderp-org/exllamav3)
 - Quantization and evaluation: [Mia-AiLab](https://huggingface.co/Mia-AiLab)
-- Published by BeebroxAI · ISO 13485:2016 certified (SIQ M-194) · <info@beebrox.com>
+- Published by BeebroxAI · <info@beebrox.com>
 
 All quality figures on this page are quoted from the Mia-AiLab model card; the diagram is theirs.
