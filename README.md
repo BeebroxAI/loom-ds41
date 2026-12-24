@@ -115,4 +115,4 @@ Additional upstreams we build on:
 
 License summary: Beebrox AI's original contributions in this repository are MIT (`LICENSE`). TensorFold/Apache-2.0 and pre-0.6.0 MIT code, MiaAI-Lab MIT code (`host/LICENSES/MiaAI-Lab-MIT.txt`), `loom-rdma/1.0.0/` (Apache-2.0), ROCm libraries and adapter/model weights keep their respective upstream licenses; see [`NOTICE`](NOTICE).
 
-Beebrox · ISO 13485:2016 certified (SIQ M-194) · <info@beebrox.com>
+Beebrox · <info@beebrox.com>

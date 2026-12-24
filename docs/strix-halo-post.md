@@ -458,4 +458,4 @@ Reproduce the comparison: the protocol, the arm order, the scoring contract and 
 - **1214 EXL3 v3 pack and its quality evaluation:** [Mia-AiLab](https://huggingface.co/Mia-AiLab/DeepSeek-V4.1-Flash-1214-EXL3-v3-2.9bpw) — [Mia's AI Lab](https://x.com/MiaAI_lab).
 - **Engine:** [Loom SDK](https://github.com/ROCm/hrx-system) (`hrx-loom`), Apache-2.0 WITH LLVM-exception.
 - **TensorFold:** Ash Hart and the TensorFold contributors, Apache-2.0. **DeepSeek-V4.1 family:** Bertholomus AI (Albert Lee). **StrixFold:** [Shoestring-dev](https://github.com/Shoestring-dev/Strixfold) ([@Shoestring_Dev](https://x.com/Shoestring_Dev)), the HIP backend and Strix Halo kernels.
-- **Deployment, RoCE transport work and every measurement on this page:** BeebroxAI · Beebrox, ISO 13485:2016 certified (SIQ M-194) · <info@beebrox.com>.
+- **Deployment, RoCE transport work and every measurement on this page:** BeebroxAI · Beebrox · <info@beebrox.com>.
