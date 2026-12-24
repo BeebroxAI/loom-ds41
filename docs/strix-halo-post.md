@@ -1,13 +1,200 @@
-<!--
-  BeebroxAI · Strix Halo post — modelled on MiaAI-Lab/DeepSeek-V4.1-Flash-1214-2x-DGX-Sparks
-  Where: README of BeebroxAI/ds41-strix-halo (public), or a pinned GitHub Discussion.
-  Structure mirrors the reference: summary bullets, Performance, Requirements, Quick Start,
-  Main Settings, Repository Layout, License & Credits.
-  Every number here is measured on our own pair (run live-ab-1797249316, 2026-12-14) or
-  quoted with its source. No management-LAN addresses, logins or machine-specific paths.
-  Hero image: generate a decode/prefill bar chart from the tables below before publishing;
-  do not reuse the fleet-dashboard screenshots (they show internal hostnames).
--->
+# DeepSeek-V4.1-Flash-1214 on 2× Strix Halo — one-process runtime + Engram fail-fast
+
+![Last Light Pagoda — written by dsv41-1214-loom-ab on Strix Halo](assets/1214-20261224/04_pagoda_hero.webp)
+
+DeepSeek-V4.1-Flash-1214 (EXL3 v3 `2.9 bpw`) serving on **2× AMD Strix Halo (`gfx1151`, 128 GB unified RAM each)** linked by **Mellanox ConnectX-5 RoCE v2** — running on Loom TP2 with **one native engine process per node**, RDMA drivers and verbs provider bundled, SSD/Engram I/O optimizations built in, Loom HIP kernel kit included, and a **vLLM-compatible OpenAI HTTP API** served inside the same process.
+
+## Measured performance (BeebroxAIDash, 2026-12-24, `dsv41-1214-loom-ab` on Strix4 `:18091`)
+
+### Prefill (long context, cache hits excluded)
+
+| Prompt size | Input tokens | Prefill throughput | TTFT |
+|---|---:|---:|---:|
+| 32K | 32,786 | **2,147.8 tok/s** | 15.49 s |
+| 64K | 65,556 | **1,927.1 tok/s** | 34.24 s |
+| 128K | 131,093 | **1,852.9 tok/s** | 70.98 s |
+
+Throughput falls only **13.7%** from 32K to 128K.
+
+![Prefill benchmarks and Pagoda](assets/1214-20261224/01_prefill_pagoda.webp)
+
+### Decode (Code, 200 output tokens, DSpark speculative decoding enabled)
+
+| Concurrency | Aggregate tok/s | Per-stream tok/s | TTFT |
+|---|---:|---:|---:|
+| ×1 | **106.1** | 106.1 | 279 ms |
+| ×2 | **125.1** | 65.5 | 416 ms |
+| ×3 | **115.3** | 41.2 | 546 ms |
+| ×4 | **117.9** | 33.0 | 691 ms |
+
+Aggregate peaks at **C2 (125.1 tok/s)**; C3–C4 hold **115–118 tok/s** aggregate while per-stream speed divides across active streams. Single-stream 106.1 tok/s uses DSpark speculation — non-speculative decode on this engine is ~38–40 tok/s on short prompts (see the historical native table in `docs/strix-halo-post.md`).
+
+![Decode concurrency](assets/1214-20261224/02_decode.webp)
+
+### Raw BeebroxAIDash dashboard captures
+
+| Prefill run | Decode run |
+|---|---|
+| ![BeebroxAIDash prefill](assets/1214-20261224/beebrox-dash-prefill-20261224.webp) | ![BeebroxAIDash decode](assets/1214-20261224/beebrox-dash-decode-20261224.webp) |
+
+## One-process runtime with the stack embedded
+
+- **One native process per node** (TP=2 across 2 physical nodes → 2 engine processes total, 1 per node): rank 0 `tensorfold-native` on Strix4 (HTTP, scheduler, tokenizer, KV cache, speculative proposer, Loom/HIP compute, RDMA) and rank 1 `tf-dsv41-lanes` on Strix3.
+- **29 KB static musl launchers** (`bin/ds41-rank0`, `bin/ds41-rank1`) set `LD_LIBRARY_PATH` / `IBV_DRIVERS` / `ROCM_PATH` and call `execve(2)` into the engine ELF — the launcher disappears and the PID *is* the engine.
+- **RDMA drivers bundled:** `loom-rdma` verbs transport compiled into the binary plus bundled `libibverbs.so.1` and Mellanox `libmlx5-rdmav64.so` provider (loaded via `IBV_DRIVERS`). Fabric measured on ConnectX-5: **2.66 µs** 64B write latency, **~93.7 Gb/s** QD16 duplex.
+- **SSD tweaks built in (no root needed):** external ~190 GB Engram tables streamed from QLC NVMe (zero VRAM duplication), **128-reader** large-gather pool, `RowSet` protected dedup, scale warm-up (`TF_DS_SCALE_WARM=1`), L2 read-ahead overlap, buffered weight-cache `fadvise` on rank 1. Optional root sysfs helper `scripts/ssd-tweaks.sh` included.
+- **Loom + HIP kit bundled:** 14 MB kernel kit in `share/hip/dsv41` (auto-supplied via `--hip-kit` on rank 1), WMMA EXL3 2.9 bpw trellis kernels, concurrent hip-graph segment scheduling.
+- **vLLM relationship (explicit):** the in-process HTTP server is **OpenAI/vLLM-client compatible** (`/v1/chat/completions`, `/v1/models`, streaming, DSML tools, `/metrics`). **vLLM's Python runtime is not embedded** — the native Zig server replaces it.
+
+![One-process runtime architecture](assets/1214-20261224/03_oneprocess.webp)
+
+## Self-contained runtime bundle verification
+
+Bundle: `ds41-oneproc-runtime-20261224.tar.gz` → **SHA-256 `b39f465fa38f78f0810bf4a824e7cc046e1b55b0167a72c54356f787fdd4412b`** (140 MB compressed).
+
+Verified on strix4 on CPU only (live production never touched), under completely clean `env -i`:
+1. `file` confirms both `ds41-rank0` and `ds41-rank1` launchers are `statically linked`. Executing them runs `libexec/tensorfold-native` (`usage: tensorfold-native ...`) and `libexec/tf-dsv41-lanes` (`usage: tf-dsv41-lanes ...`) respectively with zero missing-library errors.
+2. `ctypes.CDLL` with `LD_LIBRARY_PATH` pointing **only** to `lib/` loaded `libamdhip64.so.7`, `libhipblas.so.3` and `libibverbs.so.1` — all 29 bundled userspace libraries (HIP, HSA, hipBLAS, Comgr, LLVM, `rocm_sysdeps`, verbs, `mlx5`) resolve internally.
+3. With `IBV_DRIVERS=<bundle>/lib/libmlx5`, `ibv_get_device_list` + `ibv_open_device` + `ibv_query_device` succeeded against ConnectX-5 (`rc=0`) — proving the embedded Mellanox driver/provider works without system `/usr/lib64` verbs packages.
+4. Engine ELF SHA-256s match promoted production exactly: `tensorfold-native` `8690671a4ed35e427de7ee9783798d2e5729323242cc7260ce620f4742908fee`, `tf-dsv41-lanes` `02c580ea0c465d4e6133d6cfd3ba4a2856e4e30e1c90ef59621df46129487872`.
+
+Only the host kernel (`amdgpu`, `mlx5_core`, `/dev/kfd`, `/dev/dri`, `/dev/infiniband`), glibc and model data (weights, rank cache, external Engram tables) are external.
+
+## Reliability promoted to production: Engram fail-fast
+
+Fault-injection `LD_PRELOAD` tests injecting `EIO` into rank-1 Engram `pread` calls (production-promoted build):
+
+| Scenario | Metric | Stock M2 | Fail-fast (promoted) |
+|---|---|---:|---:|
+| Decode EIO | Rank 1 exit | 30.96 s | **0.20 s** (0.195 s) |
+| Decode EIO | Rank 0 exit | 30.96 s | **0.94 s** (0.935 s) |
+| Decode EIO | HTTP stream error returned | 30.27 s | **0.36 s** |
+| Prefill EIO | HTTP 500 returned to client | 5.36 s | **1.44 s** |
+
+- Root cause fixed: rank 1 previously swallowed `ReadFailed` in `follow_refused` assuming rank 0 failed identically; rank-local Engram disk errors are local to rank 1, so rank 1 skipped its collective and rank 0 timed out.
+- Fix: `error.EngramFault` + startup table row-count checks (`rowsNeeded` vs metadata `sum(primes)` — verified zero false positives on production 384M-row tables) + transactional AIO submission rollback + immediate `_exit(1)` on rank 1 before blocking collective teardown.
+- Promotion gates: unit suites `test-dsv41-hip-host` and `test-server` RC=0; all 4 production model profiles verified; **greedy L1 token-hash parity 33/33 exact**. Normal L1 performance is unchanged (fail-fast touches only the error path).
+
+## Pagoda showcase — "Last Light Pagoda"
+
+Authored end-to-end by `dsv41-1214-loom-ab` on this Strix pair in session `01a2a54a-387d-70c1-b812-78e050e9cc75`: a single self-contained `index.html` using Three.js (loaded from CDN via import map) with **all geometry, textures, materials and shaders procedural in code**. Rendered live in Chromium (SwiftShader WebGL).
+
+Credits: DeepSeek AI (base model `DeepSeek-V4.1-Flash-1214`, MIT) · Mia-AiLab (EXL3 v3 `2.9 bpw` quant and evaluation) · Loom / ROCm (`hrx-system`) · StrixFold / TensorFold lineage.
+
+## Download & verify bundle
+
+```bash
+sha256sum -c SHA256SUMS.release   # or: echo "b39f465f...  ds41-oneproc-runtime-20261224.tar.gz" | sha256sum -c
+tar -xzf ds41-oneproc-runtime-20261224.tar.gz
+cd ds41-oneproc-runtime && sha256sum -c SHA256SUMS
+cat README.md
+```
+
+
+---
+
+## Historical baseline (2026-12-14 to 2026-12-16: 1017 and early 1214 bring-up)
+
+> Everything below this divider is preserved unchanged as historical record from before the 1214 build was promoted to production. Statements below such as "1214 is not qualified" describe December 14–15 only. For the live production 1214 build (promoted fail-fast, 2,147.8 tok/s 32K prefill, 1,927.1 tok/s 64K prefill, 106.1 tok/s decode C1), see the 2026-12-24 section above.
+
+# DeepSeek-V4.1-Flash-1214 on 2× Strix Halo — one-process runtime + Engram fail-fast
+
+![Last Light Pagoda — written by dsv41-1214-loom-ab on Strix Halo](assets/1214-20261224/04_pagoda_hero.webp)
+
+DeepSeek-V4.1-Flash-1214 (EXL3 v3 `2.9 bpw`) serving on **2× AMD Strix Halo (`gfx1151`, 128 GB unified RAM each)** linked by **Mellanox ConnectX-5 RoCE v2** — running on Loom TP2 with **one native engine process per node**, RDMA drivers and verbs provider bundled, SSD/Engram I/O optimizations built in, Loom HIP kernel kit included, and a **vLLM-compatible OpenAI HTTP API** served inside the same process.
+
+## Measured performance (BeebroxAIDash, 2026-12-24, `dsv41-1214-loom-ab` on Strix4 `:18091`)
+
+### Prefill (long context, cache hits excluded)
+
+| Prompt size | Input tokens | Prefill throughput | TTFT |
+|---|---:|---:|---:|
+| 32K | 32,786 | **2,147.8 tok/s** | 15.49 s |
+| 64K | 65,556 | **1,927.1 tok/s** | 34.24 s |
+| 128K | 131,093 | **1,852.9 tok/s** | 70.98 s |
+
+Throughput falls only **13.7%** from 32K to 128K.
+
+![Prefill benchmarks and Pagoda](assets/1214-20261224/01_prefill_pagoda.webp)
+
+### Decode (Code, 200 output tokens, DSpark speculative decoding enabled)
+
+| Concurrency | Aggregate tok/s | Per-stream tok/s | TTFT |
+|---|---:|---:|---:|
+| ×1 | **106.1** | 106.1 | 279 ms |
+| ×2 | **125.1** | 65.5 | 416 ms |
+| ×3 | **115.3** | 41.2 | 546 ms |
+| ×4 | **117.9** | 33.0 | 691 ms |
+
+Aggregate peaks at **C2 (125.1 tok/s)**; C3–C4 hold **115–118 tok/s** aggregate while per-stream speed divides across active streams. Single-stream 106.1 tok/s uses DSpark speculation — non-speculative decode on this engine is ~38–40 tok/s on short prompts (see the historical native table in `docs/strix-halo-post.md`).
+
+![Decode concurrency](assets/1214-20261224/02_decode.webp)
+
+### Raw BeebroxAIDash dashboard captures
+
+| Prefill run | Decode run |
+|---|---|
+| ![BeebroxAIDash prefill](assets/1214-20261224/beebrox-dash-prefill-20261224.webp) | ![BeebroxAIDash decode](assets/1214-20261224/beebrox-dash-decode-20261224.webp) |
+
+## One-process runtime with the stack embedded
+
+- **One native process per node** (TP=2 across 2 physical nodes → 2 engine processes total, 1 per node): rank 0 `tensorfold-native` on Strix4 (HTTP, scheduler, tokenizer, KV cache, speculative proposer, Loom/HIP compute, RDMA) and rank 1 `tf-dsv41-lanes` on Strix3.
+- **29 KB static musl launchers** (`bin/ds41-rank0`, `bin/ds41-rank1`) set `LD_LIBRARY_PATH` / `IBV_DRIVERS` / `ROCM_PATH` and call `execve(2)` into the engine ELF — the launcher disappears and the PID *is* the engine.
+- **RDMA drivers bundled:** `loom-rdma` verbs transport compiled into the binary plus bundled `libibverbs.so.1` and Mellanox `libmlx5-rdmav64.so` provider (loaded via `IBV_DRIVERS`). Fabric measured on ConnectX-5: **2.66 µs** 64B write latency, **~93.7 Gb/s** QD16 duplex.
+- **SSD tweaks built in (no root needed):** external ~190 GB Engram tables streamed from QLC NVMe (zero VRAM duplication), **128-reader** large-gather pool, `RowSet` protected dedup, scale warm-up (`TF_DS_SCALE_WARM=1`), L2 read-ahead overlap, buffered weight-cache `fadvise` on rank 1. Optional root sysfs helper `scripts/ssd-tweaks.sh` included.
+- **Loom + HIP kit bundled:** 14 MB kernel kit in `share/hip/dsv41` (auto-supplied via `--hip-kit` on rank 1), WMMA EXL3 2.9 bpw trellis kernels, concurrent hip-graph segment scheduling.
+- **vLLM relationship (explicit):** the in-process HTTP server is **OpenAI/vLLM-client compatible** (`/v1/chat/completions`, `/v1/models`, streaming, DSML tools, `/metrics`). **vLLM's Python runtime is not embedded** — the native Zig server replaces it.
+
+![One-process runtime architecture](assets/1214-20261224/03_oneprocess.webp)
+
+## Self-contained runtime bundle verification
+
+Bundle: `ds41-oneproc-runtime-20261224.tar.gz` → **SHA-256 `b39f465fa38f78f0810bf4a824e7cc046e1b55b0167a72c54356f787fdd4412b`** (140 MB compressed).
+
+Verified on strix4 on CPU only (live production never touched), under completely clean `env -i`:
+1. `file` confirms both `ds41-rank0` and `ds41-rank1` launchers are `statically linked`. Executing them runs `libexec/tensorfold-native` (`usage: tensorfold-native ...`) and `libexec/tf-dsv41-lanes` (`usage: tf-dsv41-lanes ...`) respectively with zero missing-library errors.
+2. `ctypes.CDLL` with `LD_LIBRARY_PATH` pointing **only** to `lib/` loaded `libamdhip64.so.7`, `libhipblas.so.3` and `libibverbs.so.1` — all 29 bundled userspace libraries (HIP, HSA, hipBLAS, Comgr, LLVM, `rocm_sysdeps`, verbs, `mlx5`) resolve internally.
+3. With `IBV_DRIVERS=<bundle>/lib/libmlx5`, `ibv_get_device_list` + `ibv_open_device` + `ibv_query_device` succeeded against ConnectX-5 (`rc=0`) — proving the embedded Mellanox driver/provider works without system `/usr/lib64` verbs packages.
+4. Engine ELF SHA-256s match promoted production exactly: `tensorfold-native` `8690671a4ed35e427de7ee9783798d2e5729323242cc7260ce620f4742908fee`, `tf-dsv41-lanes` `02c580ea0c465d4e6133d6cfd3ba4a2856e4e30e1c90ef59621df46129487872`.
+
+Only the host kernel (`amdgpu`, `mlx5_core`, `/dev/kfd`, `/dev/dri`, `/dev/infiniband`), glibc and model data (weights, rank cache, external Engram tables) are external.
+
+## Reliability promoted to production: Engram fail-fast
+
+Fault-injection `LD_PRELOAD` tests injecting `EIO` into rank-1 Engram `pread` calls (production-promoted build):
+
+| Scenario | Metric | Stock M2 | Fail-fast (promoted) |
+|---|---|---:|---:|
+| Decode EIO | Rank 1 exit | 30.96 s | **0.20 s** (0.195 s) |
+| Decode EIO | Rank 0 exit | 30.96 s | **0.94 s** (0.935 s) |
+| Decode EIO | HTTP stream error returned | 30.27 s | **0.36 s** |
+| Prefill EIO | HTTP 500 returned to client | 5.36 s | **1.44 s** |
+
+- Root cause fixed: rank 1 previously swallowed `ReadFailed` in `follow_refused` assuming rank 0 failed identically; rank-local Engram disk errors are local to rank 1, so rank 1 skipped its collective and rank 0 timed out.
+- Fix: `error.EngramFault` + startup table row-count checks (`rowsNeeded` vs metadata `sum(primes)` — verified zero false positives on production 384M-row tables) + transactional AIO submission rollback + immediate `_exit(1)` on rank 1 before blocking collective teardown.
+- Promotion gates: unit suites `test-dsv41-hip-host` and `test-server` RC=0; all 4 production model profiles verified; **greedy L1 token-hash parity 33/33 exact**. Normal L1 performance is unchanged (fail-fast touches only the error path).
+
+## Pagoda showcase — "Last Light Pagoda"
+
+Authored end-to-end by `dsv41-1214-loom-ab` on this Strix pair in session `01a2a54a-387d-70c1-b812-78e050e9cc75`: a single self-contained `index.html` using Three.js (loaded from CDN via import map) with **all geometry, textures, materials and shaders procedural in code**. Rendered live in Chromium (SwiftShader WebGL).
+
+Credits: DeepSeek AI (base model `DeepSeek-V4.1-Flash-1214`, MIT) · Mia-AiLab (EXL3 v3 `2.9 bpw` quant and evaluation) · Loom / ROCm (`hrx-system`) · StrixFold / TensorFold lineage.
+
+## Download & verify bundle
+
+```bash
+sha256sum -c SHA256SUMS.release   # or: echo "b39f465f...  ds41-oneproc-runtime-20261224.tar.gz" | sha256sum -c
+tar -xzf ds41-oneproc-runtime-20261224.tar.gz
+cd ds41-oneproc-runtime && sha256sum -c SHA256SUMS
+cat README.md
+```
+
+
+---
+
+## Historical baseline (2026-12-14 to 2026-12-16: 1017 and early 1214 bring-up)
+
+> Everything below this divider is preserved unchanged as historical record from before the 1214 build was promoted to production. Statements below such as "1214 is not qualified" describe December 14–15 only. For the live production 1214 build (promoted fail-fast, 2,147.8 tok/s 32K prefill, 1,927.1 tok/s 64K prefill, 106.1 tok/s decode C1), see the 2026-12-24 section above.
 
 # DeepSeek-V4.1-Flash EXL3 on 2× AMD Strix Halo — Loom TP2 over Mellanox RoCE
 

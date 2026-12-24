@@ -1,0 +1,12 @@
+{
+  "name": "ds41-oneproc-runtime-20261224",
+  "engine_build": "failfast promoted (commit 75b1c5a engine lineage, tag 1214-18091-prod-failfast-20261223)",
+  "binaries": {
+    "libexec/tensorfold-native": "8690671a4ed35e427de7ee9783798d2e5729323242cc7260ce620f4742908fee",
+    "libexec/tf-dsv41-lanes": "02c580ea0c465d4e6133d6cfd3ba4a2856e4e30e1c90ef59621df46129487872"
+  },
+  "bundled_lib_count": 29,
+  "hip_kit_files": 185,
+  "one_process_per_node": true,
+  "tp2_nodes": 2
+}
