@@ -1,13 +1,14 @@
 # Installation and Configuration — DeepSeek-V4.1-Flash-1214 on 2× Strix Halo
 
-This guide documents the exact stack running in production today on the Strix pair (verified 2026-12-24). Every path, hash pin, environment variable, command-line flag and upstream download source below was read from the live production processes and upstream manifests, not inferred.
+This guide documents the exact stack running in production today on the Strix pair (verified 2026-12-24, engine and unit updated 2026-12-25). Every path, hash pin, environment variable, command-line flag and upstream download source below was read from the live production processes and upstream manifests, not inferred.
 
 - **Current production deployment:** unit `dsv41-1214-loom-ab.service`, HTTP on `192.168.88.240:18091` (bind host is set by `SERVE_HOST` in `serve-1214.conf`).
-- **Engine source (this repo):** branch `agent/ds41-18091-engram-failfast`, code tag **`1214-18091-prod-failfast-20261223`** (commit `75b1c5a72e1a9f63adbf3654230e487fec9a5138`).
+- **Engine source (this repo):** branch `agent/ds41-18091-fp8-20261225`, code tag **`1214-18091-prod-fp8-20261225`**.
 - **Live deployment scripts:** `deploy/1214-18091-production/` in `main` — byte-identical to the running deployment (SHA-256s listed in section 9).
-- **Production engine binaries (fail-fast build, no loop re-write, no QW8):**
-  - `tensorfold-native` SHA-256 `8690671a80129e0bc9177f731d114c167f4a1f972322cd2374ae33c5c5d3a481`
-  - `tf-dsv41-lanes` SHA-256 `02c580ea2579965f40c2677c40d3459ea45a1f540d6b02543e65c3bfca9dd4dd`
+- **Production engine binaries:**
+  - `tensorfold-native` SHA-256 `314aa71737119dc62b928c106aab9a57cdb7f0c5ae6eb1f992b4d939b7b74159`
+  - `tf-dsv41-lanes` SHA-256 `b87a9409163193d3d223ef4edd509a372dd6219967a93ca3297c9a07ea085a27`
+- **Prebuilt bundle:** `ds41-oneproc-runtime-20261224.tar.gz` contains the previous engine. Build from the tag (Path B) to get the current one.
 
 ---
 
@@ -146,12 +147,10 @@ Note: the bundle embeds the binaries, libraries and HIP kit — **it does not in
 Build on a machine with Zig 0.17, ROCm 10.0 `hipcc` and git. The deployment rule from TensorFold is **build on one clean committed tree, then copy the exact bytes to both ranks** (never build separately on the two nodes).
 
 ```bash
-# 1. Clone and check out the exact fail-fast code tag
+# 1. Clone and check out the exact production code tag
 git clone https://github.com/BeebroxAI/loom-ds41.git
 cd loom-ds41
-git checkout 1214-18091-prod-failfast-20261223    # commit 75b1c5a, self-contained tree
-# Apply the live pair.sh from main (adds the TF_DS_ENABLE_WIDE_T1 decoupling flag handling):
-cp deploy-from-main/pair.sh ./pair.sh              # see deploy/1214-18091-production/ on main
+git checkout 1214-18091-prod-fp8-20261225         # self-contained tree, includes the live pair.sh
 export PATH="$HOME/opt/zig:$PATH"
 
 # 2. Build CPU input tools (tf-dsv41-rank-cache, tf-dsv41-check), no GPU needed
@@ -214,7 +213,7 @@ On **both** `strix4` and `strix3`:
 DEST=~/loom/deepseek-v4.1-flash-1214-18091
 mkdir -p "$DEST"
 # Copy your engine checkout (with host/ built) to $DEST on strix4, and rsync host/ + binaries to strix3
-# (or check out tag 1214-18091-prod-failfast-20261223 and copy the same binaries into host/zig-out/native-hip/bin/ on both).
+# (or check out tag 1214-18091-prod-fp8-20261225 and copy the same binaries into host/zig-out/native-hip/bin/ on both).
 
 # Copy the 6 deployment files from main's deploy/1214-18091-production/ into $DEST:
 cp pair.sh dsv41-1214-loom-ab.service serve-1214.conf adapters.sh Makefile switch.sh "$DEST/"
@@ -295,16 +294,17 @@ How production's systemd unit drives `pair.sh`:
   - `TF_DS_INTERACTIVE=1` (interactive serving mode; rank 0 binds `SERVE_HOST=192.168.88.240` and `SERVE_PORT=18091` from `serve-1214.conf`)
   - `TF_DS_STREAMS=4` (4 concurrent request slots sharing the 1,048,576-token KV pool — two 512K allocations fill the pool)
   - `TF_DS_ENABLE_TINYERC1=1` (loads `adapters/tiny-erc3` → adds profile `-efficient`)
-  - `TF_DS_ENABLE_LOOP_MAX=1` (loads `adapters/loop-1214` via `TF_DS_LOOP_MAX` → loop-1214 profile availability)
+  - `TF_DS_ENABLE_WIDE_T1=1` (loads `adapters/loop-1214` via `TF_DS_LOOP_MAX` → adds profile `-wide-t1`)
+  - `TF_DS_ENABLE_LOOP_MAX=0` (profile `-max` off; `1` adds it)
+  - `TF_DS_PREFETCH_FFN_MIB=16` (feed-forward weight prefetch; `pair.sh` defaults to 8)
   - `EnvironmentFile=-%t/%n.profiles` — BeebroxAIDash stages adapter selections here before starting (`dsv41-1214-loom-ab.service.profiles` in `$XDG_RUNTIME_DIR`), removed by `ExecStopPost` on clean stop.
-- Current production `/v1/models` returns **4 model IDs**:
+- Current production `/v1/models` returns **3 model IDs**:
   - `dsv41-1214-loom-ab` (base L1 profile, `profile == 0` — greedy output here is the bit-exact L1 reference)
   - `dsv41-1214-loom-ab-efficient` (`TinyERC3` loop adapter, non-L1 profile)
-  - `dsv41-1214-loom-ab-max` (DSpark/heavy loop profile)
-  - `dsv41-1214-loom-ab-wide-t1` (`loop-1214` adapter, non-L1 profile)
+  - `dsv41-1214-loom-ab-wide-t1` (`loop-1214` adapter in one pass, non-L1 profile)
 
 Profiles and BeebroxAIDash:
-- Our current L3-decoupled engine serves these 4 IDs when both adapter flags are 1. BeebroxAIDash's `loadProfiles` entries that match this layout are **`l1`** (`[stock]`) and **`l2`** (`[stock, efficient]`). Older catalog entries (`all`, `l4`) expect 3-model sets and will fail BeebroxAIDash's post-load profile check against a 4-model server.
+- After a load, BeebroxAIDash compares the served model IDs with the `loadProfiles` entry it used, so that entry must list the same IDs the server publishes.
 - `pair.sh` preflight refuses to start if:
   - `halogen-gpu-watchdog.timer` is active (legacy GPU watchdog must be disabled),
   - the last GPU SMU journal line says `SMU: No response` (GPU power firmware hung this boot — **reboot the node** before loading),
@@ -314,15 +314,15 @@ Profiles and BeebroxAIDash:
 ## 9. Exact verified file SHA-256s for `deploy/1214-18091-production/`
 
 ```
-de70d6e8e7d0b74f15654659f77c56e3f93496731328fdd45bcb98a06790d3a3  pair.sh
-7182c03dd04e232c55a089dbbc75d8238c1edddf2707d6e27a8e96666dd97393  dsv41-1214-loom-ab.service
+5617bc7c0b0864bce4c8aee23078c45a231143559789e7a2200f7d52062e5cbd  pair.sh
+55c901a93d9813af5dec6da65650e0f42016d3f4152bbd5a232ba117c5664563  dsv41-1214-loom-ab.service
 209fb271e54f1b7e6f2fb38f811feed08cf761f59f8cb21d02d5b109f5cf3d3b  serve-1214.conf
 7f164cf1a21aa5eece15ef5d3b39df2022968e03e052a66fadad934ee7863701  adapters.sh
 0b32af58230bfa59b01861016b9bcfa6e88312241c25067a63846b6e40a341f6  Makefile
 a63cb3b0efe067610002886fd54fe52a9049f3ac28cb5bf08087cffa93717b7b  switch.sh
 ```
 
-`pair.sh` above differs from `75b1c5a:pair.sh` only by the `TF_DS_ENABLE_WIDE_T1` decoupling (so `wide_t1` can be set independently of `loop_max`); every other line is identical.
+These files are identical to the copies in tag `1214-18091-prod-fp8-20261225`.
 
 ## 10. Complete runtime environment-variable reference (live production process)
 
@@ -373,6 +373,9 @@ Captured from `/proc/<rank0 pid>/environ` and rank 1 `/proc/<pid>/cmdline` on th
 | `TF_DS_POLICY` / `TF_DS_DRAFT_BYPASS_AT` / `TF_DS_DRAFT_MS` | `off` / `0` / `0` | DSpark policy mode off by default |
 | `TF_DS_MODALITIES` / `TF_DS_VISION_DIR` / `TF_DS_IMAGE_TOKENS` / `TF_DS_IMAGE_ROWS_CACHE_MIB` | `text_image` / tower path / `32768` / `96` | Vision input handling |
 | `TF_DS_TINYERC1` / `TF_DS_LOOP_MAX` | `adapters/tiny-erc3` / `adapters/loop-1214` | Loaded adapter directories (env present when flags enabled) |
+| `TF_DS_PREFETCH_FFN_MIB` | `16` | Feed-forward weights prefetched into the GPU cache (MiB, 0 to 24) |
+| `TF_DS_GRAPHS_MAX` | `96` | Cap on captured HIP graphs (0 = no cap) |
+| `TF_DS_EMBED_FILE` | `0` | `1` reads the token embedding from the rank cache on disk (experimental) |
 
 ### Fail-fast and unit lifecycle (production)
 

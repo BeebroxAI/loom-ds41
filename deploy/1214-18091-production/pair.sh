@@ -70,12 +70,14 @@ prepare() {
     if [[ -n $tinyerc_pin ]]; then
         SERVE_ENV+=(TF_DS_TINYERC_PIN="$tinyerc_pin")
     fi
-    if [[ $loop_max == 1 ]]; then
+    if [[ $loop_max == 1 || $wide_t1 == 1 ]]; then
         SERVE_ENV+=(TF_DS_LOOP_MAX="$root/adapters/loop-1214")
     fi
+    SERVE_ENV+=(TF_DS_ENABLE_LOOP_MAX="$loop_max")
     SERVE_ENV+=(TF_DS_POLICY="$policy")
     SERVE_ENV+=(TF_DS_INDEX_TOPK="$index_topk" TF_DS_SPARSE_INDEX="$sparse_index")
     SERVE_ENV+=(TF_COLL_SLOTS=4)
+    SERVE_ENV+=(TF_DS_GRAPHS_MAX="$graphs_max" TF_DS_PREFETCH_FFN_MIB="$prefetch_ffn" TF_DS_EMBED_FILE="$embed_file")
     SERVE_ENV+=(TF_DS_SCALE_WARM="$scale_warm")
     SERVE_ENV+=(TF_DS_PROMPT_READS="$prompt_reads")
     SERVE_ENV+=(TF_DS_PROMPT_QD="${prompt_qd[$RANK]}")
@@ -169,7 +171,7 @@ pair() {
     local ssh=(ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=10 -o ServerAliveInterval=10 -o ServerAliveCountMax=3 strix3)
     local clean='env -i HOME="$HOME" USER="$USER" PATH=/usr/local/bin:/usr/bin:/bin bash -seuo pipefail'
     local code status=0
-    code=$(declare -f prepare run_rank rank1; declare -p fill_share fill_cut_in inline_hc stable_gtt scale_warm prompt_reads prompt_qd engram_trace slice_rows dspark policy interactive long streams index_topk sparse_index tinyerc1 loop_max l2_dir tinyerc_pin bin_dir max_tokens_cap)
+    code=$(declare -f prepare run_rank rank1; declare -p fill_share fill_cut_in inline_hc stable_gtt scale_warm prompt_reads prompt_qd engram_trace slice_rows dspark policy interactive long streams index_topk sparse_index tinyerc1 loop_max wide_t1 graphs_max prefetch_ffn embed_file l2_dir tinyerc_pin bin_dir max_tokens_cap)
     if [[ $1 == --dry-run ]]; then
         "${ssh[@]}" "$clean" <<<"$code"$'\nprepare 1 check' || status=1
         bash -seuo pipefail <<<"$code"$'\nprepare 0 check' || status=1
@@ -204,6 +206,9 @@ max_tokens_cap=${TF_DS_MAX_TOKENS_CAP-8192}
 [[ $tinyerc1 == 0 || $tinyerc1 == 1 ]] || { echo 'TF_DS_ENABLE_TINYERC1 must be 0 or 1' >&2; exit 2; }
 loop_max=${TF_DS_ENABLE_LOOP_MAX-0}
 [[ $loop_max == 0 || $loop_max == 1 ]] || { echo 'TF_DS_ENABLE_LOOP_MAX must be 0 or 1' >&2; exit 2; }
+wide_t1=${TF_DS_ENABLE_WIDE_T1-}
+if [[ -z $wide_t1 ]]; then wide_t1=$loop_max; fi
+[[ $wide_t1 == 0 || $wide_t1 == 1 ]] || { echo 'TF_DS_ENABLE_WIDE_T1 must be 0 or 1' >&2; exit 2; }
 if [[ $dspark != 0 && $dspark != 1 ]]; then
     echo 'TF_DS_DSPARK must be 0 or 1' >&2
     exit 2
@@ -223,8 +228,8 @@ case "$policy" in
         [[ $dspark == 1 ]] || { echo 'TF_DS_POLICY requires TF_DS_DSPARK=1' >&2; exit 2; } ;;
     *) echo 'TF_DS_POLICY must be off, trace, calibrate, suffix or auto' >&2; exit 2 ;;
 esac
-if [[ $streams != 1 && $policy != off ]]; then
-    echo 'Multiple streams use the shared DSpark scheduler; omit TF_DS_POLICY' >&2
+if [[ $streams != 1 && $policy != off && $policy != suffix ]]; then
+    echo 'Multiple streams use the shared DSpark scheduler; TF_DS_POLICY may only be off or suffix' >&2
     exit 2
 fi
 slice_rows=${TF_DS_FILL_SLICE_ROWS-1024}
@@ -236,6 +241,12 @@ fill_share=${TF_DS_FILL_SHARE-25}
 [[ $fill_share =~ ^[0-9]{1,2}$ ]] && (( fill_share <= 90 )) || { echo 'TF_DS_FILL_SHARE must be 0 through 90 (percent)' >&2; exit 2; }
 fill_cut_in=${TF_DS_FILL_CUT_IN-4096}
 [[ $fill_cut_in =~ ^[0-9]{1,6}$ ]] || { echo 'TF_DS_FILL_CUT_IN must be a number of prompt tokens (0: off)' >&2; exit 2; }
+embed_file=${TF_DS_EMBED_FILE-0}
+[[ $embed_file == [01] ]] || { echo 'TF_DS_EMBED_FILE must be 0 or 1' >&2; exit 2; }
+graphs_max=${TF_DS_GRAPHS_MAX-96}
+[[ $graphs_max =~ ^[0-9]{1,4}$ ]] || { echo 'TF_DS_GRAPHS_MAX must be a number of graphs (0: no cap)' >&2; exit 2; }
+prefetch_ffn=${TF_DS_PREFETCH_FFN_MIB-8}
+[[ $prefetch_ffn =~ ^[0-9]{1,2}$ ]] && (( 10#$prefetch_ffn <= 24 )) || { echo 'TF_DS_PREFETCH_FFN_MIB must be 0 through 24' >&2; exit 2; }
 inline_hc=${TF_DS_HC_INLINE-1}
 if [[ $inline_hc != 0 && $inline_hc != 1 ]]; then
     echo 'TF_DS_HC_INLINE must be 0 or 1' >&2
@@ -276,4 +287,4 @@ fi
 local_scope=("${scope[@]}")
 if [[ $interactive == 1 && -n ${INVOCATION_ID:-} ]]; then local_scope=(); fi
 exec "${local_scope[@]}" env -i HOME="$HOME" USER="$USER" PATH=/usr/local/bin:/usr/bin:/bin \
-    bash -euo pipefail -c "$(declare -f prepare run_rank rank1 pair; declare -p fill_share fill_cut_in scope inline_hc stable_gtt scale_warm prompt_reads prompt_qd engram_trace slice_rows dspark policy interactive long streams index_topk sparse_index tinyerc1 loop_max l2_dir tinyerc_pin bin_dir max_tokens_cap); pair $mode" pair.sh
+    bash -euo pipefail -c "$(declare -f prepare run_rank rank1 pair; declare -p fill_share fill_cut_in scope inline_hc stable_gtt scale_warm prompt_reads prompt_qd engram_trace slice_rows dspark policy interactive long streams index_topk sparse_index tinyerc1 loop_max wide_t1 graphs_max prefetch_ffn embed_file l2_dir tinyerc_pin bin_dir max_tokens_cap); pair $mode" pair.sh

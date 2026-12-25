@@ -14,19 +14,36 @@
 
 ---
 
-## What is running in production today (2026-12-24)
+## What is running in production today (2026-12-25)
 
 DeepSeek-V4.1-Flash-1214 (`EXL3 v3`, 2.92 bpw average, external ~189 GiB NVMe-resident Engram tables) served across **2× AMD Strix Halo (`gfx1151`, 128 GB unified memory each)** over **Mellanox ConnectX-5 RoCE v2** (Loom TP2, `rdma` collective transport), with **one native engine process per node** — no Python vLLM serving process.
 
 - **Production API:** `http://192.168.88.240:18091` on `strix4` (rank 0), paired with `strix3` (rank 1).
 - **Production service:** `dsv41-1214-loom-ab.service` → `pair.sh --serve-compact` in `~/loom/deepseek-v4.1-flash-1214-18091/`.
-- **Engine code:** branch [`agent/ds41-18091-engram-failfast`](https://github.com/BeebroxAI/loom-ds41/tree/agent/ds41-18091-engram-failfast), tag **`1214-18091-prod-failfast-20261223`** (commit `75b1c5a`). Binary SHA-256s: `tensorfold-native` `8690671a…`, `tf-dsv41-lanes` `02c580ea…`.
+- **Engine code:** branch [`agent/ds41-18091-fp8-20261225`](https://github.com/BeebroxAI/loom-ds41/tree/agent/ds41-18091-fp8-20261225), tag **`1214-18091-prod-fp8-20261225`**. Binary SHA-256s: `tensorfold-native` `314aa717…`, `tf-dsv41-lanes` `b87a9409…`.
 - **Production feature set:**
   - **Engram fail-fast:** local Engram disk-read faults on either rank tear down the pair cleanly — rank 1 exits in ~0.195 s, rank 0 in ~0.935 s, in-flight HTTP errors return in ~0.36 s (vs ~30 s collective-timeout stalls before). Table row-count validation at startup (`BadEngramTable`), transactional AIO submission rollback on OOM. Greedy L1 parity unchanged: **33/33 exact** after promotion.
-  - **Loop adapters decoupled:** TinyERC3 (`-efficient`) and `loop-1214` (`-wide-t1`) LoRA adapters load on non-L1 profiles only; L1 stays bit-exact. 4 served model IDs on `:18091`.
+  - **Three reasoning modes, 3 served model IDs:** L1 (stock), L2 (`-efficient`, TinyERC3 adapter) and L3 (`-wide-t1`, `loop-1214` adapter). The adapters apply to L2 and L3 only; L1 stays bit-exact.
+  - **New on 25 December:** Engram projection kept in FP8, 16 MiB prefetch, a status check fix, and L4 (`-max`) switched off.
   - **DSpark speculative decoding**, native vision on rank 0 (`text_image`), 4 concurrent slots sharing a 1,048,576-token KV pool (`--context 524288`).
 
-### Measured performance (BeebroxAIDash, 2026-12-24)
+### Three reasoning modes: L1, L2 and L3
+
+Pick a mode with the `model` field of each request, without a restart. L2 and L3 aim for the same answer with fewer reasoning tokens.
+
+![L1, L2 and L3 modes](docs/assets/1214-20261225/06_modes.webp)
+
+On 14 multi-step coding tasks, L3 used **23% fewer tokens** per solved task than L1 (95% range 12% to 36% fewer) and solved 41 of 42 runs against 40 (measured on the 24 December build). On short tasks most of the saving comes from a few long ones, and L2's saving could still be chance.
+
+![L2 and L3 results](docs/assets/1214-20261225/07_l2_l3_results.webp)
+
+### What's new since 24 December
+
+![What's new on 25 December](docs/assets/1214-20261225/05_whats_new.webp)
+
+Full numbers and test details: [`docs/RELEASE_NOTES_1214_20261225.md`](docs/RELEASE_NOTES_1214_20261225.md)
+
+### Measured performance (BeebroxAIDash, 2026-12-24 build)
 
 **Prefill (cache hits excluded):**
 
@@ -87,7 +104,8 @@ curl -s http://192.168.88.240:18091/v1/chat/completions \
 | `loom-rdma/1.0.0/` | Pinned RDMA transport source (`rdma_core.zig`, `rdma_nic.zig`, `verbs.zig`, `coll.hip`), Apache-2.0 `LICENSE` and checksums |
 | `recipe/` | Upstream DGX Spark recipe lineage |
 | `docs/DS41_1214/` | Migration, readiness, timing, draft-selection and thermal/recovery reports (including rejected trials) |
-| Branch [`agent/ds41-18091-engram-failfast`](https://github.com/BeebroxAI/loom-ds41/tree/agent/ds41-18091-engram-failfast) (tag `1214-18091-prod-failfast-20261223`) | Current production engine (`host/` + deployment tree): Engram fail-fast, L3 decoupling, non-L1 loop adapters |
+| Branch [`agent/ds41-18091-fp8-20261225`](https://github.com/BeebroxAI/loom-ds41/tree/agent/ds41-18091-fp8-20261225) (tag `1214-18091-prod-fp8-20261225`) | Current production engine (`host/` + deployment tree): FP8 Engram projection, 16 MiB prefetch, L1, L2 and L3 |
+| Branch [`agent/ds41-18091-engram-failfast`](https://github.com/BeebroxAI/loom-ds41/tree/agent/ds41-18091-engram-failfast) (tag `1214-18091-prod-failfast-20261223`) | Previous production engine: Engram fail-fast |
 | Branch `agent/loom-dsv41-1214-2026-12-16` | Earlier 1214 engine snapshot (pre-fail-fast) |
 | Branch `agent/loom-dsv41-1017-2026-12-14` | 1017 StrixFold lineage snapshot |
 
