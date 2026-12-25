@@ -33,7 +33,7 @@ Pick a mode with the `model` field of each request, without a restart. L2 and L3
 
 ![L1, L2 and L3 modes](docs/assets/1214-20261225/06_modes.webp)
 
-On 14 multi-step coding tasks, L3 used **23% fewer tokens** per solved task than L1 (95% range 12% to 36% fewer) and solved 41 of 42 runs against 40 (measured on the 24 December build). On short tasks most of the saving comes from a few long ones, and L2's saving could still be chance.
+On 14 multi-step coding tasks, L3 used **23% fewer tokens** per solved task than L1 (95% range 12% to 36% fewer) and L2 used **16% fewer** (2% to 31% fewer). Out of 42 runs, L1 solved 40, L2 42 and L3 41, which is too close to rank them. On short tasks most of the saving comes from a few long ones, and L2's saving there could still be chance.
 
 ![L2 and L3 results](docs/assets/1214-20261225/07_l2_l3_results.webp)
 
