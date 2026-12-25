@@ -190,8 +190,12 @@ pub const Adapter = struct {
         return initProfile(&tiny, gpa, io, d, kit, rank, dir, max_rows, try l2PinFromEnv());
     }
 
-    pub fn initMax(gpa: std.mem.Allocator, io: std.Io, d: *const gpu.Driver, kit: *const gpu.Kit, rank: usize, dir: []const u8, max_rows: usize) !Adapter {
-        return initProfile(&wide, gpa, io, d, kit, rank, dir, max_rows, max_digest);
+    pub fn initMax(gpa: std.mem.Allocator, io: std.Io, d: *const gpu.Driver, kit: *const gpu.Kit, rank: usize, dir: []const u8, max_rows: usize, loop: bool) !Adapter {
+        var self = try initProfile(&wide, gpa, io, d, kit, rank, dir, max_rows, max_digest);
+        errdefer self.deinit();
+        // the entry between passes: only the looped profile (L4) runs a second pass
+        if (loop) self.workspace = try Workspace.init(gpa, io, d, kit, dir, max_rows);
+        return self;
     }
 
     fn initProfile(comptime p: *const Profile, gpa: std.mem.Allocator, io: std.Io, d: *const gpu.Driver, kit: *const gpu.Kit, rank: usize, dir: []const u8, max_rows: usize, pin: []const u8) !Adapter {
@@ -225,7 +229,6 @@ pub const Adapter = struct {
         try self.load(gpa, io, dir, "core/adapter.safetensors", m.adapters.core.adapter_sha256, p.first, coda, rank, temp, &offset);
         try self.load(gpa, io, dir, "coda/adapter.safetensors", m.adapters.coda.adapter_sha256, coda, end, rank, temp, &offset);
         std.debug.assert(offset == weight_bytes);
-        if (p == &wide) self.workspace = try Workspace.init(gpa, io, d, kit, dir, max_rows);
         return self;
     }
 
@@ -283,8 +286,9 @@ pub const Adapter = struct {
         return li >= self.profile.first and li < end;
     }
 
-    pub fn recurrent(self: *const Adapter) bool {
-        return self.workspace != null;
+    /// Whether the adapter changes every target (the wide one: wo_a, wo_b and the shared expert too), on one pass or two.
+    pub fn adaptsAll(self: *const Adapter) bool {
+        return self.profile == &wide;
     }
 
     pub fn applyWoA(self: *const Adapter, stream: gpu.Stream, li: usize, x: u64, y: u64, rows: usize) !void {
@@ -293,7 +297,7 @@ pub const Adapter = struct {
 
     /// Add the adapted shared expert projection to the routed sum before TP.
     pub fn applySharedDown(self: *const Adapter, stream: gpu.Stream, li: usize, x: u64, base: u64, out: u64, rows: usize) !void {
-        if (!self.recurrent() or base == 0) return error.BadAdapterGeometry;
+        if (!self.adaptsAll() or base == 0) return error.BadAdapterGeometry;
         return self.project(stream, li, .shexp_w2, x, base, out, rows);
     }
 

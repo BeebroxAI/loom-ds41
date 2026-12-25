@@ -5,6 +5,7 @@ const std = @import("std");
 const gpu = @import("gpu");
 const Config = @import("config.zig").Config;
 const plan = @import("plan.zig");
+const fp8 = @import("fp8.zig");
 const rank_cache = @import("rank_cache.zig");
 const checkpoint = @import("checkpoint.zig");
 const edit_mod = @import("edit.zig");
@@ -20,8 +21,15 @@ const span_piece = 64 << 20;
 /// plan (linear.py pinned plans), so its columns sum in the slice's K order.
 /// dense: a projection the checkpoint stores as a bf16 weight [N, K] (a fine-tuned pack's wo_b and shared
 /// w2; checkpoint.zig part "dense"): its rows on the device, words / suh / svh / k2 zero; dense.zig runs it.
-/// dense_f16: 1214's row-major FP16 [N, K] in the same split; distinct from the BF16 pointer.
-pub const Linear = struct { words: u64, suh: u64, svh: u64, k: u32, n: u32, k2: u32, plan_n: u32 = 0, dense: u64 = 0, dense_f16: u64 = 0 };
+/// dense_f16: 1214's row-major FP16 [N, K] in the same split; distinct from the BF16 pointer. With fp8_mult set the
+/// same slice as FP8 E4M3 bytes, and fp8_mult its FP16 multipliers [N / 32, K / 32] (fp8.zig).
+pub const Linear = struct { words: u64, suh: u64, svh: u64, k: u32, n: u32, k2: u32, plan_n: u32 = 0, dense: u64 = 0, dense_f16: u64 = 0, fp8_mult: u64 = 0,
+
+    /// Bytes of the dense_f16 slice as stored.
+    pub fn f16Bytes(l: Linear) u64 {
+        return @as(u64, l.k) * l.n * @as(u64, if (l.fp8_mult != 0) 1 else 2);
+    }
+};
 
 /// A block's shared expert run alone (its w2 dense, or EXL3 with an edit of its output: not in the grouped experts'
 /// table): gate and up EXL3 by output columns as the table's entries are split, down by input rows.
@@ -359,6 +367,27 @@ const Loader = struct {
         return result;
     }
 
+    /// An FP16 slice whose source was FP8 (1214's Engram wkv), loaded as the FP8 it came from: half the bytes a round,
+    /// the same products. A slice that is not exactly FP8 is an error, never a rounding.
+    fn denseFp8(L: *Loader, prefix: []const u8, cols: ?[2]usize, rows: ?[2]usize, n: usize, k: usize) !Linear {
+        var kb: [256]u8 = undefined;
+        var nb: [256]u8 = undefined;
+        const key = try plan.partKey(&kb, prefix, cols, rows, "dense");
+        const local_n = if (cols) |r| r[1] - r[0] else n;
+        const local_k = if (rows) |r| r[1] - r[0] else k;
+        try L.src.matrix(key, .f16, local_n, local_k);
+        const codes = try L.gpa.alloc(u8, local_n * local_k);
+        defer L.gpa.free(codes);
+        const mult = try L.gpa.alloc(f16, fp8.blocks(local_n, local_k));
+        defer L.gpa.free(mult);
+        try fp8.pack(try L.entry(key), local_n, local_k, codes, mult);
+        return .{
+            .words = 0, .suh = 0, .svh = 0, .k = @intCast(local_k), .n = @intCast(local_n), .k2 = 0,
+            .dense_f16 = try L.upload(try std.fmt.bufPrint(&nb, "{s}.fp8", .{prefix}), codes),
+            .fp8_mult = try L.upload(try std.fmt.bufPrint(&nb, "{s}.fp8_mult", .{prefix}), std.mem.sliceAsBytes(mult)),
+        };
+    }
+
     fn auxiliary(L: *Loader, c: *const Config, prefix: []const u8, cols: ?[2]usize, rows: ?[2]usize, n: usize, k: usize) !Linear {
         if (c.pack == .flash_1214) return L.dense(prefix, cols, rows, .f16, n, k);
         return L.linear(prefix, cols, rows);
@@ -592,7 +621,12 @@ const Loader = struct {
             };
         }
         if (c.engram_layers.has(i)) {
-            lay.engram_wkv = try L.auxiliary(&c, try std.fmt.bufPrint(&nb, "{s}.engram.wkv", .{p}), s.engramCols(c), s.range(s.engramRows(c)), (c.hc + 1) * c.hidden, s.engramRows(c) * s.world);
+            const wkv = try std.fmt.bufPrint(&nb, "{s}.engram.wkv", .{p});
+            const en = (c.hc + 1) * c.hidden;
+            lay.engram_wkv = if (gpu.backend == .hip and c.pack == .flash_1214)
+                try L.denseFp8(wkv, s.engramCols(c), s.range(s.engramRows(c)), en, s.engramRows(c) * s.world)
+            else
+                try L.auxiliary(&c, wkv, s.engramCols(c), s.range(s.engramRows(c)), en, s.engramRows(c) * s.world);
             if (s.pair != null) lay.engram_wkv.?.plan_n = @intCast((c.hc + 1) * c.hidden);
             var kb: [256]u8 = undefined;
             const q_key = try plan.plainKey(&kb, try std.fmt.bufPrint(&nb, "{s}.engram.q_weight", .{p}), .f32);
@@ -615,7 +649,7 @@ const Loader = struct {
 };
 
 /// Every tensor of rank `s` on device `d`, from `src` (weights.py _load, in its order); `edits`: edit.zig's file.
-pub fn load(gpa: std.mem.Allocator, d: *const gpu.Driver, src: Source, c: Config, s: plan.Split, dspark: bool, edits: ?*const edit_mod.File) !Weights {
+pub fn load(gpa: std.mem.Allocator, d: *const gpu.Driver, src: Source, c: Config, s: plan.Split, dspark: bool, edits: ?*const edit_mod.File, embed: bool) !Weights {
     if (c.pack == .flash_1214) {
         switch (src) {
             .shards => |sh| try checkpoint.validate1214(sh, c),
@@ -645,7 +679,7 @@ pub fn load(gpa: std.mem.Allocator, d: *const gpu.Driver, src: Source, c: Config
     errdefer w.deinit();
     var L: Loader = .{ .gpa = gpa, .d = d, .src = src, .w = &w, .edits = edits };
     defer L.deinit();
-    w.embed = try L.plain("embed.weight", null);
+    if (embed) w.embed = try L.plain("embed.weight", null); // else the caller reads its rows from the cache (embed_file.zig)
     w.norm = try L.plain("norm.weight", null);
     const vr = s.headCols(c);
     w.head = try L.linear("head", vr, null);
@@ -705,7 +739,7 @@ pub fn loadLoraShared(w: *Weights, d: *const gpu.Driver, src: Source, c: Config,
             l.svh = svh[j] + c.experts * iw * 2;
         }
         lay.lora_gate_up = gu;
-        if (adapter.recurrent()) {
+        if (adapter.adaptsAll()) {
             var buf: [128]u8 = undefined;
             const prefix = try std.fmt.bufPrint(&buf, "layers.{d}.ffn.shared_experts.w2", .{li});
             var down = try L.linearStrips(prefix, null, s.range(iw));

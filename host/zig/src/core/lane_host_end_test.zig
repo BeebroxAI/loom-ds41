@@ -85,3 +85,53 @@ test "named cancellations end their queued and admitted jobs once, cancelled, wh
 test "a close ends every queued and admitted job once, cancelled, when no allocation can succeed" {
     try endWithoutMemory(.close);
 }
+
+/// Reads the host's status inside its finished event, as another request's /health may at that moment.
+const Reader = struct {
+    engine: api.Engine,
+    seen: ?api.Status = null,
+    done: std.atomic.Value(bool) = .init(false),
+    fn event(ctx: *anyopaque, _: api.Id, e: *const api.Event) void {
+        const r: *@This() = @ptrCast(@alignCast(ctx));
+        if (e.* != .finished) return;
+        var s: api.Status = .{};
+        r.engine.status(&s, &.{});
+        r.seen = s;
+        r.done.store(true, .release);
+    }
+};
+
+/// A lone driver that reads the prompt and hands the stream back finished.
+const Lone = struct {
+    be: lanes.backend.Backend,
+    fn run(ctx: *anyopaque, s: *lanes.Stream, _: api.LoneHooks) anyerror!bool {
+        const l: *@This() = @ptrCast(@alignCast(ctx));
+        _ = try l.be.opening(std.testing.allocator, s);
+        s.finished = true;
+        return false;
+    }
+};
+
+test "a request has left the status before its finished event, after which its job is freed" {
+    const gpa = std.testing.allocator;
+    var cfg = try lanes.Config.init(gpa, .{ .exact_width = 8, .hidden_rows = true }, 8, 7);
+    defer cfg.deinit(gpa);
+    var target: lanes.fake.Fake = .{ .gpa = gpa };
+    defer target.deinit();
+    var clock: lanes.fake.FixedClock = .{};
+    var core = lanes.Engine.init(gpa, &cfg, target.backend(), clock.clock());
+    defer core.deinit();
+    var host = LaneHost.init(gpa, std.testing.io, &core, .{ .lanes = 2 });
+    try host.start();
+    defer host.stop();
+    var lone: Lone = .{ .be = target.backend() };
+    // ended by a round, by its prompt pass (one token), and by the lone driver
+    for ([_]u32{ 8, 1, 8 }, 1..) |max_tokens, id| {
+        if (id == 3) host.lone = .{ .ctx = &lone, .run = Lone.run };
+        const r: api.Request = .{ .prompt = &prompt, .max_tokens = max_tokens };
+        var reader: Reader = .{ .engine = host.engine() };
+        try host.engine().submit(id, &r, .{ .ctx = &reader, .event = Reader.event });
+        while (!reader.done.load(.acquire)) std.Io.sleep(std.testing.io, .fromMilliseconds(1), .awake) catch {};
+        try std.testing.expectEqual(@as(u32, 0), reader.seen.?.running);
+    }
+}

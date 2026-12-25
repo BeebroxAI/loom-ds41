@@ -9,6 +9,7 @@ const std = @import("std");
 const gpu = @import("gpu");
 const Config = @import("config.zig").Config;
 const rank_cache = @import("rank_cache.zig");
+const embed_file_mod = @import("embed_file.zig");
 const weights = @import("weights.zig");
 const prompt = @import("prompt.zig");
 const prompt2d = @import("prompt2d.zig");
@@ -203,6 +204,7 @@ pub const Model = struct {
     context_cap: usize, // the most positions one stream reaches (Options.context; at most pool_cap)
     cache_dir: std.Io.Dir,
     cache_file: std.Io.File,
+    embed_file: ?embed_file_mod.EmbedFile, // TF_DS_EMBED_FILE=1: the token embedding stays in cache_file
     ix: rank_cache.Index,
     w: weights.Weights,
     fan: fan_mod.Fan,
@@ -253,6 +255,7 @@ pub const Model = struct {
     recurrent_adapter: ?lora.Adapter,
     recurrent_graphs: ?round.Graphs,
     t1_wide_graphs: ?round.Graphs,
+    graph_pool: round.GraphPool = .{},
     pgraphs: ?draft.PassGraphs = null, // the drafter pass as CUDA graphs (with graphs)
     dpool: ?draft.Pool = null,
     dr: ?draft.Drafter = null,
@@ -374,10 +377,12 @@ pub const Model = struct {
         m.recurrent_adapter = null;
         m.recurrent_graphs = null;
         m.t1_wide_graphs = null;
+        m.graph_pool = .{};
         m.pgraphs = null;
         m.two = null;
         m.rdma_rings = null;
         m.ch2 = null;
+        m.embed_file = null;
         // every rank alike (the plan text carries it)
         m.split_min = if (std.c.getenv("TF_DS_PREFILL_SPLIT")) |v| std.fmt.parseInt(usize, std.mem.span(v), 10) catch return error.BadSetting else 0;
         m.split_zip = if (std.c.getenv("TF_DS_PREFILL_SPLIT_ZIP")) |v| !std.mem.eql(u8, std.mem.span(v), "0") else true;
@@ -449,10 +454,17 @@ pub const Model = struct {
             if (c.layers != 40 or c.hidden != 5120 or c.hc != 4 or c.candidate_source != 20) return error.UnsupportedAdapterPlan;
             for (c.kv_sources.slice()) |li| if (li >= depth.first) return error.UnsupportedAdapterPlan;
             for (c.dspark_taps.slice()) |li| if (li < depth.coda) return error.UnsupportedAdapterPlan;
-            m.recurrent_adapter = try lora.Adapter.initMax(gpa, io, d, m.kit, o.rank, dir, chunk_rows);
+            m.recurrent_adapter = try lora.Adapter.initMax(gpa, io, d, m.kit, o.rank, dir, chunk_rows, loopMax());
         }
         errdefer if (m.recurrent_adapter) |*adapter| adapter.deinit();
-        m.w = try weights.load(gpa, d, .{ .cache = .{ .file = m.cache_file, .index = &m.ix, .io = io } }, c.*, sp, o.drafts, if (edits) |*x| x else null);
+        const embed_file = if (std.c.getenv("TF_DS_EMBED_FILE")) |v| std.mem.eql(u8, std.mem.span(v), "1") else false;
+        m.w = try weights.load(gpa, d, .{ .cache = .{ .file = m.cache_file, .index = &m.ix, .io = io } }, c.*, sp, o.drafts, if (edits) |*x| x else null, !embed_file);
+        errdefer if (m.embed_file) |*f| f.deinit();
+        if (embed_file) {
+            var kb: [64]u8 = undefined;
+            const key = try @import("plan.zig").plainKey(&kb, "embed.weight", null);
+            m.embed_file = try embed_file_mod.EmbedFile.init(gpa, io, m.cache_file, m.ix.get(key) orelse return error.MissingEntry, c.vocab, c.hidden);
+        }
         errdefer m.w.deinit();
         if (o.drafts and m.w.dspark == null) return error.NoDrafter;
         // The wider core includes all of TinyERC1's shared-expert strips.
@@ -607,7 +619,7 @@ pub const Model = struct {
                 m.two.?.rings = &m.rdma_rings.?;
             }
         }
-        m.eng = .{ .d = d, .s = m.stream, .t = .{ .set = &m.set, .stream = m.stream, .aux = if (gpu.backend == .hip) &m.aux else null }, .blas = undefined, .comm = &m.coll, .pf = &m.pf, .lin = &m.lg, .ex = &m.exk, .ops = &m.ops, .exact = &m.ex, .c = c, .w = &m.w, .world = sp.world, .plain = rope, .compressed = rope_c, .ring = m.ring, .two = if (gpu.features.world4) (if (m.two) |*t| t else null) else null, .staging = &m.staging, .dk = if (m.dk) |*k| k else null };
+        m.eng = .{ .d = d, .s = m.stream, .t = .{ .set = &m.set, .stream = m.stream, .aux = if (gpu.backend == .hip) &m.aux else null }, .blas = undefined, .comm = &m.coll, .pf = &m.pf, .lin = &m.lg, .ex = &m.exk, .ops = &m.ops, .exact = &m.ex, .c = c, .w = &m.w, .world = sp.world, .plain = rope, .compressed = rope_c, .ring = m.ring, .two = if (gpu.features.world4) (if (m.two) |*t| t else null) else null, .staging = &m.staging, .embed_file = if (m.embed_file) |*f| f else null, .dk = if (m.dk) |*k| k else null };
         m.eng.round_rows = o.round_rows;
         // split prefill: two halves in the space of one whole chunk (TP2 only; an Engram layer past the replay cut would
         // need fillSplit's Engram steps after it)
@@ -649,7 +661,7 @@ pub const Model = struct {
             r.* = try m.arena.take(m.streams * m.eng.ringBytes());
             try gpu.fill8Async(d, m.stream.handle, r.*, 0, m.streams * m.eng.ringBytes());
         }
-        if (m.recurrent_adapter != null) {
+        if (m.loops()) {
             // Compressed KV is sourced before the repeated core. Only its
             // rolling window is private per visit, per layer and per slot.
             const rings = try a.dupe(u64, m.rings);
@@ -671,10 +683,19 @@ pub const Model = struct {
                 m.efficient_graphs.?.eager_every = m.graphs.?.eager_every;
             }
             if (m.recurrent_adapter != null) {
-                m.recurrent_graphs = round.Graphs.init(gpa);
-                m.recurrent_graphs.?.eager_every = m.graphs.?.eager_every;
+                if (m.loops()) {
+                    m.recurrent_graphs = round.Graphs.init(gpa);
+                    m.recurrent_graphs.?.eager_every = m.graphs.?.eager_every;
+                }
                 m.t1_wide_graphs = round.Graphs.init(gpa);
                 m.t1_wide_graphs.?.eager_every = m.graphs.?.eager_every;
+            }
+            if (std.c.getenv("TF_DS_GRAPHS_MAX")) |v| m.graph_pool.cap = std.fmt.parseInt(usize, std.mem.span(v), 10) catch return error.BadSetting; // 0: no cap
+            for (&m.graph_pool.banks, [_]*?round.Graphs{ &m.graphs, &m.efficient_graphs, &m.t1_wide_graphs, &m.recurrent_graphs }) |*slot, bank| {
+                if (bank.*) |*g| {
+                    g.pool = &m.graph_pool;
+                    slot.* = g;
+                }
             }
         }
         if (o.side) try m.rd.useSide(&m.eng);
@@ -845,6 +866,7 @@ pub const Model = struct {
         m.w.deinit();
         if (m.efficient) |*adapter| adapter.deinit();
         if (m.recurrent_adapter) |*adapter| adapter.deinit();
+        if (m.embed_file) |*f| f.deinit();
         m.cache_file.close(m.io);
         m.ix.deinit();
         m.cache_dir.close(m.io);
@@ -881,7 +903,7 @@ pub const Model = struct {
                     fingerprint.update(&adapter.pin);
                 }
                 if (m.recurrent_adapter) |*adapter| {
-                    fingerprint.update("1214:wide-lora24-37:sched-t1-and-t2:cd-off:tp2:");
+                    fingerprint.update(if (adapter.workspace != null) "1214:wide-lora24-37:sched-t1-and-t2:cd-off:tp2:" else "1214:wide-lora24-37:sched-t1:cd-off:tp2:");
                     fingerprint.update(&adapter.pin);
                 }
                 id.kit_sha256 = std.fmt.bytesToHex(fingerprint.finalResult(), .lower);
@@ -1176,11 +1198,23 @@ pub const Model = struct {
         return if (dir.len == 0) null else dir;
     }
 
+    /// L4 is loaded with the wide adapter unless TF_DS_ENABLE_LOOP_MAX=0 (serve.zig's rule for publishing it).
+    fn loopMax() bool {
+        const v = std.c.getenv("TF_DS_ENABLE_LOOP_MAX") orelse return true;
+        return !std.mem.eql(u8, std.mem.span(v), "0");
+    }
+
+    /// Whether the looped profile (L4) can run: the wide adapter with its entry between passes.
+    fn loops(m: *const Model) bool {
+        return if (m.recurrent_adapter) |*adapter| adapter.workspace != null else false;
+    }
+
     pub fn adapterFor(m: *const Model, profile: u8) !?*const lora.Adapter {
         return switch (profile) {
             0 => null,
             1 => if (m.efficient) |*adapter| adapter else error.ProfileUnavailable,
-            2, 3 => if (m.recurrent_adapter) |*adapter| adapter else error.ProfileUnavailable,
+            2 => if (m.recurrent_adapter) |*adapter| adapter else error.ProfileUnavailable,
+            3 => if (m.loops()) &m.recurrent_adapter.? else error.ProfileUnavailable,
             else => error.UnknownProfile,
         };
     }
@@ -1921,6 +1955,13 @@ test "unloaded or unknown loop profiles never resolve to the stock model" {
     try std.testing.expect(try m.adapterFor(0) == null);
     try std.testing.expectError(error.ProfileUnavailable, m.adapterFor(1));
     try std.testing.expectError(error.UnknownProfile, m.adapterFor(9));
+    // the wide adapter without the loop's entry serves L3 and refuses L4
+    var adapter: lora.Adapter = undefined;
+    adapter.workspace = null;
+    m.recurrent_adapter = adapter;
+    try std.testing.expect(try m.adapterFor(2) != null);
+    try std.testing.expectError(error.ProfileUnavailable, m.adapterFor(3));
+    m.recurrent_adapter = null;
     m.graphs = round.Graphs.init(std.testing.allocator);
     defer m.graphs.?.deinit();
     m.efficient_graphs = round.Graphs.init(std.testing.allocator);

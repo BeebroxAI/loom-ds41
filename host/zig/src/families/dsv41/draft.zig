@@ -487,6 +487,7 @@ pub const Drafter = struct {
                 for (0..n) |k| hb[r * bw + k] = @intCast(i * n + k);
             }
         }
+        _ = try prompt.embedTable(e, hv[0..R], dr.h_alt);
         try prompt.upload(e, dr.rows, &hv, hv.len * 8);
         try prompt.upload(e, dr.bidx, &hb, R * bw * 8);
         // the Markov loop's out [N, steps + 1]: each stream's last token first
@@ -517,7 +518,7 @@ pub const Drafter = struct {
         const R = N * n;
         const d = c.hidden;
         // the streams: every row's token embedding in each stream, pre (1, 0, 0, 0)
-        try tri_basic.embedInit(t, e.w.embed, dr.row(0), dr.h, dr.pre, R, d, c.hc);
+        try tri_basic.embedInit(t, if (e.embed_file != null) dr.h_alt else e.w.embed, dr.row(0), dr.h, dr.pre, R, d, c.hc);
         // _stages_fused
         var h = dr.h;
         var spare = dr.h_alt;

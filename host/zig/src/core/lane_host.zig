@@ -379,6 +379,7 @@ pub const LaneHost = struct {
             .@"error" => .failed,
             else => .stop,
         };
+        h.remove(job); // before finish frees it: the status reader walks `admitted`
         h.finish(job, reason, "");
         return true;
     }
@@ -659,7 +660,7 @@ pub const LaneHost = struct {
             h.finish_until = now + finish_ns;
             h.unlock();
         }
-        if (h.deliver(job)) h.remove(job);
+        _ = h.deliver(job);
         return true;
     }
 
@@ -730,7 +731,7 @@ pub const LaneHost = struct {
             h.send(job);
             return true;
         }
-        if (h.deliver(job)) h.remove(job);
+        _ = h.deliver(job);
         return true;
     }
 
@@ -860,11 +861,7 @@ pub const LaneHost = struct {
                 var i: usize = 0;
                 while (i < h.admitted.items.len) {
                     const job = h.admitted.items[i];
-                    if (job != h.filling and h.deliver(job)) {
-                        h.lock();
-                        _ = h.admitted.orderedRemove(i);
-                        h.unlock();
-                    } else i += 1;
+                    if (job == h.filling or !h.deliver(job)) i += 1;
                 }
                 h.sliceTower();
             } else h.owed_ns = 0;

@@ -32,6 +32,7 @@ const exact = @import("exact.zig");
 const tri_index = @import("tri_index.zig");
 const exl3_linear = @import("exl3_linear.zig");
 const dense = @import("dense.zig");
+const fp8 = @import("fp8.zig");
 const prompt2d = @import("prompt2d.zig");
 const rdma = @import("rdma.zig");
 
@@ -139,9 +140,10 @@ pub const Engine = struct {
     two: ?*const Two = null, // a node of the four-node 2D split (prompt2d.zig, CUDA only); `world` stays TP2's
     ring: ?*Ring = null, // TP2 on CUDA: the decode-size all-gathers over the RDMA ring (the served lane's), else NCCL
     staging: ?*gpu.Staging = null, // host bytes to the device (upload); required on HIP, where pageable copies are not staged
+    embed_file: ?*@import("embed_file.zig").EmbedFile = null, // the token embedding read a pass at a time (w.embed is 0)
     dk: ?*const dense.Kernels = null, // dense.hip's GEMV and swiglu (weights with a dense projection need them)
     lora: ?*const @import("lora.zig").Adapter = null,
-    lora_schedule: bool = false, // true = repeat core L24-35 twice (L4); false = single pass (L3). LoRA math uses adapter.recurrent().
+    lora_schedule: bool = false, // true = repeat core L24-35 twice (L4); false = single pass (L3). LoRA math uses adapter.adaptsAll().
     loop_rings: []const u64 = &.{}, // second-pass window rings, indexed by physical layer
     // engramHalves' rows exchange (engramPeerLoad), by Engram layer: the peer rank's projection of this rank's column
     // half (colHalf's EXL3 strips and scales or FP16 rows); null: the fp32 projections exchange
@@ -155,7 +157,7 @@ pub const Engine = struct {
 
     pub inline fn recurrentFor(e: *const Engine, li: usize) bool {
         const adapter = e.adapterFor(li) orelse return false;
-        return adapter.recurrent();
+        return adapter.adaptsAll();
     }
 
     /// A decode-size all-gather of `count` fp32 a rank into `dst`, rank after rank, at `site`: the RDMA ring when the
@@ -724,6 +726,23 @@ pub fn upload(e: *const Engine, dst: u64, src: *const anyopaque, bytes: usize) !
     try gpu.uploadPinned(e.d, e.s, dst, b);
 }
 
+/// Where embed_init reads a pass's token rows, ids[i] becoming the row to read: the device's table, or with embed_file
+/// the pass's distinct rows staged in `scratch` ([ids.len, D] bf16, free until embed_init has run). Before a capture.
+pub fn embedTable(e: *const Engine, ids: []i64, scratch: u64) !u64 {
+    const f = e.embed_file orelse return e.w.embed;
+    try f.pick(ids, ids);
+    var at: usize = 0;
+    while (at < f.count) : (at += @TypeOf(f.*).batch_rows) {
+        // a rank that cannot read its rows must fail the pair, as an Engram row does
+        const b = f.batch(at) catch |err| {
+            std.log.warn("dsv41 embedding: local row read failed ({t}); failing the TP pair", .{err});
+            return error.EngramFault;
+        };
+        try upload(e, scratch + at * f.row, b.ptr, b.len);
+    }
+    return scratch;
+}
+
 /// cuMemsetD8 in the stream's order.
 pub fn fill(e: *const Engine, dst: u64, value: u8, bytes: usize) !void {
     try gpu.fill8Async(e.d, e.s.handle, dst, value, bytes);
@@ -872,11 +891,15 @@ pub fn begin(e: *const Engine, ch: *Chunk, ids: []const i64, start: usize, host_
     ch.start = start;
     ch.pending = false;
     for (host_pos[0..n], 0..) |*p, i| p.* = @intCast(start + i);
-    try upload(e, ch.ids, ids.ptr, n * 8);
+    var rows: [@import("embed_file.zig").max_ids]i64 = undefined;
+    if (n > rows.len) return error.ChunkTooLong;
+    @memcpy(rows[0..n], ids);
+    const table = try embedTable(e, rows[0..n], ch.h_alt);
+    try upload(e, ch.ids, &rows, n * 8);
     ch.pos = ch.pos0;
     try upload(e, ch.pos, host_pos.ptr, n * 8);
     try prepareWindow(e, ch);
-    try tri_basic.embedInit(e.t, e.w.embed, ch.ids, ch.h, ch.pre, n, e.c.hidden, e.c.hc);
+    try tri_basic.embedInit(e.t, table, ch.ids, ch.h, ch.pre, n, e.c.hidden, e.c.hc);
 }
 
 // All layers of this chunk write the same ring slots. Only the last turn
@@ -1091,7 +1114,7 @@ pub fn attentionToU(e: *const Engine, ch: *Chunk, cs: *const Caches, sh: *Shared
         const dts = [_]exl3_linear.DType{ .bf16, .bf16, .bf16, .bf16 };
         try grouped(e, ch, n, lay.wo_a[0..groups], xs[0..groups], lds[0..groups], outs[0..groups], oss[0..groups], dts[0..groups]);
     }
-    if (lora) |adapter| if (adapter.recurrent()) try adapter.applyWoA(e.s, li, ch.o, ch.u, n);
+    if (lora) |adapter| if (adapter.adaptsAll()) try adapter.applyWoA(e.s, li, ch.o, ch.u, n);
 }
 
 /// Project a row range directly into this rank's fp32 gather block. The
@@ -1445,7 +1468,7 @@ pub fn sharedLora(e: *const Engine, ch: *const Chunk, li: usize, x: u64, n: usiz
     const gu = e.w.layers[li].lora_gate_up orelse return error.MissingLoraGateUp;
     const bytes = n * gu[0].n * 4;
     const b: SharedBufs = .{ .g = pa, .u = pa + bytes, .h = pa + 2 * bytes };
-    const recurrent = adapter.recurrent();
+    const recurrent = adapter.adaptsAll();
     try sharedActivation(e, ch, gu[0], gu[1], x, n, b, if (recurrent) li else null);
     if (!recurrent) return adapter.apply(e.s, li, .shexp_w2, b.h, out, n);
     const down = e.w.layers[li].lora_down orelse return error.MissingLoraDown;
@@ -1790,7 +1813,7 @@ fn engramPeer(e: *const Engine, li: usize) ?weights.Linear {
 }
 
 /// engramHalves' rows exchange (model.zig, TF_DS_ENGRAM_ROWS): each rank keeps the peer's projection of its own column
-/// half, gathered once here (EXL3 strips and scales or dense FP16 rows). Phase 0 then moves n x K bf16
+/// half, gathered once here (EXL3 strips and scales or dense FP16 / FP8 rows). Phase 0 then moves n x K bf16
 /// rows instead of n x en / 2 fp32 projections. Incompatible layouts or insufficient phase-0 space
 /// keep the projections exchange on both ranks.
 pub fn engramPeerLoad(e: *Engine, a: *Arena, ch: *const Chunk) !void {
@@ -1808,8 +1831,8 @@ pub fn engramPeerLoad(e: *Engine, a: *Arena, ch: *const Chunk) !void {
         const Hdr = extern struct { k: u32, n: u32, k2: u32, plan_n: u32, dense: u32, bytes: u32, pad: [58]u32 = @splat(0) };
         const hb = @sizeOf(Hdr);
         const fp16 = ew.dense_f16 != 0;
-        const bytes = if (fp16) @as(usize, mine.n) * ew.k * 2 else hb + wb + vb + ub;
-        const hdr: Hdr = .{ .k = ew.k, .n = mine.n, .k2 = ew.k2, .plan_n = mine.plan_n, .dense = if (fp16) 2 else @intFromBool(ew.dense != 0), .bytes = @intCast(bytes) };
+        const bytes: usize = if (fp16) mine.f16Bytes() else hb + wb + vb + ub;
+        const hdr: Hdr = .{ .k = ew.k, .n = mine.n, .k2 = ew.k2, .plan_n = mine.plan_n, .dense = if (ew.fp8_mult != 0) 3 else if (fp16) 2 else @intFromBool(ew.dense != 0), .bytes = @intCast(bytes) };
         const hbuf = try a.take(2 * hb);
         try upload(e, hbuf + r * hb, &hdr, hb);
         try e.comm.allGather(.at(.prompt_engram, li), hbuf + r * hb, hbuf, hb / 4, .u32, e.s);
@@ -1824,17 +1847,10 @@ pub fn engramPeerLoad(e: *Engine, a: *Arena, ch: *const Chunk) !void {
         if (fp16) {
             // Borrow the unused prompt gather buffer during startup. Only the peer's
             // half stays resident; the rank's own 75 MiB half already lives in ew.
-            const dst = try a.take(bytes);
-            const piece = @min(ch.cap * ew.n * 4, coll.Coll.rank_bytes);
-            var off: usize = 0;
-            while (off < bytes) : (off += piece) {
-                const len = @min(bytes - off, piece);
-                try e.comm.allGather(.at(.prompt_engram, li), mine.dense_f16 + off, ch.ekg, len / 4, .u32, e.s);
-                try gpu.copyD2DAsync(e.d, e.s.handle, dst + off, ch.ekg + (1 - r) * len, len);
-            }
-            try e.s.synchronize();
             var peer = mine;
-            peer.dense_f16 = dst;
+            peer.dense_f16 = try peerCopy(e, a, ch, li, mine.dense_f16, bytes);
+            if (mine.fp8_mult != 0) peer.fp8_mult = try peerCopy(e, a, ch, li, mine.fp8_mult, fp8.blocks(mine.n, mine.k) * 2);
+            try e.s.synchronize();
             e.engram_peer[j] = peer;
             continue;
         }
@@ -1851,6 +1867,20 @@ pub fn engramPeerLoad(e: *Engine, a: *Arena, ch: *const Chunk) !void {
     }
 }
 
+/// The peer rank's `bytes` at its own `src`, gathered a piece at a time through the prompt gather buffer.
+fn peerCopy(e: *const Engine, a: *Arena, ch: *const Chunk, li: usize, src: u64, bytes: usize) !u64 {
+    const r: usize = e.comm.rank;
+    const dst = try a.take(bytes);
+    const piece = @min(ch.cap * e.w.layers[li].engram_wkv.?.n * 4, coll.Coll.rank_bytes);
+    var off: usize = 0;
+    while (off < bytes) : (off += piece) {
+        const len = @min(bytes - off, piece);
+        try e.comm.allGather(.at(.prompt_engram, li), src + off, ch.ekg, len / 4, .u32, e.s);
+        try gpu.copyD2DAsync(e.d, e.s.handle, dst + off, ch.ekg + (1 - r) * len, len);
+    }
+    return dst;
+}
+
 /// Column half `half` of a linear (N a multiple of 256): contiguous FP16 rows or EXL3 strips and svh,
 /// keeping the whole linear's decode plan so each column is computed exactly as by the whole.
 fn colHalf(l: weights.Linear, half: usize) weights.Linear {
@@ -1859,7 +1889,8 @@ fn colHalf(l: weights.Linear, half: usize) weights.Linear {
     p.n = hn;
     p.plan_n = if (l.plan_n != 0) l.plan_n else l.n;
     if (l.dense_f16 != 0) {
-        p.dense_f16 += half * hn * l.k * 2;
+        p.dense_f16 += half * (l.f16Bytes() / 2);
+        if (l.fp8_mult != 0) p.fp8_mult += half * fp8.blocks(hn, l.k) * 2;
     } else {
         const s = exl3_linear.strides(l);
         p.words = l.words + half * (hn / 128) * @as(u64, @intCast(s[1])) * 4;
@@ -1876,6 +1907,12 @@ test "Engram FP16 column halves partition the local input slice by output row" {
     try std.testing.expectEqual(first.dense_f16 + 75 * 1024 * 1024, second.dense_f16);
     try std.testing.expectEqual(l.n, first.n + second.n);
     try std.testing.expectEqual(l.dense_f16 + 150 * 1024 * 1024, second.dense_f16 + second.k * second.n * 2);
+    var packed8 = l;
+    packed8.fp8_mult = 0x100;
+    const half = colHalf(packed8, 1);
+    try std.testing.expectEqual(l.dense_f16 + 12800 * 3072, half.dense_f16);
+    try std.testing.expectEqual(@as(u64, 0x100 + 400 * 96 * 2), half.fp8_mult);
+    try std.testing.expectEqual(packed8.fp8_mult, colHalf(packed8, 0).fp8_mult);
 }
 
 /// A profile's clock after the stream drains (prompt Engram split).

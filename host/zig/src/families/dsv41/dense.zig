@@ -20,8 +20,10 @@ pub fn projectF16(k: *const linear.Kernels, s: gpu.Stream, l: weights.Linear, x:
     if (dtype == .f16) return error.UnsupportedDType;
     if (l.k % 256 != 0 or l.n % 128 != 0 or ldx < l.k or ldy < l.n) return error.UnsupportedShape;
     if (l.dense_f16 % 16 != 0 or x % 16 != 0 or ldx % 8 != 0 or y % 16 != 0 or ldy % 4 != 0) return error.Unaligned;
+    const fp8 = l.fp8_mult != 0;
     var a: gpu.Args = .{};
     a.add(l.dense_f16);
+    if (fp8) a.add(l.fp8_mult);
     a.add(x);
     a.add(y);
     a.add(@as(i32, @intCast(l.k)));
@@ -31,9 +33,9 @@ pub fn projectF16(k: *const linear.Kernels, s: gpu.Stream, l: weights.Linear, x:
     a.add(@as(i64, @intCast(ldy)));
     a.add(@as(i32, @intFromBool(dtype == .f32)));
     if (rows <= 128) {
-        try gpu.launch.launch(lk.dense_f16_mv, .{ .grid = .{ .x = l.n / 8, .y = @intCast((rows + 11) / 12) }, .block = .{ .x = 128 } }, s, &a);
+        try gpu.launch.launch(if (fp8) lk.dense_fp8_mv else lk.dense_f16_mv, .{ .grid = .{ .x = l.n / 8, .y = @intCast((rows + 11) / 12) }, .block = .{ .x = 128 } }, s, &a);
     } else {
-        try gpu.launch.launch(lk.dense_f16_mm, .{ .grid = .{ .x = l.n / 128, .y = @intCast((rows + 127) / 128) }, .block = .{ .x = 256 } }, s, &a);
+        try gpu.launch.launch(if (fp8) lk.dense_fp8_mm else lk.dense_f16_mm, .{ .grid = .{ .x = l.n / 128, .y = @intCast((rows + 127) / 128) }, .block = .{ .x = 256 } }, s, &a);
     }
 }
 

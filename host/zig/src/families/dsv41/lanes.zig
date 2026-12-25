@@ -564,6 +564,12 @@ const Policy = enum {
     fn calibrated(policy: Policy) bool {
         return policy == .auto or policy == .calibrate;
     }
+
+    /// Copies past the drafter's five tokens. With several streams only `suffix` is served: a round with one live
+    /// stream may copy long, a shared round keeps the usual window (windows.zig copyProposal).
+    fn copiesLong(policy: Policy, streams: usize) bool {
+        return policy == .suffix or (policy == .auto and streams == 1);
+    }
 };
 
 fn probability(logit: f32) f64 {
@@ -606,6 +612,11 @@ const Position = struct {
         return std.math.clamp(raw + correction, 0.0, 1.0);
     }
 };
+
+test "long copies: suffix at any stream count, auto for one stream" {
+    try std.testing.expect(Policy.copiesLong(.suffix, 1) and Policy.copiesLong(.suffix, 4) and Policy.copiesLong(.auto, 1));
+    try std.testing.expect(!Policy.copiesLong(.auto, 4) and !Policy.copiesLong(.off, 1) and !Policy.copiesLong(.calibrate, 1));
+}
 
 test "hot calibration only learns reached positions in the observed confidence band" {
     var t: Telemetry = .{ .policy = .auto, .hot = true };
@@ -957,7 +968,7 @@ pub const Lanes = struct {
     pub fn facts(self: *const Lanes) lanes.Model {
         const drafting = self.m.drafting();
         const policy = if (std.c.getenv("TF_DS_POLICY")) |v| std.meta.stringToEnum(Policy, std.mem.span(v)) orelse .off else Policy.off;
-        const extend = drafting and self.m.streams == 1 and (policy == .auto or policy == .suffix);
+        const extend = drafting and policy.copiesLong(self.m.streams);
         const width = if (extend) @min(copy_rows, self.m.eng.round_rows) else window_rows;
         return .{
             .exact_width = @intCast(width),
@@ -1179,9 +1190,10 @@ pub const Lanes = struct {
         }
         var tel: Telemetry = .{ .profile = s.profile };
         if (m.graphsFor(s.profile)) |g| tel.graphs0 = .{ g.captured, g.replayed, g.eager };
-        if (m.drafting() and s.drafts and m.streams == 1 and constraint == null) {
-            if (std.c.getenv("TF_DS_POLICY")) |v| tel.policy = std.meta.stringToEnum(Policy, std.mem.span(v)) orelse return error.BadSetting;
-            s.replace_on_copy = tel.policy == .auto or tel.policy == .suffix;
+        if (m.drafting() and s.drafts and constraint == null) {
+            const policy = if (std.c.getenv("TF_DS_POLICY")) |v| std.meta.stringToEnum(Policy, std.mem.span(v)) orelse return error.BadSetting else Policy.off;
+            if (m.streams == 1 or policy == .suffix) tel.policy = policy;
+            s.replace_on_copy = tel.policy.copiesLong(m.streams);
             if (s.sampling) |sm| tel.hot = sm.temperature >= 1 and tel.policy.calibrated();
         }
         try self.streams.put(gpa, s, .{ .slot = slot, .base = base, .end = base + size, .grammar = constraint, .tel = tel });

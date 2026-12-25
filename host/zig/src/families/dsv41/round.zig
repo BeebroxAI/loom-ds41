@@ -246,6 +246,7 @@ pub const Round = struct {
     pf_fork: ?gpu.Event = null,
     pf_join: ?gpu.Event = null,
     pf_out: bool = false,
+    pf_ffn: u64 = prefetch_budget / 2, // the prefetch behind wo_b (TF_DS_PREFETCH_FFN_MIB)
     timer: ?*PhaseTimer = null, // eager rounds' GPU time by phase (a profile)
     // a profile's GPU clocks a round (Model.useClock): at the forward's start, then before and after each stretch
     // a profile's kernel launches by the phase they end in (eager rounds: in a graph only its capture launches)
@@ -424,6 +425,7 @@ pub const Round = struct {
         rd.pf_fork = null;
         rd.pf_join = null;
         rd.pf_out = false;
+        rd.pf_ffn = try ffnBudget(if (std.c.getenv("TF_DS_PREFETCH_FFN_MIB")) |v| std.mem.span(v) else null);
         rd.timer = null;
         return rd;
     }
@@ -582,6 +584,7 @@ fn setGlue(e: *const Engine, rd: *Round, rows: Rows) !void {
         in[3 * rp + i] = rows.baseOf(i);
         in[4 * rp + i] = rows.endOf(i);
     }
+    _ = try prompt.embedTable(e, in[0..R], rd.h_alt);
     try prompt.upload(e, rd.inputs, &in, 5 * rp * 8);
     rd.ids = rd.inputs;
     rd.pos = rd.inputs + rp * 8;
@@ -847,7 +850,7 @@ fn attention(e: *const Engine, rd: *Round, ch: *const Chunk, cs: *const Caches, 
     const dense_wo_b = lay.wo_b.dense != 0;
     // The merge writes inverse-RoPE bf16 o as well as wo_a's rotated xh.
     // If wo_a changes, defer the wo_b input rotation until after its delta.
-    const adapt_wo_a = lora != null and lora.?.recurrent();
+    const adapt_wo_a = lora != null and lora.?.adaptsAll();
     if ((dense_wo_b or lay.wo_b_edit != null) and two2d(e) != null) return error.NotPortedYet;
     for (lay.wo_a[0..lay.groups], 0..) |wo, gi| {
         const rot: ?exl3_linear.RotOut = if (two2d(e)) |tw| round2d.woRot(tw, lay, col) else if (dense_wo_b or adapt_wo_a) null else .{ .suh = lay.wo_b.suh, .xh = rd.xb, .ldr = @intCast(lay.wo_b.k), .off = @intCast(col) };
@@ -875,8 +878,8 @@ fn attention(e: *const Engine, rd: *Round, ch: *const Chunk, cs: *const Caches, 
     // the prefetch behind wo_b: the ffn mix's weights, the router, the shared expert's gate
     if (adapt_wo_a) {
         const gu = lay.lora_gate_up.?;
-        try rd.prefetch(e, &.{ .{ lay.hc_ffn[0], hcFnBytes(c) }, .{ lay.gate_w, @as(u64, c.experts) * c.hidden * 2 }, linearBytes(gu[0]), linearBytes(gu[1]), linearBytes(lay.lora_down.?) }, prefetch_budget / 2);
-    } else try rd.prefetch(e, &.{ .{ lay.hc_ffn[0], hcFnBytes(c) }, .{ lay.gate_w, @as(u64, c.experts) * c.hidden * 2 }, lay.experts.shared_gate, lay.experts.shared_up, lay.experts.shared_down }, prefetch_budget / 2);
+        try rd.prefetch(e, &.{ .{ lay.hc_ffn[0], hcFnBytes(c) }, .{ lay.gate_w, @as(u64, c.experts) * c.hidden * 2 }, linearBytes(gu[0]), linearBytes(gu[1]), linearBytes(lay.lora_down.?) }, rd.pf_ffn);
+    } else try rd.prefetch(e, &.{ .{ lay.hc_ffn[0], hcFnBytes(c) }, .{ lay.gate_w, @as(u64, c.experts) * c.hidden * 2 }, lay.experts.shared_gate, lay.experts.shared_up, lay.experts.shared_down }, rd.pf_ffn);
 }
 
 /// Model.moe of a decode window (shared_side off: SHARED_OVERLAP unset in the served lane): the gate's chunk sums
@@ -924,13 +927,27 @@ fn moe(e: *const Engine, rd: *Round, ch: *const Chunk, li: usize, next: usize) !
 /// An EXL3 linear's words or a dense one's BF16 / FP16 weight: first byte and length.
 fn linearBytes(l: weights.Linear) [2]u64 {
     if (l.dense != 0) return .{ l.dense, @as(u64, l.k) * l.n * 2 };
-    if (l.dense_f16 != 0) return .{ l.dense_f16, @as(u64, l.k) * l.n * 2 };
+    if (l.dense_f16 != 0) return .{ l.dense_f16, l.f16Bytes() };
     return .{ l.words, @as(u64, l.k) * l.n * l.k2 / 16 };
 }
 
 /// A paced prefetch launch's most bytes (the served launch trace: 16 MiB; 8 MiB behind wo_b, 4 MiB before an Engram
 /// layer).
 const prefetch_budget: u64 = 16 << 20;
+
+/// The bytes prefetched behind wo_b, for the ffn mix, the router and the shared expert (up to 19 MB a layer): 8 MiB
+/// unless TF_DS_PREFETCH_FFN_MIB (0 to 24, within the 32 MB cache).
+fn ffnBudget(text: ?[]const u8) !u64 {
+    const mib = std.fmt.parseInt(u64, text orelse return prefetch_budget / 2, 10) catch return error.BadSetting;
+    return if (mib <= 24) mib << 20 else error.BadSetting;
+}
+
+test "the ffn prefetch budget: 8 MiB unless set, refused outside the cache" {
+    try std.testing.expectEqual(@as(u64, 8 << 20), try ffnBudget(null));
+    try std.testing.expectEqual(@as(u64, 14 << 20), try ffnBudget("14"));
+    try std.testing.expectError(error.BadSetting, ffnBudget("25"));
+    try std.testing.expectError(error.BadSetting, ffnBudget("x"));
+}
 
 /// An mHC mix's weights hc_*_fn: fp32 [24, hc * d].
 fn hcFnBytes(c: anytype) u64 {
@@ -1005,8 +1022,52 @@ const Carry = struct {
 /// before each Engram layer, whose rows the host reads between the stretches): a stretch is captured the first time
 /// its (rows, bucket, stretch) comes up and replayed after, with what it leaves. The same launches with the same
 /// arguments as the eager round, so the same bytes.
+/// The captured graphs all the profiles' banks may hold together. A stretch's graph forks the prefetch stream, and HIP
+/// keeps 8 MiB of host memory for such a graph until it is destroyed; row counts, context buckets and profiles make
+/// hundreds of keys, which took 3 GiB in a few hours of serving. Past the cap the least recently run graph goes and is
+/// captured again if its key returns. Ranks see the same rounds, so they evict alike.
+pub const GraphPool = struct {
+    cap: usize = 96,
+    tick: u64 = 0,
+    evicted: u64 = 0,
+    banks: [4]?*Graphs = @splat(null),
+
+    fn total(p: *const GraphPool) usize {
+        var n: usize = 0;
+        for (p.banks) |b| n += if (b) |g| g.count() else 0;
+        return n;
+    }
+
+    fn oldest(p: *const GraphPool) ?struct { bank: *Graphs, key: Graphs.Key } {
+        var used: u64 = std.math.maxInt(u64);
+        var found: ?struct { bank: *Graphs, key: Graphs.Key } = null;
+        for (p.banks) |b| {
+            const g = b orelse continue;
+            var it = g.map.iterator();
+            while (it.next()) |en| if (en.value_ptr.used < used) {
+                used = en.value_ptr.used;
+                found = .{ .bank = g, .key = en.key_ptr.* };
+            };
+        }
+        return if (found) |f| .{ .bank = f.bank, .key = f.key } else null;
+    }
+
+    /// Room for one more graph. The stream drains first: a graph may still be running.
+    fn makeRoom(p: *GraphPool, s: gpu.Stream) !void {
+        if (p.cap == 0 or p.total() < p.cap) return;
+        try s.synchronize();
+        while (p.total() >= p.cap) {
+            const x = p.oldest() orelse return;
+            var en = x.bank.map.fetchRemove(x.key).?;
+            en.value.exec.deinit();
+            p.evicted += 1;
+        }
+    }
+};
+
 pub const Graphs = struct {
     gpa: std.mem.Allocator,
+    pool: ?*GraphPool = null,
     map: std.AutoHashMapUnmanaged(Key, Entry) = .empty,
     /// Since open: stretches captured, stretches run from a capture, stretches run eagerly in a forced-eager round.
     captured: u64 = 0,
@@ -1018,7 +1079,7 @@ pub const Graphs = struct {
     eager_every: u64 = 0,
 
     pub const Key = struct { rows: u32, bucket: u64, stretch: u32, token_only: bool = false };
-    const Entry = struct { exec: gpu.graph.Exec, start: Carry, end: Carry };
+    const Entry = struct { exec: gpu.graph.Exec, start: Carry, end: Carry, used: u64 = 0 };
 
     pub fn init(gpa: std.mem.Allocator) Graphs {
         return .{ .gpa = gpa };
@@ -1031,6 +1092,12 @@ pub const Graphs = struct {
         g.* = undefined;
     }
 
+    fn stamp(g: *Graphs) u64 {
+        const p = g.pool orelse return 0;
+        p.tick += 1;
+        return p.tick;
+    }
+
     /// The captured stretches.
     pub fn count(g: *const Graphs) usize {
         return g.map.count();
@@ -1040,6 +1107,7 @@ pub const Graphs = struct {
         if (g.map.getPtr(key)) |en| {
             if (!std.meta.eql(en.start, cy.*)) return error.GraphStateMismatch;
             try en.exec.launchOn(e.s);
+            en.used = g.stamp();
             g.replayed += 1;
             cy.* = en.end;
             rd.kk = cy.kk;
@@ -1047,6 +1115,7 @@ pub const Graphs = struct {
             rd.has_cblk = cy.has_cblk;
             return;
         }
+        if (g.pool) |p| try p.makeRoom(e.s);
         const start = cy.*;
         try gpu.graph.beginCapture(e.s, .thread_local);
         stretch(e, rd, ch, cs, rings, cy, li, end, null) catch |err| {
@@ -1060,11 +1129,29 @@ pub const Graphs = struct {
         defer graph.deinit();
         var exec = try graph.instantiate();
         errdefer exec.deinit();
-        try g.map.put(g.gpa, key, .{ .exec = exec, .start = start, .end = cy.* });
+        try g.map.put(g.gpa, key, .{ .exec = exec, .start = start, .end = cy.*, .used = g.stamp() });
         g.captured += 1;
         try exec.launchOn(e.s);
     }
 };
+
+test "the graph pool counts every bank and picks the least recently run stretch" {
+    var pool: GraphPool = .{ .cap = 3 };
+    var a = Graphs.init(std.testing.allocator);
+    defer a.map.deinit(a.gpa);
+    var b = Graphs.init(std.testing.allocator);
+    defer b.map.deinit(b.gpa);
+    a.pool = &pool;
+    b.pool = &pool;
+    pool.banks[0] = &a;
+    pool.banks[2] = &b;
+    try std.testing.expect(pool.oldest() == null);
+    for ([_]*Graphs{ &a, &b, &a }, 1..) |g, r| try g.map.put(g.gpa, .{ .rows = @intCast(r), .bucket = 1024, .stretch = 0 }, .{ .exec = undefined, .start = undefined, .end = undefined, .used = g.stamp() });
+    try std.testing.expectEqual(@as(usize, 3), pool.total());
+    a.map.getPtr(.{ .rows = 1, .bucket = 1024, .stretch = 0 }).?.used = a.stamp(); // run again: rows 2 is now the oldest
+    const x = pool.oldest().?;
+    try std.testing.expect(x.bank == &b and x.key.rows == 2);
+}
 
 /// A round of these rows through every layer and the head: rd.logits [R, vocab] and rd.taps. The caches (ring, the
 /// compressed rows, the positional store) are the prompt's, extended by the rows; eh: the Engram host (the rows' n-grams
@@ -1153,7 +1240,7 @@ fn stretch(e: *const Engine, rd: *Round, ch: *const Chunk, cs: *const Caches, ri
     const d = c.hidden;
     if (li == 0) {
         try rd.mark(e, .start);
-        try tri_basic.embedInit(t, w.embed, rd.ids, cy.h, cy.pre, R, d, c.hc);
+        try tri_basic.embedInit(t, if (e.embed_file != null) rd.h_alt else w.embed, rd.ids, cy.h, cy.pre, R, d, c.hc);
         try rd.mark(e, .embed);
     }
     var sh = cy.sh;

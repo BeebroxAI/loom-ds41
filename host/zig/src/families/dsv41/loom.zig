@@ -38,11 +38,14 @@ pub const Kernels = struct {
     kv_pair: gpu.Function,
     dense_f16_mv: gpu.Function,
     dense_f16_mm: gpu.Function,
+    dense_fp8_mv: gpu.Function,
+    dense_fp8_mm: gpu.Function,
     work: gpu.DeviceBuffer,
 
     pub fn load(kit: *const gpu.Kit) !Kernels {
         const prefix = "loom.";
         const DenseF16 = @import("hip_load.zig").params.DenseF16;
+        const DenseFp8 = @import("hip_load.zig").params.DenseFp8;
         return .{
             .head = try kit.function(prefix ++ "mul1_5120_k6_p8", &.{}),
             .engram4 = try kit.function(prefix ++ "mul1_3072_k4_p8", &.{}),
@@ -58,6 +61,8 @@ pub const Kernels = struct {
             .kv_pair = try kit.function(prefix ++ "kv_pair", &.{}),
             .dense_f16_mv = (try gpu.Kernel(prefix ++ "dense_f16_mv", DenseF16).bind(kit, &.{})).f,
             .dense_f16_mm = (try gpu.Kernel(prefix ++ "dense_f16_mm", DenseF16).bind(kit, &.{})).f,
+            .dense_fp8_mv = (try gpu.Kernel(prefix ++ "dense_fp8_mv", DenseFp8).bind(kit, &.{})).f,
+            .dense_fp8_mm = (try gpu.Kernel(prefix ++ "dense_fp8_mm", DenseFp8).bind(kit, &.{})).f,
             .work = try gpu.DeviceBuffer.alloc(kit.d, waves * max_n * @sizeOf(f32)),
         };
     }

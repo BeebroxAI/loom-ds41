@@ -61,6 +61,8 @@ pub const tcp_wire = @import("tcp_wire.zig");
 pub const tcp_coll = @import("tcp_coll.zig");
 pub const blas = @import("blas.zig");
 pub const dense = @import("dense.zig");
+pub const embed_file = @import("embed_file.zig");
+pub const fp8 = @import("fp8.zig");
 /// HIP builds only: the helpers from the AMD kit (a CUDA build never references it).
 pub const hip_load = @import("hip_load.zig");
 
@@ -70,6 +72,8 @@ test {
     refAll(@import("config.zig"));
     refAll(native);
     refAll(rank_cache);
+    refAll(embed_file);
+    refAll(fp8);
     refAll(plan);
     refAll(engram);
     refAll(checkpoint);
