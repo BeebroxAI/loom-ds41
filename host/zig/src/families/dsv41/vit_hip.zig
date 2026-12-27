@@ -139,6 +139,9 @@ pub const Tower = struct {
     work: ?gpu.DeviceBuffer = null,
     work_n: usize = 0,
     work_l: usize = 0,
+    // pinned: a picture's inputs, then its rows. The encoder thread copies on its own stream only: a blocking copy goes
+    // through the null stream, which fails, and breaks the capture, while the lane thread captures a graph.
+    pinned: ?gpu.HostBuffer = null,
     // the host's RoPE tables of the last picture, [n, 32] each
     cos: std.ArrayList(f32) = .empty,
     sin: std.ArrayList(f32) = .empty,
@@ -206,6 +209,7 @@ pub const Tower = struct {
 
     pub fn close(tw: *Tower) void {
         if (tw.work) |*w| w.free();
+        if (tw.pinned) |*p| p.free();
         tw.weights.free();
         tw.cos.deinit(tw.gpa);
         tw.sin.deinit(tw.gpa);
@@ -246,7 +250,10 @@ pub const Tower = struct {
         const need = Work.plan(0, n, l).bytes;
         if (tw.work) |*w| w.free();
         tw.work = null;
+        if (tw.pinned) |*p| p.free();
+        tw.pinned = null;
         tw.work = try gpu.DeviceBuffer.alloc(tw.d, need);
+        tw.pinned = try gpu.HostBuffer.alloc(tw.d, n * (patch_in * 2 + 2 * 32 * 4));
         tw.work_n = n;
         tw.work_l = l;
         try tw.cos.ensureTotalCapacity(tw.gpa, n * 32);
@@ -266,12 +273,16 @@ pub const Tower = struct {
         if (n == 0 or patches.len != n * patch_in or g.n_vit_h > merge * g.n_llm_h or g.n_vit_w > merge * g.n_llm_w) return error.BadImagePayload;
         const w = Work.plan(tw.work.?.ptr, n, l);
         const s = tw.stream;
-        // the previous picture's work is done before its inputs are overwritten (blocking copies on the null stream)
+        // the previous picture's copies are done before the pinned inputs are overwritten
         try s.synchronize();
         try ropeTables(g, &tw.cos, &tw.sin);
-        try gpu.copyH2D(tw.d, w.patches, std.mem.sliceAsBytes(patches));
-        try gpu.copyH2D(tw.d, w.cos, std.mem.sliceAsBytes(tw.cos.items));
-        try gpu.copyH2D(tw.d, w.sin, std.mem.sliceAsBytes(tw.sin.items));
+        var at: usize = 0;
+        for ([_]u64{ w.patches, w.cos, w.sin }, [_][]const u8{ std.mem.sliceAsBytes(patches), std.mem.sliceAsBytes(tw.cos.items), std.mem.sliceAsBytes(tw.sin.items) }) |dst, bytes_in| {
+            const staged = tw.pinned.?.bytes[at..][0..bytes_in.len];
+            @memcpy(staged, bytes_in);
+            try gpu.uploadPinned(tw.d, s, dst, staged);
+            at += bytes_in.len;
+        }
         try Probe.call(probe, "cos", 0, w.cos, n * 32 * 4);
         try Probe.call(probe, "sin", 0, w.sin, n * 32 * 4);
         try linear(tw.k, s, w.patches, tw.patch_w, tw.patch_b, w.x, n, dim, patch_in);
@@ -289,6 +300,20 @@ pub const Tower = struct {
         try linear(tw.k, s, w.a1, tw.al_w2, tw.al_b2, w.rows, l, model_dim, model_dim);
         try Probe.call(probe, "rows", 0, w.rows, l * model_dim * 2);
         return w.rows;
+    }
+
+    /// Device bytes to any host memory once the tower's stream has passed its work, in pieces of the pinned buffer.
+    pub fn download(tw: *Tower, out: []u8, src: u64) !void {
+        const pin = tw.pinned.?.bytes;
+        try tw.stream.synchronize(); // (an input copy may still read the pinned bytes)
+        var at: usize = 0;
+        while (at < out.len) {
+            const n = @min(pin.len, out.len - at);
+            try gpu.downloadPinned(tw.d, tw.stream, pin[0..n], src + at);
+            try tw.stream.synchronize();
+            @memcpy(out[at..][0..n], pin[0..n]);
+            at += n;
+        }
     }
 
     fn block(tw: *Tower, b: Block, w: Work, n: usize) !void {

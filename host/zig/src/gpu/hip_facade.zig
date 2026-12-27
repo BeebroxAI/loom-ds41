@@ -49,6 +49,12 @@ pub fn uploadPinned(d: *const Driver, stream: Stream, dst: u64, pinned: []const 
     try d.check(d.api.hipMemcpyHtoDAsync(abi.ptr(dst), @constCast(pinned.ptr), pinned.len, stream.handle), "hipMemcpyHtoDAsync");
 }
 
+/// Device bytes at `src` to pinned host memory in `stream`'s order; readable once the stream passed the copy.
+pub fn downloadPinned(d: *const Driver, stream: Stream, pinned: []u8, src: u64) Error!void {
+    if (pinned.len == 0) return;
+    try d.check(d.api.hipMemcpyDtoHAsync(pinned.ptr, abi.ptr(src), pinned.len, stream.handle), "hipMemcpyDtoHAsync");
+}
+
 pub fn streamCapturing(s: Stream) Error!bool {
     return s.capturing();
 }
