@@ -393,6 +393,11 @@ tower on rank 0. Everything above about `text` still holds: a text rank opens, l
   bitwise; CUDA's vit.zig bytes differ too), mean row cosine of the aligner rows on six pictures (2026-11-10): 0.9978 to
   0.9997 against the release's FP32 torch tower, 0.9993 to 0.9998 against its BF16 CUDA run (the release's own BF16
   run is 0.9977 to 0.9998 against FP32); the release's prep gave the same patches on all six.
+- **Matrix-unit kernels:** the served tower takes `kernels/vision_wmma.hip` (embedded with `decode.hsaco`) for its
+  linears and attention: fp16 operands, fp32 sums, `v_exp_f32`. Its bytes are not the declared arithmetic's, so the
+  byte gate above covers only the kit's kernels (`Kernels.fast` null). Against an FP32 torch tower on 23 pictures
+  (2026-12-29) the mean row cosine is 0.99924, the declared kernels' 0.99928. A full-size picture encodes in about
+  0.85 s instead of 3.2 s on gfx1151.
 - **Assets:** rank 0 reads the 266 tower tensors (926 MiB BF16) from `TF_DS_VISION_DIR`, a one-shard sidecar made by
   `tools/dsv41-zig/kit/make_vision_sidecar.py` from any checkpoint that holds them (the LibertAI EXL3 1017 checkpoint's
   equal the release's: identity `32e3e2cc...`). Both ranks read the image routing biases from

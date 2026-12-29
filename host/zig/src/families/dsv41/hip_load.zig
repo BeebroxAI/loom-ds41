@@ -137,6 +137,11 @@ pub fn vision(kit: *const gpu.Kit) !?vit_hip.Kernels {
         .gelu = try optional(kit, "vision.gelu", vp.Gelu) orelse return error.MissingKernel,
         .unfold = try optional(kit, "vision.unfold", vp.Unfold) orelse return error.MissingKernel,
         .span = try optional(kit, "vision.span", vp.Span) orelse return error.MissingKernel,
+        .fast = if (try optional(kit, "loom.tf_ds_vision_linear_wmma", vp.Linear)) |linear| .{ // (embedded: loom.images)
+            .linear = linear,
+            .qkv = try bind(kit, "loom.tf_ds_vision_qkv_wmma", vp.FastQkv),
+            .attention = try bind(kit, "loom.tf_ds_vision_attention_wmma", vp.FastAttention),
+        } else null,
     };
     return k;
 }
@@ -587,6 +592,13 @@ test "every launcher packs exactly the parameter list its kernel is bound with" 
     try expectPacked(vit_hip.add(&vk, s, 0x1000, 0x2000, 8418 * 1024), .{.{ vk.add, vp.Add }});
     try expectPacked(vit_hip.rope(&vk, s, 0x1000, 0x2000, 0x3000, 8418), .{.{ vk.rope, vp.Rope }});
     try expectPacked(vit_hip.attention(&vk, s, 0x1000, 0x2000, 8418), .{.{ vk.attention, vp.Attention }});
+    const fk: vit_hip.Kernels.Fast = .{ .linear = fake(&n), .qkv = fake(&n), .attention = fake(&n) };
+    var fast = vk;
+    fast.fast = fk;
+    try expectPacked(vit_hip.linear(&fast, s, 0x1000, 0x2000, 0x3000, 0x4000, 8418, 3072, 1024), .{.{ fk.linear, vp.Linear }});
+    try expectPacked(vit_hip.linear(&fast, s, 0x1000, 0x2000, 0x3000, 0x4000, 8418, 1024, 588), .{.{ vk.linear, vp.Linear }});
+    try expectPacked(vit_hip.fastQkv(fk, s, 0x1000, 0x2000, 0x3000, 0x4000, 8418), .{.{ fk.qkv, vp.FastQkv }});
+    try expectPacked(vit_hip.fastAttention(fk, s, 0x1000, 0x2000, 8418), .{.{ fk.attention, vp.FastAttention }});
     try expectPacked(vit_hip.siluMul(&vk, s, 0x1000, 0x2000, 8418), .{.{ vk.silu_mul, vp.SiluMul }});
     try expectPacked(vit_hip.gelu(&vk, s, 0x1000, 968 * 5120), .{.{ vk.gelu, vp.Gelu }});
     try expectPacked(vit_hip.unfold(&vk, s, 0x1000, 0x2000, .{ .best_h = 1078, .best_w = 1918, .n_vit_h = 77, .n_vit_w = 137, .n_llm_h = 26, .n_llm_w = 46 }), .{.{ vk.unfold, vp.Unfold }});

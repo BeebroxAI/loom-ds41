@@ -28,6 +28,11 @@ pub const Kernels = struct {
     gelu: gpu.Function,
     unfold: gpu.Function,
     span: gpu.Function,
+    fast: ?Fast = null, // null: the declared arithmetic throughout (the reference check)
+
+    /// kernels/vision_wmma.hip: the linears and the attention on the matrix units, fp16 operands and fp32 sums. Not
+    /// the declared arithmetic's bytes; against FP32 the rows are as close as those are.
+    pub const Fast = struct { linear: gpu.Function, qkv: gpu.Function, attention: gpu.Function };
 };
 
 /// The parameter lists vision.hip's kernels take, field for field in the order the launchers below add them.
@@ -36,6 +41,8 @@ pub const params = struct {
     pub const RmsNorm = extern struct { x: u64, w: u64, out: u64, rows: i32, d: i32, eps: f32 };
     pub const Attention = extern struct { qkv: u64, attn: u64, n: i32, d: i32 };
     pub const Rope = extern struct { qkv: u64, cos: u64, sin: u64, n: i32, d: i32, heads: i32, hd: i32 };
+    pub const FastQkv = extern struct { qkv: u64, cos: u64, sin: u64, out: u64, n: i32, np: i32 };
+    pub const FastAttention = extern struct { qkv: u64, attn: u64, n: i32, np: i32 };
     pub const Add = extern struct { x: u64, y: u64, n: i64 };
     pub const SiluMul = extern struct { gu: u64, mid: u64, n: i32, i: i32 };
     pub const Gelu = extern struct { v: u64, n: i64 };
@@ -223,7 +230,7 @@ pub const Tower = struct {
         qkv: u64, // bf16 [n, 3072]
         attn: u64, // bf16 [n, 1024]
         tmp: u64, // bf16 [n, 1024]: wo's and w2's output
-        gu: u64, // bf16 [n, 5632]
+        gu: u64, // bf16 [n, 5632]; during a block's attention, Fast's q, k and v: fp16 [3, 16, padded(n), 64]
         mid: u64, // bf16 [n, 2816]
         cos: u64,
         sin: u64, // fp32 [n, 32]
@@ -234,7 +241,7 @@ pub const Tower = struct {
 
         fn plan(base: u64, n: usize, l: usize) Work {
             var at: usize = 0;
-            const sizes = [_]usize{ n * patch_in * 2, n * dim * 2, n * dim * 2, n * 3 * dim * 2, n * dim * 2, n * dim * 2, n * 2 * inter * 2, n * inter * 2, n * 32 * 4, n * 32 * 4, l * unfold_dim * 2, l * model_dim * 2, l * model_dim * 2 };
+            const sizes = [_]usize{ n * patch_in * 2, n * dim * 2, n * dim * 2, n * 3 * dim * 2, n * dim * 2, n * dim * 2, @max(n * 2 * inter * 2, padded(n) * 3 * dim * 2), n * inter * 2, n * 32 * 4, n * 32 * 4, l * unfold_dim * 2, l * model_dim * 2, l * model_dim * 2 };
             var p: [sizes.len]u64 = undefined;
             for (sizes, 0..) |s, i| {
                 p[i] = base + at;
@@ -321,8 +328,13 @@ pub const Tower = struct {
         const k = tw.k;
         try rmsNorm(k, s, w.x, b.norm1, w.h, n);
         try linear(k, s, w.h, b.wqkv, b.bqkv, w.qkv, n, 3 * dim, dim);
-        try rope(k, s, w.qkv, w.cos, w.sin, n);
-        try attention(k, s, w.qkv, w.attn, n);
+        if (k.fast) |f| {
+            try fastQkv(f, s, w.qkv, w.cos, w.sin, w.gu, n);
+            try fastAttention(f, s, w.gu, w.attn, n);
+        } else {
+            try rope(k, s, w.qkv, w.cos, w.sin, n);
+            try attention(k, s, w.qkv, w.attn, n);
+        }
         try linear(k, s, w.attn, b.wo, b.bo, w.tmp, n, dim, dim);
         try add(k, s, w.x, w.tmp, n * dim);
         try rmsNorm(k, s, w.x, b.norm2, w.h, n);
@@ -339,7 +351,13 @@ pub const Tower = struct {
     }
 };
 
-/// y [m, o] bf16 = bf16(x [m, kk] . w [o, kk]^T (+ bias)), bias 0: none (a 128 x 128 output tile a block).
+/// Rows a picture's keys are padded to in Fast's attention (a tile of 64 keys).
+fn padded(n: usize) usize {
+    return std.mem.alignForward(usize, n, 64);
+}
+
+/// y [m, o] bf16 = bf16(x [m, kk] . w [o, kk]^T (+ bias)), bias 0: none (a 128 x 128 output tile a block; Fast's:
+/// 256 x 128, kk in whole tiles of 32, so the patch embed's 588 stays on the declared kernel).
 pub fn linear(k: *const Kernels, s: gpu.Stream, x: u64, w: u64, bias: u64, y: u64, m: usize, o: usize, kk: usize) !void {
     var a: gpu.Args = .{};
     a.add(x);
@@ -349,7 +367,31 @@ pub fn linear(k: *const Kernels, s: gpu.Stream, x: u64, w: u64, bias: u64, y: u6
     a.add(@as(i32, @intCast(m)));
     a.add(@as(i32, @intCast(o)));
     a.add(@as(i32, @intCast(kk)));
-    try gpu.launch.launch(k.linear, .{ .grid = .{ .x = @intCast((o + 127) / 128), .y = @intCast((m + 127) / 128) }, .block = .{ .x = 256 } }, s, &a);
+    const fast = if (kk % 32 == 0) k.fast else null;
+    const rows: usize = if (fast != null) 256 else 128;
+    try gpu.launch.launch(if (fast) |f| f.linear else k.linear, .{ .grid = .{ .x = @intCast((o + 127) / 128), .y = @intCast((m + rows - 1) / rows) }, .block = .{ .x = 256 } }, s, &a);
+}
+
+/// out = q and k rotated by the picture's tables, and v, by head, from qkv [n, 3072] (Work.gu's layout).
+pub fn fastQkv(f: Kernels.Fast, s: gpu.Stream, qkv: u64, cos_t: u64, sin_t: u64, out: u64, n: usize) !void {
+    var a: gpu.Args = .{};
+    a.add(qkv);
+    a.add(cos_t);
+    a.add(sin_t);
+    a.add(out);
+    a.add(@as(i32, @intCast(n)));
+    a.add(@as(i32, @intCast(padded(n))));
+    try gpu.launch.launch(f.qkv, .{ .grid = .{ .x = blocksFor(padded(n) * 3 * dim / 2, 256) }, .block = .{ .x = 256 } }, s, &a);
+}
+
+/// attention's output from fastQkv's (a block per 256 rows and head).
+pub fn fastAttention(f: Kernels.Fast, s: gpu.Stream, qkv: u64, attn: u64, n: usize) !void {
+    var a: gpu.Args = .{};
+    a.add(qkv);
+    a.add(attn);
+    a.add(@as(i32, @intCast(n)));
+    a.add(@as(i32, @intCast(padded(n))));
+    try gpu.launch.launch(f.attention, .{ .grid = .{ .x = blocksFor(n, 256), .y = heads }, .block = .{ .x = 256 } }, s, &a);
 }
 
 /// out [rows, 1024] = RMSNorm(x) * w (eps 1e-6), one wave a row.
