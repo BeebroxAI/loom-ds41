@@ -93,7 +93,7 @@ Three ready-to-use deployment paths are in this repo:
 |---|---|
 | **[`docs/INSTALLATION.md`](docs/INSTALLATION.md)** | Step-by-step installation, all configs, all env vars, RDMA/SSD setup and troubleshooting |
 | **[`deploy/1214-18091-production/`](deploy/1214-18091-production/)** | Byte-exact live `pair.sh`, `dsv41-1214-loom-ab.service`, `serve-1214.conf`, `adapters.sh`, `Makefile`, `switch.sh` with SHA-256 manifest |
-| **[`runtime-oneproc/`](runtime-oneproc/)** | Source, build script and README for the self-contained one-process runtime bundle (`ds41-oneproc-runtime-20261224.tar.gz` in the release): static launchers, 29 HIP/verbs libs, bundled `mlx5` verbs provider, Loom HIP kernel kit and SSD tweaks helper |
+| **[`runtime-oneproc/`](runtime-oneproc/)** | Source, build script and README for the self-contained one-process runtime bundle (`ds41-oneproc-runtime-20261230.tar.gz` in the [30 December release](https://github.com/BeebroxAI/loom-ds41/releases/tag/1214-strix-halo-encoder-20261230)): engine, static launchers, HIP/ROCm and verbs libraries with their GPU kernels, HIP kernel kit and SSD tweaks helper |
 | **[`runtime-oneproc/ssd-tweaks.sh`](runtime-oneproc/ssd-tweaks.sh)** | NVMe/SSD settings helper (`--print` non-root, `--apply` root) |
 
 Quick test against a running server:
