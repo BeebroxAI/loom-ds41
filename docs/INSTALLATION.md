@@ -1,14 +1,14 @@
 # Installation and Configuration — DeepSeek-V4.1-Flash-1214 on 2× Strix Halo
 
-This guide documents the exact stack running in production today on the Strix pair (verified 2026-12-24, engine and unit updated 2026-12-25). Every path, hash pin, environment variable, command-line flag and upstream download source below was read from the live production processes and upstream manifests, not inferred.
+This guide documents the exact stack running in production today on the Strix pair (verified 2026-12-24; engine, launcher and unit updated 2026-12-30). Every path, hash pin, environment variable, command-line flag and upstream download source below was read from the live production processes and upstream manifests, not inferred.
 
 - **Current production deployment:** unit `dsv41-1214-loom-ab.service`, HTTP on `192.168.88.240:18091` (bind host is set by `SERVE_HOST` in `serve-1214.conf`).
-- **Engine source (this repo):** branch `agent/ds41-18091-fp8-20261225`, code tag **`1214-18091-prod-fp8-20261225`**.
+- **Engine source (this repo):** branch `agent/ds41-18091-fp8-20261225`, code tag **`1214-18091-prod-encoder-20261230`**.
 - **Live deployment scripts:** `deploy/1214-18091-production/` in `main` — byte-identical to the running deployment (SHA-256s listed in section 9).
 - **Production engine binaries:**
-  - `tensorfold-native` SHA-256 `314aa71737119dc62b928c106aab9a57cdb7f0c5ae6eb1f992b4d939b7b74159`
-  - `tf-dsv41-lanes` SHA-256 `b87a9409163193d3d223ef4edd509a372dd6219967a93ca3297c9a07ea085a27`
-- **Prebuilt bundle:** `ds41-oneproc-runtime-20261224.tar.gz` contains the previous engine. Build from the tag (Path B) to get the current one.
+  - `tensorfold-native` SHA-256 `29316e4868cee9e4fcbbb28828f65e2458a962c207abb008612593abf602c3a9`
+  - `tf-dsv41-lanes` SHA-256 `680d287fcc2718995c98e15192189973290645150284d755be05c65542168682`
+- **Prebuilt bundle:** `ds41-oneproc-runtime-20261224.tar.gz` contains the 24 December engine. Build from the tag (Path B) to get the current one.
 
 ---
 
@@ -40,6 +40,7 @@ This guide documents the exact stack running in production today on the Strix pa
 | ROCm | **ROCm 10.0** installed in **`$HOME/opt/rocm-10.0`** (`lib/libamdhip64.so.7` and `lib/llvm/lib` checked at startup) | Running `tensorfold-native` and `tf-dsv41-lanes` |
 | ROCm `hipcc` | `/opt/rocm/bin/hipcc` (clang 23 on ROCm 10.0) or `$HOME/opt/rocm-10.0` `hipcc` | Building HIP kernel objects |
 | Zig | **0.17.0** (`~/opt/zig/zig`) | Compiling host/engine Zig sources and CPU input tools |
+| Loom SDK | **`hrx-loom` 0.3.0** from PyPI in a venv at `~/loom/.venv` (or `make SDK=<venv>/bin`) | `loom-compile`, which builds `build/ds41.hsaco` |
 | `libibverbs` + Mellanox provider | System `libibverbs.so.1` with `/etc/libibverbs.d/mlx5.driver` (`libmlx5-rdmav64.so`) | RoCE v2 transport (unless using the bundled verbs libs from `runtime-oneproc`) |
 | Python input-tool environment | Python 3.13 venv at `~/venvs/tfp-inputs` with exact pins in `host/tools/dsv41-hip/requirements-inputs.lock.txt` (`numpy 2.3.5`, `tokenizers 0.22.1`, `torch 2.9.0+cpu`) | `prepare_inputs.sh` and `verify_inputs.sh` (CPU-only, once per bundle) |
 | AOT Triton aux kernel kit | Built once per Triton pin per `host/tools/dsv41-hip/tri/README.md` into `~/tfp/tri/kit/gfx1151` | `native-hip` build (`-Dhip-triton-kit=...`) and prompt aux kernels |
@@ -134,7 +135,7 @@ Download from the GitHub release <https://github.com/BeebroxAI/loom-ds41/release
 
 What it contains and what is verified:
 - `bin/ds41-rank0` and `bin/ds41-rank1` are **29 KB static musl launchers** that set library/driver environment and `execve` straight into the engine ELF. After `execve` there is **one engine process per node** — no Python serving process, no wrapper process left alive.
-- `engine/` holds `tensorfold-native` and `tf-dsv41-lanes` (the exact fail-fast hashes above).
+- `engine/` holds the 24 December `tensorfold-native` and `tf-dsv41-lanes`, not the current binaries listed at the top of this guide.
 - `lib/` bundles all **29 userspace HIP/verbs libraries** (`libamdhip64`, `libhsa-runtime64`, `libhipblas`, `libamd_comgr`, LLVM deps and `libibverbs` / `libmlx5` provider). Verified loading in `env -i` with zero system ROCm or `/usr/lib` libraries on `LD_LIBRARY_PATH`.
 - `IBV_DRIVERS` points at the bundled `mlx5` provider directory; verified to open the ConnectX-5 device (`ibv_open_device` + `ibv_query_device`) in a clean environment.
 - `share/hip/dsv41/` holds the 14 MB Loom HIP kernel kit, auto-supplied via `--hip-kit` to rank 1.
@@ -150,26 +151,31 @@ Build on a machine with Zig 0.17, ROCm 10.0 `hipcc` and git. The deployment rule
 # 1. Clone and check out the exact production code tag
 git clone https://github.com/BeebroxAI/loom-ds41.git
 cd loom-ds41
-git checkout 1214-18091-prod-fp8-20261225         # self-contained tree, includes the live pair.sh
-export PATH="$HOME/opt/zig:$PATH"
+git checkout 1214-18091-prod-encoder-20261230     # self-contained tree, includes the live pair.sh
+ZB="bash host/tools/dsv41-hip/zig_build.sh -Drocm=$HOME/opt/rocm-10.0 -Dhipcc=$HOME/opt/rocm-10.0/bin/hipcc"
 
-# 2. Build CPU input tools (tf-dsv41-rank-cache, tf-dsv41-check), no GPU needed
-cd host
-bash tools/dsv41-hip/zig_build.sh install
+# 2. Build the CPU input tools (tf-dsv41-rank-cache, tf-dsv41-check), no GPU needed
+$ZB dsv41-cpu
 
-# 3. Build host tests, native HIP engine and the gfx1151 HIP kernel kit
-make -C .. ds41.hsaco decode.hsaco || true        # pre-generates ../build/ds41.hsaco / decode.hsaco embedded by loom.zig
-zig build ds41-loom -j4 -Dhipcc=/opt/rocm/bin/hipcc
-zig build native-hip -j4 -Doptimize=ReleaseFast -Dhipcc=/opt/rocm/bin/hipcc
-# Unit tests (host + server):
-zig build test-dsv41-hip-host -j4 -Dhipcc=/opt/rocm/bin/hipcc
-zig build test-server -j4 -Dhipcc=/opt/rocm/bin/hipcc
-cd ..
+# 3. Build the kernels (build/ds41.hsaco, build/decode.hsaco) and the two rank binaries that embed them
+make ranks
+
+# 4. Build the gfx1151 HIP kernel kit
+$ZB dsv41-hip-kit -Dhip-triton-kit=$HOME/tfp/tri/kit/gfx1151
+
+# 5. Unit tests (host and server), no GPU needed
+$ZB test-dsv41-hip-host
+$ZB test-server
 ```
+
+These commands were run on a fresh clone of the tagged commit on 2026-12-30 and all succeeded. `zig_build.sh` finds Zig at `~/opt/zig/zig` (set `ZIG` to change it) and runs on cores 8-15 and 24-31. Zig prints `failed command:` for steps that only gave a warning, so judge a step by its exit code.
+
+**Your binary hashes will differ from ours.** The fresh clone gave the same kernels and the same code and data sections as production, but not the same file hashes. What matters is that both nodes run the same files.
 
 Build outputs:
 - `host/zig-out/native-hip/bin/tensorfold-native` and `host/zig-out/native-hip/bin/tf-dsv41-lanes`
 - HIP kernel kit directory `host/zig-out/native-hip/share/tensorfold/hip/gfx1151/dsv41/` (contains `manifest.json` with per-object SHA-256s; `TF_GPU_STRICT=1` in production requires every launched kernel to come from the kit manifest).
+- Production still runs an earlier build of this kit (manifest `43c0b892…`, pinned in `pair.sh`). A fresh kit has a different manifest hash, so update that pin (section 7). We have not served with a kit built from this tag.
 
 ## 5. Prepare inputs bundle and rank caches (CPU-only, once per checkpoint)
 
@@ -182,6 +188,7 @@ python3 -m venv ~/venvs/tfp-inputs
 MODEL=~/models/tf-port/1214/ds1214-exl3-v3-2.9bpw
 ENGRAM=~/models/tf-port/1214/ds1214-engram
 BUNDLE=~/models/tf-port/inputs-tp2-8aa45ea4        # OUT_DIR must be new or empty
+export TFP_BIN=$PWD/host/zig-out/dsv41-cpu/bin    # the CPU tools from Path B, step 2
 
 # 4th argument ROWS = 1048576 so RoPE tables have 1,048,576 rows (default is only 65,536,
 # which cannot serve CONTEXT=524288 — serve_lib.sh enforces CONTEXT <= rows - 49).
@@ -213,7 +220,7 @@ On **both** `strix4` and `strix3`:
 DEST=~/loom/deepseek-v4.1-flash-1214-18091
 mkdir -p "$DEST"
 # Copy your engine checkout (with host/ built) to $DEST on strix4, and rsync host/ + binaries to strix3
-# (or check out tag 1214-18091-prod-fp8-20261225 and copy the same binaries into host/zig-out/native-hip/bin/ on both).
+# (or check out tag 1214-18091-prod-encoder-20261230 and copy the same binaries into host/zig-out/native-hip/bin/ on both).
 
 # Copy the 6 deployment files from main's deploy/1214-18091-production/ into $DEST:
 cp pair.sh dsv41-1214-loom-ab.service serve-1214.conf adapters.sh Makefile switch.sh "$DEST/"
@@ -297,6 +304,7 @@ How production's systemd unit drives `pair.sh`:
   - `TF_DS_ENABLE_WIDE_T1=1` (loads `adapters/loop-1214` via `TF_DS_LOOP_MAX` → adds profile `-wide-t1`)
   - `TF_DS_ENABLE_LOOP_MAX=0` (profile `-max` off; `1` adds it)
   - `TF_DS_PREFETCH_FFN_MIB=16` (feed-forward weight prefetch; `pair.sh` defaults to 8)
+  - `TF_DS_TOWER_SLICE_MS=50` (pictures are encoded in turns of about 50 ms while replies run; `pair.sh` defaults to `0`, off)
   - `EnvironmentFile=-%t/%n.profiles` — BeebroxAIDash stages adapter selections here before starting (`dsv41-1214-loom-ab.service.profiles` in `$XDG_RUNTIME_DIR`), removed by `ExecStopPost` on clean stop.
 - Current production `/v1/models` returns **3 model IDs**:
   - `dsv41-1214-loom-ab` (base L1 profile, `profile == 0` — greedy output here is the bit-exact L1 reference)
@@ -314,15 +322,15 @@ Profiles and BeebroxAIDash:
 ## 9. Exact verified file SHA-256s for `deploy/1214-18091-production/`
 
 ```
-5617bc7c0b0864bce4c8aee23078c45a231143559789e7a2200f7d52062e5cbd  pair.sh
-55c901a93d9813af5dec6da65650e0f42016d3f4152bbd5a232ba117c5664563  dsv41-1214-loom-ab.service
+cdf3d082fa3d091946578442aa6004c198e52ff4c61c5277a18295f2686259cd  pair.sh
+1944b10ad7d24ef6c77f92137ecb67faaef1066f3ddb6401f470db0a6840fd4f  dsv41-1214-loom-ab.service
 209fb271e54f1b7e6f2fb38f811feed08cf761f59f8cb21d02d5b109f5cf3d3b  serve-1214.conf
 7f164cf1a21aa5eece15ef5d3b39df2022968e03e052a66fadad934ee7863701  adapters.sh
 0b32af58230bfa59b01861016b9bcfa6e88312241c25067a63846b6e40a341f6  Makefile
 a63cb3b0efe067610002886fd54fe52a9049f3ac28cb5bf08087cffa93717b7b  switch.sh
 ```
 
-These files are identical to the copies in tag `1214-18091-prod-fp8-20261225`.
+These files are identical to the copies in tag `1214-18091-prod-encoder-20261230`, except `Makefile`: the tag's copy also lists the new image kernels as a build dependency. It is only used for building.
 
 ## 10. Complete runtime environment-variable reference (live production process)
 
@@ -374,6 +382,7 @@ Captured from `/proc/<rank0 pid>/environ` and rank 1 `/proc/<pid>/cmdline` on th
 | `TF_DS_MODALITIES` / `TF_DS_VISION_DIR` / `TF_DS_IMAGE_TOKENS` / `TF_DS_IMAGE_ROWS_CACHE_MIB` | `text_image` / tower path / `32768` / `96` | Vision input handling |
 | `TF_DS_TINYERC1` / `TF_DS_LOOP_MAX` | `adapters/tiny-erc3` / `adapters/loop-1214` | Loaded adapter directories (env present when flags enabled) |
 | `TF_DS_PREFETCH_FFN_MIB` | `16` | Feed-forward weights prefetched into the GPU cache (MiB, 0 to 24) |
+| `TF_DS_TOWER_SLICE_MS` (rank 0) | `50` | While replies run, encode pictures in turns of about this many ms (0 to 9999; 0 = off, pictures encode freely beside replies) |
 | `TF_DS_GRAPHS_MAX` | `96` | Cap on captured HIP graphs (0 = no cap) |
 | `TF_DS_EMBED_FILE` | `0` | `1` reads the token embedding from the rank cache on disk (experimental) |
 

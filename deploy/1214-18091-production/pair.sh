@@ -85,6 +85,7 @@ prepare() {
     if [[ $RANK == 1 ]]; then SERVE_ENV+=(TF_DS_WEIGHT_CACHE=buffered); fi
     if [[ $RANK == 0 ]]; then
         SERVE_ENV+=(TF_DS_FILL_SLICE_ROWS="$slice_rows")
+        SERVE_ENV+=(TF_DS_TOWER_SLICE_MS="$tower_slice")
         SERVE_ENV+=(TF_FILL_SHARE="$fill_share" TF_FILL_CUT_IN="$fill_cut_in")
         # A single DSpark chain shares more experts at widths 4 and 5.
         # Concurrent windows still use the deployment's ROUND_MS profile.
@@ -171,7 +172,7 @@ pair() {
     local ssh=(ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=10 -o ServerAliveInterval=10 -o ServerAliveCountMax=3 strix3)
     local clean='env -i HOME="$HOME" USER="$USER" PATH=/usr/local/bin:/usr/bin:/bin bash -seuo pipefail'
     local code status=0
-    code=$(declare -f prepare run_rank rank1; declare -p fill_share fill_cut_in inline_hc stable_gtt scale_warm prompt_reads prompt_qd engram_trace slice_rows dspark policy interactive long streams index_topk sparse_index tinyerc1 loop_max wide_t1 graphs_max prefetch_ffn embed_file l2_dir tinyerc_pin bin_dir max_tokens_cap)
+    code=$(declare -f prepare run_rank rank1; declare -p fill_share fill_cut_in inline_hc stable_gtt scale_warm prompt_reads prompt_qd engram_trace slice_rows tower_slice dspark policy interactive long streams index_topk sparse_index tinyerc1 loop_max wide_t1 graphs_max prefetch_ffn embed_file l2_dir tinyerc_pin bin_dir max_tokens_cap)
     if [[ $1 == --dry-run ]]; then
         "${ssh[@]}" "$clean" <<<"$code"$'\nprepare 1 check' || status=1
         bash -seuo pipefail <<<"$code"$'\nprepare 0 check' || status=1
@@ -237,6 +238,9 @@ case "$slice_rows" in
     0|512|1024) ;;
     *) echo 'TF_DS_FILL_SLICE_ROWS must be 0, 512 or 1024' >&2; exit 2 ;;
 esac
+# While chats answer, images encode between their rounds, about this many ms each time (0: freely beside them).
+tower_slice=${TF_DS_TOWER_SLICE_MS-0}
+[[ $tower_slice =~ ^(0|[1-9][0-9]{0,3})$ ]] || { echo 'TF_DS_TOWER_SLICE_MS must be 0 through 9999 (ms; 0: off)' >&2; exit 2; }
 fill_share=${TF_DS_FILL_SHARE-25}
 [[ $fill_share =~ ^[0-9]{1,2}$ ]] && (( fill_share <= 90 )) || { echo 'TF_DS_FILL_SHARE must be 0 through 90 (percent)' >&2; exit 2; }
 fill_cut_in=${TF_DS_FILL_CUT_IN-4096}
@@ -287,4 +291,4 @@ fi
 local_scope=("${scope[@]}")
 if [[ $interactive == 1 && -n ${INVOCATION_ID:-} ]]; then local_scope=(); fi
 exec "${local_scope[@]}" env -i HOME="$HOME" USER="$USER" PATH=/usr/local/bin:/usr/bin:/bin \
-    bash -euo pipefail -c "$(declare -f prepare run_rank rank1 pair; declare -p fill_share fill_cut_in scope inline_hc stable_gtt scale_warm prompt_reads prompt_qd engram_trace slice_rows dspark policy interactive long streams index_topk sparse_index tinyerc1 loop_max wide_t1 graphs_max prefetch_ffn embed_file l2_dir tinyerc_pin bin_dir max_tokens_cap); pair $mode" pair.sh
+    bash -euo pipefail -c "$(declare -f prepare run_rank rank1 pair; declare -p fill_share fill_cut_in scope inline_hc stable_gtt scale_warm prompt_reads prompt_qd engram_trace slice_rows tower_slice dspark policy interactive long streams index_topk sparse_index tinyerc1 loop_max wide_t1 graphs_max prefetch_ffn embed_file l2_dir tinyerc_pin bin_dir max_tokens_cap); pair $mode" pair.sh
