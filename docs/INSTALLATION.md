@@ -8,7 +8,7 @@ This guide documents the exact stack running in production today on the Strix pa
 - **Production engine binaries:**
   - `tensorfold-native` SHA-256 `29316e4868cee9e4fcbbb28828f65e2458a962c207abb008612593abf602c3a9`
   - `tf-dsv41-lanes` SHA-256 `680d287fcc2718995c98e15192189973290645150284d755be05c65542168682`
-- **Prebuilt bundle:** `ds41-oneproc-runtime-20261224.tar.gz` contains the 24 December engine. Build from the tag (Path B) to get the current one.
+- **Prebuilt bundle:** `ds41-oneproc-runtime-20261230.tar.gz` contains these same two binaries (Path A). Don't use the 24 December bundle.
 
 ---
 
@@ -130,18 +130,26 @@ If you only want text serving, set `MODALITIES=text` in `serve-1214.conf` and up
 
 ### Path A — Prebuilt self-contained one-process bundle (fastest to test)
 
-Download from the GitHub release <https://github.com/BeebroxAI/loom-ds41/releases/tag/1214-strix-halo-failfast-20261224>:
-`ds41-oneproc-runtime-20261224.tar.gz` (140 MB) and `ds41-oneproc-runtime-20261224.tar.gz.sha256`.
+Download from the GitHub release <https://github.com/BeebroxAI/loom-ds41/releases/tag/1214-strix-halo-encoder-20261230>:
+`ds41-oneproc-runtime-20261230.tar.gz` (194 MiB) and `ds41-oneproc-runtime-20261230.tar.gz.sha256`.
 
 What it contains and what is verified:
-- `bin/ds41-rank0` and `bin/ds41-rank1` are **29 KB static musl launchers** that set library/driver environment and `execve` straight into the engine ELF. After `execve` there is **one engine process per node** — no Python serving process, no wrapper process left alive.
-- `engine/` holds the 24 December `tensorfold-native` and `tf-dsv41-lanes`, not the current binaries listed at the top of this guide.
-- `lib/` bundles all **29 userspace HIP/verbs libraries** (`libamdhip64`, `libhsa-runtime64`, `libhipblas`, `libamd_comgr`, LLVM deps and `libibverbs` / `libmlx5` provider). Verified loading in `env -i` with zero system ROCm or `/usr/lib` libraries on `LD_LIBRARY_PATH`.
-- `IBV_DRIVERS` points at the bundled `mlx5` provider directory; verified to open the ConnectX-5 device (`ibv_open_device` + `ibv_query_device`) in a clean environment.
-- `share/hip/dsv41/` holds the 14 MB Loom HIP kernel kit, auto-supplied via `--hip-kit` to rank 1.
+- `bin/` holds a small static launcher under four names: `ds41-rank0`, `ds41-rank1`, and the engine names `tensorfold-native` and `tf-dsv41-lanes` that `pair.sh` expects. It sets the library, driver and kernel paths, then replaces itself with the engine, so there is **one engine process per node**.
+- `libexec/` holds the current `tensorfold-native` and `tf-dsv41-lanes`, with the hashes listed at the top of this guide.
+- `lib/` holds the HIP/ROCm, LLVM and RDMA verbs libraries, including the `mlx5` provider that `IBV_DRIVERS` points at.
+- `lib/rocblas/`, `lib/hipblaslt/` and the hidden `.kpack/` folder hold the BLAS libraries' GPU kernels.
+- `share/hip/dsv41/` holds the HIP kernel kit that production runs (manifest `43c0b892…`).
 - Host still needs kernel modules (`amdgpu`, `mlx5_core`) and glibc/kernel ABI compatibility, plus `sudo` if you choose to run `scripts/ssd-tweaks.sh --apply` (optional NVMe queue/readahead hints; the engine's own Engram I/O tuning is built into the binary).
 
-Note: the bundle embeds the binaries, libraries and HIP kit — **it does not include model weights, rank caches, Engram tables, adapters or `serve-1214.conf`/`pair.sh` pins**. You still prepare those from sections 3 and 5, then point the launchers at them.
+Note: the bundle embeds the binaries, libraries and HIP kit — **it does not include model weights, rank caches, Engram tables, adapters or `serve-1214.conf`/`pair.sh` pins**. You still prepare those from sections 3, 5, 6 and 7. Section 5 also needs the CPU tools from Path B, step 2.
+
+To run it, extract the bundle to the same path under the home folder on both nodes and check `SHA256SUMS` on each. Then add this line to the `[Service]` section of the unit file on rank 0, with the path relative to the home folder:
+
+```ini
+Environment=TF_DS_BIN_DIR=ds41-bundle/ds41-oneproc-runtime/bin
+```
+
+`pair.sh` then starts the bundled engine on both nodes. It still checks that ROCm is installed at `~/opt/rocm-10.0` and still uses the kernel kit named in `serve-1214.conf`; you can copy `share/hip/dsv41/` there. The full steps are in [`runtime-oneproc/README.md`](../runtime-oneproc/README.md).
 
 ### Path B — Full build from source (recommended for production)
 
